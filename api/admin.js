@@ -1,4 +1,5 @@
 import { db, dbReady, keyInfo, uploadImage, signedUpload, mediaList, mediaDelete } from './_db.js';
+import { live, r2On, r2Url, LIVE_URL } from './_live.js';
 import crypto from 'node:crypto';
 import { checkLogin, makeToken, verifyToken } from './_auth.js';
 
@@ -6,43 +7,59 @@ const PAGES = ['index', 'paiement', 'enskripsyon', 'formulaire', 'merci', 'merci
 const day = (d) => new Date(d).toISOString().slice(0, 10);
 const enc = encodeURIComponent;
 
+// Vizit yo rete nan Cloudflare D1. Si gen kèk ki te tonbe nan Supabase, yo kopye otomatikman (anyen pa efase).
+async function visitStats(days, since) {
+  try {
+    let w = await live(`/stats?days=${days}`);
+    const old = await db(`visits?select=*&id=gt.${+w.maxSrc || 0}&order=id.asc&limit=1000`);
+    if (old.length) { await live('/visits', { method: 'POST', ms: 8000, body: old.map(x => ({ src: x.id, ts: Date.parse(x.created_at), path: x.path, vid: x.visitor_id, sid: x.session_id, ref: x.referrer, country: x.country, device: x.device, ua: x.ua })) }); w = await live(`/stats?days=${days}`); }
+    return { ...w, source: 'cloudflare' };
+  } catch (e) {
+    const v = await db(`visits?select=created_at,path,visitor_id,country,device,referrer&created_at=gte.${since}&order=created_at.desc`, { all: true });
+    const top = (k, n = 8) => Object.entries(v.reduce((m, x) => ((m[x[k] || '—'] = (m[x[k] || '—'] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1]).slice(0, n);
+    const d = {}; v.forEach(x => { const o = d[day(x.created_at)] ||= { views: 0, set: new Set() }; o.views++; o.set.add(x.visitor_id); });
+    return { source: 'supabase', views: v.length, visitors: new Set(v.map(x => x.visitor_id)).size, perDay: Object.entries(d).map(([k, o]) => ({ d: k, views: o.views, visitors: o.set.size })), topPages: top('path'), topCountries: top('country', 30), devices: top('device', 4), referrers: top('referrer') };
+  }
+}
+
 const actions = {
   async stats({ days = 30 }) {
+    days = Math.min(365, Math.max(1, +days || 30));
     const since = new Date(Date.now() - days * 864e5).toISOString();
-    const v = await db(`visits?select=created_at,path,visitor_id,country,device,referrer&created_at=gte.${since}&order=created_at.desc`, { all: true });
-    const p = await db(`payments?select=created_at,amount,status,method&created_at=gte.${since}`, { all: true });
-    const top = (k, n = 8) => Object.entries(v.reduce((m, x) => ((m[x[k] || '—'] = (m[x[k] || '—'] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1]).slice(0, n);
-    const perDay = {}; for (let i = days - 1; i >= 0; i--) perDay[day(Date.now() - i * 864e5)] = { views: 0, money: 0, set: new Set() };
-    v.forEach(x => { const d = perDay[day(x.created_at)]; if (d) { d.views++; d.set.add(x.visitor_id); } });
-    p.filter(x => x.status === 'paid').forEach(x => { const d = perDay[day(x.created_at)]; if (d) d.money += +x.amount || 0; });
-    const today = day(Date.now());
-    return {
-      views: v.length, visitors: new Set(v.map(x => x.visitor_id)).size,
-      todayViews: perDay[today]?.views || 0, todayVisitors: perDay[today]?.set.size || 0,
-      revenue: p.filter(x => x.status === 'paid').reduce((s, x) => s + (+x.amount || 0), 0),
-      paid: p.filter(x => x.status === 'paid').length, pending: p.filter(x => x.status === 'pending').length, failed: p.filter(x => x.status === 'failed').length,
-      series: Object.entries(perDay).map(([d, o]) => ({ d, views: o.views, visitors: o.set.size, money: o.money })),
-      topPages: top('path'), topCountries: top('country', 30), devices: top('device', 4), referrers: top('referrer'),
-      errors24h: (await db(`errors?select=id&resolved=eq.false&created_at=gte.${new Date(Date.now() - 864e5).toISOString()}`)).length
-    };
+    const [w, p, mk, er] = await Promise.all([visitStats(days, since),
+      db(`payments?select=created_at,amount,status,method&created_at=gte.${since}`, { all: true }),
+      db(`market_orders?select=created_at,amount,status&created_at=gte.${since}`, { all: true }).catch(() => []),
+      db(`errors?select=id&resolved=eq.false&created_at=gte.${new Date(Date.now() - 864e5).toISOString()}`)]);
+    const by = Object.fromEntries(w.perDay.map(x => [x.d, x])), money = {}, today = day(Date.now());
+    p.concat(mk).filter(x => x.status === 'paid').forEach(x => { const d = day(x.created_at); money[d] = (money[d] || 0) + (+x.amount || 0); });
+    const sum = (l) => l.filter(x => x.status === 'paid').reduce((s, x) => s + (+x.amount || 0), 0), n = (l, s) => l.filter(x => x.status === s).length;
+    const series = []; for (let i = days - 1; i >= 0; i--) { const d = day(Date.now() - i * 864e5); series.push({ d, views: by[d]?.views || 0, visitors: by[d]?.visitors || 0, money: money[d] || 0 }); }
+    return { views: w.views, visitors: w.visitors, todayViews: by[today]?.views || 0, todayVisitors: by[today]?.visitors || 0,
+      revenue: sum(p) + sum(mk), marketRevenue: sum(mk), marketPending: n(mk, 'unverified'), paid: n(p, 'paid') + n(mk, 'paid'), pending: n(p, 'pending'), failed: n(p, 'failed'),
+      series, topPages: w.topPages, topCountries: w.topCountries, devices: w.devices, referrers: w.referrers, source: w.source, errors24h: er.length };
+  },
+  live: async () => live('/live'),
+  async usage() {
+    const [s, c] = await Promise.all([db('rpc/kovax_usage', { method: 'POST', body: {} }).catch(() => null), live('/usage').catch(() => null)]);
+    return { supabase: s, cloudflare: c };
   },
   payments: async ({ status }) => db(`payments?select=*&order=created_at.desc&limit=300${status ? `&status=eq.${enc(status)}` : ''}`),
   paymentStatus: async ({ id, status }) => db(`payments?id=eq.${+id}`, { method: 'PATCH', body: { status } }),
   async addPayment(b) { return db('payments', { method: 'POST', body: { method: b.method || 'zelle', status: b.status || 'paid', amount: +b.amount, email: b.email, name: b.name, course: b.course, country: b.country || null, note: b.note || null, ref: b.ref || null } }); },
   async testVisits() {      // vizit fo pou eseye drapo yo sou dashboard (make ua='kovax-test')
     const C = ['HT', 'US', 'DO', 'CA', 'FR', 'BR', 'MX', 'GB', 'CL', 'BS'], rows = [];
-    for (let i = 0; i < 24; i++) rows.push({ path: i % 3 ? '/' : '/market', visitor_id: 'test' + (i % 9), session_id: 't' + i, referrer: i % 2 ? 'google.com' : '', country: C[i % C.length], device: i % 2 ? 'mobile' : 'desktop', ua: 'kovax-test' });
-    await db('visits', { method: 'POST', body: rows }); return { added: rows.length };
+    for (let i = 0; i < 24; i++) rows.push({ path: i % 3 ? '/' : '/market', vid: 'test' + (i % 9), sid: 't' + i, ref: i % 2 ? 'google.com' : '', country: C[i % C.length], device: i % 2 ? 'mobile' : 'desktop', ua: 'kovax-test' });
+    await live('/visits', { method: 'POST', body: rows }); return { added: rows.length };
   },
-  clearTests: async () => { await db('visits?ua=eq.kovax-test', { method: 'DELETE' }); await db('payments?ref=like.TEST-*', { method: 'DELETE' }); return { ok: true }; },
+  clearTests: async () => { await live('/clear-tests', { method: 'POST', body: {} }).catch(() => {}); await db('visits?ua=eq.kovax-test', { method: 'DELETE' }); await db('payments?ref=like.TEST-*', { method: 'DELETE' }); return { ok: true }; },
   errors: async ({ resolved = false }) => db(`errors?select=*&resolved=eq.${!!resolved}&order=created_at.desc&limit=200`),
   resolveErrors: async ({ id }) => db(id ? `errors?id=eq.${+id}` : 'errors?resolved=eq.false', { method: 'PATCH', body: { resolved: true } }),
   async getAll() {
     const [s, c, pg] = await Promise.all([db('settings?select=key,value'), db('content?select=key,value'), db('pages?select=slug,title,published,updated_at&order=updated_at.desc')]);
-    return { settings: Object.fromEntries(s.map(x => [x.key, x.value])), content: Object.fromEntries(c.map(x => [x.key, x.value])), pages: pg, staticPages: PAGES };
+    return { settings: Object.fromEntries(s.filter(x => x.key !== '_live').map(x => [x.key, x.value])), content: Object.fromEntries(c.map(x => [x.key, x.value])), pages: pg, staticPages: PAGES };
   },
   async saveSettings({ settings }) {
-    const rows = Object.entries(settings).map(([key, value]) => ({ key, value, updated_at: new Date().toISOString() }));
+    const rows = Object.entries(settings).filter(([k]) => !k.startsWith('_')).map(([key, value]) => ({ key, value, updated_at: new Date().toISOString() }));
     return db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: rows });
   },
   async saveContent({ items }) {            // items: {key: value}; value '' => retire modifikasyon an (retounen orijinal)
@@ -56,12 +73,16 @@ const actions = {
     const buf = Buffer.from(String(data).split(',').pop(), 'base64');
     if (buf.length > 3.5 * 1024 * 1024) throw new Error('Imaj twò gwo (max 3.5MB).');
     const ext = (filename.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
-    return { url: await uploadImage(`${Date.now()}.${ext}`, buf, type || 'image/png') };
+    const name = `${Date.now()}.${ext}`;
+    if (await r2On()) { const r = await fetch(await r2Url('PUT', 'pub/' + name, 600e3), { method: 'PUT', headers: { 'Content-Type': type || 'image/png' }, body: buf }); if (!r.ok) throw new Error('Upload echwe (' + r.status + ').'); return { url: `${LIVE_URL}/m/pub/${name}` }; }
+    return { url: await uploadImage(name, buf, type || 'image/png') };
   },
   async signUpload({ filename, type }) {
     const ext = (String(filename).split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '');
     if (!/^(mp4|webm|mov|m4v|mp3|wav|ogg|m4a|png|jpe?g|webp|gif|svg|pdf)$/.test(ext)) throw new Error('Fòma pa aksepte (imaj, mp4, webm, mov, mp3, wav, ogg, pdf).');
-    return signedUpload(`${Date.now()}.${ext}`);
+    const name = `${Date.now()}.${ext}`;
+    if (await r2On()) return { uploadUrl: await r2Url('PUT', 'pub/' + name, 3600e3), publicUrl: `${LIVE_URL}/m/pub/${name}`, raw: true };
+    return signedUpload(name);
   },
   async clonePage({ from, slug, title }, req) {         // kopye yon paj sit la kòm nouvo paj ak pwòp tèks pa li
     if (!PAGES.includes(from)) throw new Error('Paj orijinal la pa valid.');
@@ -79,8 +100,11 @@ const actions = {
     const pays = await db(`payments?select=id,amount,name,status&created_at=gt.${enc(s)}&order=created_at.desc&limit=5`).catch(() => []);
     return { unread: m.length, latest: m.slice(0, 3), pays };
   },
-  listMedia: async () => mediaList(),
-  deleteMedia: async ({ name }) => mediaDelete(name),
+  async listMedia() {
+    const r2 = (await r2On()) ? (await live('/files')).map(k => ({ name: k, url: `${LIVE_URL}/m/${k}` })) : [];
+    return r2.concat(await mediaList());
+  },
+  deleteMedia: async ({ name }) => String(name).startsWith('pub/') ? live('/files?key=' + enc(name), { method: 'DELETE' }) : mediaDelete(name),
   getPage: async ({ slug }) => (await db(`pages?slug=eq.${enc(slug)}&select=*`))[0] || null,
   async savePage({ slug, title, html, published = true }) {
     slug = String(slug).toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^-+|-+$/g, '');
@@ -95,8 +119,10 @@ const actions = {
     env('SUPABASE_URL', 'Supabase URL'); env('SUPABASE_SERVICE_ROLE_KEY', 'Supabase service key'); env('ADMIN_PASSWORD', 'Modpas admin');
     env('RESEND_API_KEY', 'Resend (email)', false); env('ANTHROPIC_API_KEY', 'Chat AI', false);
     { const ki = keyInfo(); checks.push({ name: 'Kle Supabase (ekri done)', ok: ki.ok, level: 'erè', detail: ki.detail }); }
-    for (const t of ['settings', 'content', 'pages', 'visits', 'payments', 'errors', 'messages']) { try { await db(`${t}?select=*&limit=1`); checks.push({ name: `Tab ${t}`, ok: true, detail: 'egziste' }); } catch (e) { checks.push({ name: `Tab ${t}`, ok: false, level: 'erè', detail: /PGRST205|42P01/.test(e.message) ? 'MANKE → egzekite supabase-fix.sql' : e.message.slice(0, 120) }); } }
+    for (const t of ['settings', 'content', 'pages', 'visits', 'payments', 'errors', 'messages', 'market_products', 'market_orders']) { try { await db(`${t}?select=*&limit=1`); checks.push({ name: `Tab ${t}`, ok: true, detail: 'egziste' }); } catch (e) { checks.push({ name: `Tab ${t}`, ok: false, level: 'erè', detail: /PGRST205|42P01/.test(e.message) ? 'MANKE → egzekite supabase-fix.sql' : e.message.slice(0, 120) }); } }
     try { await db('settings?select=key&limit=1'); checks.push({ name: 'Baz done Supabase', ok: true, detail: 'konekte' }); } catch (e) { checks.push({ name: 'Baz done Supabase', ok: false, level: 'erè', detail: e.message.slice(0, 160) }); }
+    try { const l = await live('/live'); checks.push({ name: 'Cloudflare (an dirèk + vizit)', ok: true, detail: 'konekte' }, { name: 'Cloudflare R2 (fichye)', ok: l.r2, level: 'avètisman', detail: l.r2 ? 'aktif' : 'poko aktive: fichye yo ale nan Supabase' }); } catch (e) { checks.push({ name: 'Cloudflare (an dirèk + vizit)', ok: false, level: 'avètisman', detail: e.message.slice(0, 120) }); }
+    env('PAYPAL_CLIENT_SECRET', 'Verifikasyon PayPal (Market)', false);
     await Promise.all(PAGES.map(async (p) => {
       try { const r = await fetch(`${origin}/${p === 'index' ? '' : p}`, { redirect: 'follow' }); checks.push({ name: `Paj /${p === 'index' ? '' : p}`, ok: r.ok, level: 'erè', detail: `HTTP ${r.status}` }); }
       catch (e) { checks.push({ name: `Paj /${p}`, ok: false, level: 'erè', detail: e.message }); }

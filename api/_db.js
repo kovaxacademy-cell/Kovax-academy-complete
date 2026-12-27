@@ -67,3 +67,15 @@ export async function mediaDelete(name) {
   const r = await fetch(`${url()}/storage/v1/object/site-media`, { method: 'DELETE', headers: H(), body: JSON.stringify({ prefixes: [String(name)] }) });
   if (!r.ok) throw new Error('Pa ka efase fichye a.'); return { ok: true };
 }
+
+// ---- Fichye prive (pwodwi Market yo) ----
+export async function signedPrivateUpload(name) {
+  const r = await fetch(`${url()}/storage/v1/object/upload/sign/market-files/${name}`, { method: 'POST', headers: { ...H(), 'x-upsert': 'true' }, body: '{}' });
+  const j = await r.json().catch(() => ({})); if (!r.ok || !j.url) throw new Error('Pa ka prepare upload: ' + (j.message || r.status));
+  return `${url()}/storage/v1${j.url}`;
+}
+export async function signedPrivateLink(name, seconds) {
+  const r = await fetch(`${url()}/storage/v1/object/sign/market-files/${name}`, { method: 'POST', headers: H(), body: JSON.stringify({ expiresIn: seconds }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || !j.signedURL) throw new Error('Pa ka prepare lyen: ' + (j.message || r.status));
+  return `${url()}/storage/v1${j.signedURL}&download=${encodeURIComponent(name.replace(/^\d+-/, ''))}`;
+}

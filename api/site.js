@@ -1,5 +1,7 @@
 // Endpoint piblik: ?a=settings | track | error | payment | page
 import { db, dbReady } from './_db.js';
+import { live, liveCheck } from './_live.js';
+import { publicProducts, placeOrder } from './_market.js';
 const cut = (v, n = 300) => String(v ?? '').slice(0, n);
 const body = (req) => { try { return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); } catch { return {}; } };
 const device = (ua = '') => /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|android|iphone/i.test(ua) ? 'mobile' : 'desktop';
@@ -7,6 +9,12 @@ const device = (ua = '') => /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|android|i
 export default async function handler(req, res) {
   const a = req.query.a;
   try {
+    if (a === 'livecheck') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json({ ok: await liveCheck(req.query.h) }); }
+    if (a === 'market') {
+      const products = await publicProducts();
+      res.setHeader('Cache-Control', 's-maxage=20, stale-while-revalidate=60');
+      return res.status(200).json({ products });
+    }
     if (a === 'settings') {
       res.setHeader('Cache-Control', 's-maxage=20, stale-while-revalidate=60');
       if (!dbReady()) return res.status(200).json({ settings: {}, content: {} });
@@ -25,7 +33,11 @@ export default async function handler(req, res) {
     if (!dbReady()) return res.status(200).json({ ok: false, reason: 'db' });
     const b = body(req), ua = cut(req.headers['user-agent'], 250);
     if (a === 'track') {
-      await db('visits', { method: 'POST', body: { path: cut(b.path, 200), visitor_id: cut(b.vid, 40), session_id: cut(b.sid, 40), referrer: cut(b.ref, 200), country: cut(req.headers['x-vercel-ip-country'], 4), device: device(ua), ua } });
+      const v = { path: cut(b.path, 200), vid: cut(b.vid, 40), sid: cut(b.sid, 40), ref: cut(b.ref, 200), country: cut(req.headers['x-vercel-ip-country'], 4), device: device(ua), ua };
+      try { await live('/visits', { method: 'POST', body: { ...v, ts: Date.now() }, ms: 3000 }); }      // Cloudflare D1
+      catch { await db('visits', { method: 'POST', body: { path: v.path, visitor_id: v.vid, session_id: v.sid, referrer: v.ref, country: v.country, device: v.device, ua } }); }   // sekou: Supabase
+    } else if (a === 'order') {
+      return res.status(200).json(await placeOrder(b, cut(req.headers['x-vercel-ip-country'], 4)));
     } else if (a === 'error') {
       await db('errors', { method: 'POST', body: { kind: cut(b.kind, 30) || 'js', message: cut(b.message, 500), page: cut(b.page, 200), stack: cut(b.stack, 1500), ua } });
     } else if (a === 'payment') {
