@@ -749,6 +749,7 @@ function _loadSDK(type){
    TABS
 ══════════════════════════════════════════════════════ */
 function switchTab(name){
+  if(name === "Zelle" && window._kz && !window._kz.firstChild){ const z = document.querySelector("#kpGrid [data-m=zelle]"); if(z){ z.click(); return; } }
   ["Paypal","Card","Zelle"].forEach(t => {
     document.getElementById("tabContent" + t).classList.toggle("active", t === name);
     document.getElementById("tab" + t).classList.toggle("active", t === name);
@@ -920,7 +921,7 @@ async function initPayPal(){
     _K.isAng && _K.isUSA
       ? "&#128179; <strong>Pèman nòmal $57.99 :</strong> $50 kou + $5 frè + $2.99 tax USA. "
         + "PayPal LIVE + kat + Apple Pay/Google Pay ap parèt si aparèy kliyan an eligible."
-      : "&#128179; Peye ak PayPal, kat kredi/debi, Apple Pay oswa Google Pay si aparèy la sipòte l.";
+      : "&#128179; Peye ak kont PayPal ou, oswa ak yon kat kredi oswa debi.";
 
   try{
     await _loadSDK("normal");
