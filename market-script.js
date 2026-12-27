@@ -1,7 +1,7 @@
 // ⚠ SEKIRITE: PAYPAL_CLIENT_ID vizib nan kòd piblik la.
 // Pou pwodwi reyèl, voye l via backend/env variable — pa hardcode l isit.
 const PAYPAL_CLIENT_ID="AYHMI8sH7vnVlOa8WDRSyH85V31GK_z7x8_NjjW7Dt2umkAgu2MSSGgLap1KEVcdil3-roUfIqVhctrZ";
-const products=[
+let products=[
 {id:'info',type:'book',title:'Enfòmatik',cat:'LIV PDF',price:2,img:'assets/book-real-informatique.jpg',desc:'Liv konplè ki kouvri baz enfòmatik, rezo sekirite, ak konsèp AI. Referans esansyèl pou tout etidyan.',meta:['PDF','Enfòmatik','Telechaje'],Telechaje:'Telechaje/informatique-kovax-academy.pdf',badge:'Teknoloji',people:false},
 {id:'english',type:'book',title:'Anglè Teknik',cat:'LIV PDF',price:2,img:'assets/book-real-english.jpg',desc:'Anglè, Pratik pale & odyo vizyèl.',meta:['Pale','Ekri','Konprann'],Telechaje:'Telechaje/english-comic-book-kovax.pdf',badge:'Konpetans',people:false},
 {id:'ai-video',type:'video',title:'Videyo AI Viral',cat:'FÒMASYON VIDEYO',price:25,img:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDgwMCI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iZyIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMxZDRlZDgiLz48c3RvcCBvZmZzZXQ9Ii41NSIgc3RvcC1jb2xvcj0iIzA2YjZkNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzhiNWNmNiIvPjwvbGluZWFyR3JhZGllbnQ+PGZpbHRlciBpZD0iYmx1ciI+PGZlR2F1c3NpYW5CbHVyIHN0ZERldmlhdGlvbj0iNDUiLz48L2ZpbHRlcj48L2RlZnM+CjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgZmlsbD0iIzAzMDcxMiIvPjxjaXJjbGUgY3g9IjE4MCIgY3k9IjE0MCIgcj0iMjQwIiBmaWxsPSIjMDZiNmQ0IiBvcGFjaXR5PSIuMzUiIGZpbHRlcj0idXJsKCNibHVyKSIvPjxjaXJjbGUgY3g9Ijk4MCIgY3k9IjYyMCIgcj0iMjgwIiBmaWxsPSIjOGI1Y2Y2IiBvcGFjaXR5PSIuMjgiIGZpbHRlcj0idXJsKCNibHVyKSIvPgo8ZyBvcGFjaXR5PSIuMTUiIHN0cm9rZT0iI2ZmZiI+PHBhdGggZD0iTTAgMTEwSDEyMDBNMCAyMjBIMTIwME0wIDMzMEgxMjAwTTAgNDQwSDEyMDBNMCA1NTBIMTIwME0wIDY2MEgxMjAwTTEyMCAwVjgwME0yNDAgMFY4MDBNMzYwIDBWODAwTTQ4MCAwVjgwME02MDAgMFY4MDBNNzIwIDBWODAwTTg0MCAwVjgwME05NjAgMFY4MDBNMTA4MCAwVjgwMCIvPjwvZz4KPHJlY3QgeD0iOTUiIHk9Ijk1IiB3aWR0aD0iMTAxMCIgaGVpZ2h0PSI2MTAiIHJ4PSI1OCIgZmlsbD0idXJsKCNnKSIgb3BhY2l0eT0iLjE4IiBzdHJva2U9InJnYmEoMjU1LDI1NSwyNTUsLjM1KSIvPgo8Y2lyY2xlIGN4PSIyNzUiIGN5PSIzMjUiIHI9IjExMCIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuMTgpIi8+PHRleHQgeD0iMjc1IiB5PSIzNjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iMTE1Ij7wn46sPC90ZXh0Pgo8cmVjdCB4PSI0NzAiIHk9IjIyNSIgd2lkdGg9IjQ4MCIgaGVpZ2h0PSI0MiIgcng9IjIxIiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LC43MikiLz48cmVjdCB4PSI0NzAiIHk9IjMxMCIgd2lkdGg9IjM3MCIgaGVpZ2h0PSIzMCIgcng9IjE1IiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LC40OCkiLz48cmVjdCB4PSI0NzAiIHk9IjM3MCIgd2lkdGg9IjQzMCIgaGVpZ2h0PSIzMCIgcng9IjE1IiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LC4zMikiLz4KPHRleHQgeD0iMTEwIiB5PSI3MzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSI2MiIgZm9udC13ZWlnaHQ9IjkwMCIgZmlsbD0id2hpdGUiPkFJIFZpZGVvIFZpcmFsPC90ZXh0Pjx0ZXh0IHg9IjExMCIgeT0iNzc4IiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiM2N2U4ZjkiPktPVkFYIEFDQURFTVkg4oCiIDIwMjY8L3RleHQ+PC9zdmc+',desc:'Aprann kreye videyo AI viral pou TikTok, YouTube ak Facebook.',meta:['Videyo','AI','Kontni Pro'],badge:'PREMIUM',access:'#'},
@@ -9,6 +9,32 @@ const products=[
 {id:'prompts',type:'prompt',title:'Pack Prompt sinematik 3D',cat:'PROMPT STORE',price:15,img:'assets/prompt-real.jpg',desc:'Prompt AI premium pou imaj, videyo sinematik, TikTok viral, Tikomik 3D.',meta:['Prompt','AI','Telechaje'],Telechaje:'Telechaje/prompt-pack-sample.txt',badge:'PROMPT'},
 {id:'premium',type:'premium',title:'Kovax Royal',cat:'',price:49,img:'assets/premium-real.jpg',desc:'Jwenn tout fòmasyon yo, jenere prompt, imaj, videyo, tèks, metrize nouvo zouti AI.',meta:['Achte','All Access','Monthly'],badge:'',access:'#'}
 ];
+// Pwodwi yo soti nan admin Market la (/admin/market). Lis ki anwo a se sekou si API a pa reponn.
+const BUILTIN=Object.fromEntries(products.map(p=>[p.id,p]));
+let bundleInfo={title:'Pake 2 Liv: Enfòmatik + Anglè',price:55,oldPrice:60,active:true};
+const hx=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function applyBundle(){
+  const el=document.querySelector('.bundle');if(!el)return;
+  el.style.display=bundleInfo.active?'':'none';
+  const b=products.filter(p=>p.id==='info'||p.id==='english'),full=Number(bundleInfo.oldPrice)||0,save=full-bundleInfo.price;
+  const set=(q,t)=>{const e=el.querySelector(q);if(e)e.textContent=t;},d=n=>'$'+(Number.isInteger(+n)?+n:(+n).toFixed(2));
+  set('.bundle-new-price',d(bundleInfo.price));
+  const old=el.querySelector('.bundle-old-price');if(old){old.style.display=save>0?'':'none';const x=old.querySelector('s');if(x)x.textContent=d(full);}
+  ['.bundle-save-badge','.bundle-save-line'].forEach(q=>{const e=el.querySelector(q);if(e)e.style.display=save>0?'':'none';});
+  set('.bundle-save-badge','Ekonomize '+d(save)+' ✦');set('.bundle-save-line','✅ Ou ekonomize '+d(save)+' kounye a');
+  const btn=el.querySelector('.bundle-btn');if(btn&&btn.lastChild)btn.lastChild.textContent=' 🛒 Achte Pake a '+d(bundleInfo.price);
+}
+async function loadProducts(){
+  try{
+    const r=await fetch('/api/site?a=market');const j=await r.json();
+    if(!Array.isArray(j.products)||!j.products.length)return;
+    const b=j.products.find(p=>p.type==='bundle');bundleInfo=b?{title:b.title,price:b.price,oldPrice:b.oldPrice,active:true}:{...bundleInfo,active:false};
+    products=j.products.filter(p=>p.type!=='bundle').map(p=>({...p,title:hx(p.title),cat:hx(p.cat),desc:hx(p.desc),badge:hx(p.badge),meta:(p.meta||[]).map(hx),customImg:!!p.img,img:hx(p.img||(BUILTIN[p.id]||{}).img||'')}));
+    const n=cart.length;cart=cart.filter(i=>itemData(i.id));if(cart.length!==n)save();
+    render();applyBundle();
+    if(document.getElementById('drawer')?.classList.contains('show')){renderCart();paypalRendered=false;loadPaypal();}
+  }catch(e){}
+}
 let cart=(function(){try{return JSON.parse(localStorage.getItem('kovax_cart')||'[]');}catch(e){return [];}})();let filter='all';
 // FIX CHARYO: ansyen ID yo te diferan (enfo/anglè/videyo AI/inshot/prompt). Sa te ka fè pwodwi pa monte nan charyo.
 const legacyIdMap={'enfo':'info','anglè':'english','videyo AI':'ai-video','inshot':'capcut','prompt':'prompts'};
@@ -16,7 +42,7 @@ function normalizeId(id){return legacyIdMap[id]||id;}
 cart=cart.map(i=>({id:normalizeId(i.id),qty:Number(i.qty)||1})).filter(i=>i.id&&i.qty>0);
 // BUG 2 FIX: money() toujou montre 2 desimal pou konsistans ($55.00 pa $55)
 function money(n){return '$'+Number(n).toFixed(2)}function productCard(p){
-if(p.type==='premium'){return `<article class="product premium-card" data-type="${p.type}"><div class="premium-shine"></div><div class="premium-orb orb1"></div><div class="premium-orb orb2"></div><div class="premium-orb orb3"></div><div class="premium-header"><div class="premium-crown">♛</div><div class="premium-badge-top"></div></div><div class="premium-body"><div class="premium-title-group"><div class="type" style="color:var(--gold);letter-spacing:.15em">${p.cat}</div><h3 class="premium-title">${p.title}</h3><p class="premium-desc">${p.desc}</p></div><div class="premium-perks"><div class="perk"><span>✦</span> Premiere Pro, Inshot</div><div class="perk"><span>✦</span> Tout videyo fòmasyon yo</div><div class="perk"><span>✦</span> Tout prompt pack yo</div><div class="perk"><span>✦</span> Metrize AI </div><div class="perk"><span>✦</span>TITO AI</div></div><div class="premium-price-row"><div class="premium-price-block"><div class="premium-price-label"></div><div class="premium-price-amount">$40<span></span></div></div><button class="premium-buy-btn" data-add-to-cart="${p.id}"><span class="btn-shimmer"></span>♛ Mete nan charyo</button></div></div></article>`;}
+if(p.type==='premium'){return `<article class="product premium-card" data-type="${p.type}"><div class="premium-shine"></div><div class="premium-orb orb1"></div><div class="premium-orb orb2"></div><div class="premium-orb orb3"></div><div class="premium-header"><div class="premium-crown">♛</div><div class="premium-badge-top"></div></div><div class="premium-body"><div class="premium-title-group"><div class="type" style="color:var(--gold);letter-spacing:.15em">${p.cat}</div><h3 class="premium-title">${p.title}</h3><p class="premium-desc">${p.desc}</p></div><div class="premium-perks"><div class="perk"><span>✦</span> Premiere Pro, Inshot</div><div class="perk"><span>✦</span> Tout videyo fòmasyon yo</div><div class="perk"><span>✦</span> Tout prompt pack yo</div><div class="perk"><span>✦</span> Metrize AI </div><div class="perk"><span>✦</span>TITO AI</div></div><div class="premium-price-row"><div class="premium-price-block"><div class="premium-price-label"></div><div class="premium-price-amount">${money(p.price)}<span></span></div></div><button class="premium-buy-btn" data-add-to-cart="${p.id}"><span class="btn-shimmer"></span>♛ Mete nan charyo</button></div></div></article>`;}
 const mediaPanels={
 'info':`<div class="rich-media rm-info">
   <div class="rm-bg"></div>
@@ -71,10 +97,10 @@ const mediaPanels={
   <div class="rm-sparkles"><i></i><i></i><i></i><i></i></div>
 </div>`};
 // Bug 1: badge pa dwe parèt 2 fwa — si rich media panel la egziste, mete badge anndan yon wrapper relatif; sinon sèlman anndan .media
-const hasRichMedia = !!mediaPanels[p.id];
+const hasRichMedia = !!mediaPanels[p.id] && !p.customImg;
 const mediaHtml = hasRichMedia
   ? `<div style="position:relative">${mediaPanels[p.id]}<span class="label pcard-label">${p.badge}</span></div>`
-  : `<div class="media"><span class="label">${p.badge}</span><img class="cover" src="${p.img}" alt="${p.title}" onerror="this.style.visibility='hidden';this.parentElement.style.minHeight='80px'"><div class="img-glow"></div></div>`;
+  : `<div class="media"><span class="label">${p.badge}</span><img class="cover" src="${p.img||cartImage(p)}" alt="${p.title}" onerror="this.style.visibility='hidden';this.parentElement.style.minHeight='80px'"><div class="img-glow"></div></div>`;
 return `<article class="product" data-type="${p.type}">${mediaHtml}<div class="body"><div class="type">${p.cat}</div><h3>${p.title}</h3><p>${p.desc}</p><div class="pills">${p.meta.map(m=>`<span>${m}</span>`).join('')}</div><div class="priceRow"><div class="price">${money(p.price)}</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="add" data-add-to-cart="${p.id}">🛒 Achte</button></div></div></div></article>`;}
 function render(){
   const q=(document.getElementById('search')?.value||'').toLowerCase();
@@ -135,9 +161,9 @@ function subtotal(){return cart.reduce((s,i)=>{const p=itemData(i.id);return p?s
 function save(){try{localStorage.setItem('kovax_cart',JSON.stringify(cart));}catch(e){}updateCartCount()}
 function updateCartCount(){const c=document.getElementById('cartCount');if(c)c.textContent=cart.reduce((a,i)=>a+(Number(i.qty)||0),0)}
 function addToCart(id){id=normalizeId(id);const p=products.find(x=>x.id===id);if(!p){console.warn('[Kovax cart] Produit pa jwenn:',id);return;}const item=cart.find(x=>x.id===id);if(item)item.qty++;else cart.push({id,qty:1});save();openCart()}
-function addBundle(){cart=cart.filter(i=>!['info','english','enfo','anglè','bundle'].includes(i.id));cart.push({id:'bundle',qty:1});save();openCart()}
+function addBundle(){if(!bundleInfo.active)return;cart=cart.filter(i=>!['info','english','enfo','anglè','bundle'].includes(i.id));cart.push({id:'bundle',qty:1});save();openCart()}
 // FIX: itemData retounen objè ki valid toujou — bundle pa gen download string 'bundle', li gen 2 fichye separe
-function itemData(id){if(id==='bundle')return {id:'bundle',title:'Pake 2 Liv: Enfòmatik + Anglè',price:55,img:`data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB4Mj0iMSIgeTE9IjAiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjMjU2M2ViIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMjJkM2VlIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIHJ4PSIyMCIgZmlsbD0idXJsKCNnKSIvPjx0ZXh0IHg9IjUwJSIgeT0iNDAlIiBmb250LXNpemU9IjI4IiBmaWxsPSJ3aGl0ZSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXdlaWdodD0iYm9sZCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+UEFLRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgZm9udC1zaXplPSIxOCIgc3R5bGU9ImZpbGw6d2hpdGUiIGZvbnQtZmFtaWx5OkFyaWFsIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5FbmbDsm1hdGlrPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNzAlIiBmb250LXNpemU9IjE4IiBzdHlsZT0iZmlsbDp3aGl0ZSBmb250LWZhbWlseTpBcmlhbCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+KyBBbmdsw6g8L3RleHQ+PC9zdmc+`,download:null,bundlePack:true};id=normalizeId(id);const p=products.find(p=>p.id===id);return p||null;}
+function itemData(id){if(id==='bundle')return !bundleInfo.active?null:{id:'bundle',title:hx(bundleInfo.title),price:bundleInfo.price,img:`data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB4Mj0iMSIgeTE9IjAiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjMjU2M2ViIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMjJkM2VlIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIHJ4PSIyMCIgZmlsbD0idXJsKCNnKSIvPjx0ZXh0IHg9IjUwJSIgeT0iNDAlIiBmb250LXNpemU9IjI4IiBmaWxsPSJ3aGl0ZSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXdlaWdodD0iYm9sZCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+UEFLRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgZm9udC1zaXplPSIxOCIgc3R5bGU9ImZpbGw6d2hpdGUiIGZvbnQtZmFtaWx5OkFyaWFsIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5FbmbDsm1hdGlrPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNzAlIiBmb250LXNpemU9IjE4IiBzdHlsZT0iZmlsbDp3aGl0ZSBmb250LWZhbWlseTpBcmlhbCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+KyBBbmdsw6g8L3RleHQ+PC9zdmc+`,download:null,bundlePack:true};id=normalizeId(id);const p=products.find(p=>p.id===id);return p||null;}
 
 // BUG 3 FIX: paypalRendered flag pou evite doublaj bouton PayPal
 let paypalRendered=false;
@@ -353,10 +379,28 @@ function renderPaypal(){
   }
 }
 
-function unlockDownloads(){
+async function recordOrder(details,items,amount){
+  const u=details?.purchase_units?.[0],pay=details?.payer||{};
+  const body=JSON.stringify({ref:details?.id||'',items,amount:u?.payments?.captures?.[0]?.amount?.value||amount,email:pay.email_address||'',name:[pay.name?.given_name,pay.name?.surname].filter(Boolean).join(' ')});
+  for(let t=0;t<4;t++){
+    try{const r=await fetch('/api/site?a=order',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true});const j=await r.json();if(j&&j.ok)return j;}catch(e){}
+    await new Promise(r=>setTimeout(r,1200*(t+1)));
+  }
+  return null;
+}
+function showDownloads(j,ref){
+  const box=document.getElementById('dlBox');if(!box)return;
+  const code=ref?`<p class="confirm-msg" style="font-size:13px">Nimewo kòmand ou: <b>${hx(ref)}</b></p>`:'';
+  const later=(t)=>`<div class="dl-link" style="cursor:default"><span class="dl-arrow">✉</span><div class="dl-info"><strong>${t}</strong><span>N ap voye l ba ou sou email PayPal ou.</span></div></div>`;
+  if(j&&j.verified&&j.downloads){
+    box.innerHTML=j.downloads.map(d=>d.url?`<a class="dl-link" href="${hx(d.url)}" target="_blank" rel="noopener"><span class="dl-arrow">${d.kind==='file'?'⬇':'▶'}</span><div class="dl-info"><strong>${hx(d.title)}</strong><span>${d.kind==='file'?'Klike pou telechaje (lyen an bon pou 48 èdtan)':'Klike pou ouvri aksè ou a'}</span></div></a>`:later(hx(d.title))).join('')+code;
+  }else box.innerHTML=later('Nou resevwa kòmand ou a')+code+'<p class="confirm-msg" style="font-size:13px">Kenbe nimewo sa a. Si w pa jwenn anyen, ekri kovaxacademy@gmail.com.</p>';
+}
+function unlockDownloads(details){
   // Sove kòpi chanyo avan nou vide l
-  const paidCart = [...cart];
+  const paidCart = [...cart], paidTotal = grandTotal();
   localStorage.setItem('kovax_paid_orders', JSON.stringify(paidCart));
+  recordOrder(details,paidCart,paidTotal).then(j=>showDownloads(j,details?.id));
 
   // Vide chanyo
   cart = [];
@@ -368,36 +412,6 @@ function unlockDownloads(){
 
   // Kache tout pwodwi yo + seksyon ki pa nesesè
   document.querySelector('main').style.display = 'none';
-
-  // Montre paj konfirmasyon an plen
-  let downloadLinks = '';
-  paidCart.forEach(i => {
-    const p = itemData(i.id);
-    if(!p) return;
-    if(p.bundlePack){
-      downloadLinks += `
-        <a class="dl-link" href="downloads/informatique-kovax-academy.pdf" download>
-          <span class="dl-arrow">⬇</span>
-          <div class="dl-info"><strong>Enfòmatik</strong><span>Klike pou telechaje PDF la</span></div>
-        </a>
-        <a class="dl-link" href="Ekri-pale-konprann-Kovax.pdf" download>
-          <span class="dl-arrow">⬇</span>
-          <div class="dl-info"><strong>Anglè</strong><span>Klike pou telechaje PDF la</span></div>
-        </a>`;
-    } else if(p.download){
-      downloadLinks += `
-        <a class="dl-link" href="${p.download}" download>
-          <span class="dl-arrow">⬇</span>
-          <div class="dl-info"><strong>${p.title}</strong><span>Klike pou telechaje fichye a</span></div>
-        </a>`;
-    } else {
-      downloadLinks += `
-        <a class="dl-link" href="${p.access||'#'}" target="_blank">
-          <span class="dl-arrow" style="background:linear-gradient(135deg,var(--purple),var(--pink))">▶</span>
-          <div class="dl-info"><strong>${p.title}</strong><span>Klike pou ouvri aksè ou a</span></div>
-        </a>`;
-    }
-  });
 
   const confirmPage = document.createElement('div');
   confirmPage.id = 'confirmPage';
@@ -415,8 +429,8 @@ function unlockDownloads(){
     <div class="confirm-card">
       <span class="confirm-icon">🎉</span>
       <div class="confirm-title">Pèman Konfime!</div>
-      <p class="confirm-msg">Mèsi pou acha ou a. Klike sou bouton ki pi ba yo pou telechaje oswa ouvri pwodwi ou yo.</p>
-      ${downloadLinks}
+      <p class="confirm-msg">Mèsi pou acha ou a. Pwodwi ou yo anba a.</p>
+      <div id="dlBox"><p class="confirm-msg">N ap prepare pwodwi ou yo…</p></div>
       <button class="back-btn" onclick="document.getElementById('confirmPage').remove();document.querySelector('main').style.display='';filter='all';document.querySelectorAll('.chip').forEach((c,i)=>c.classList.toggle('active',i===0));window.scrollTo({top:0,behavior:'smooth'});render();">← Retounen sou Market la</button>
     </div>
     </div>`;
@@ -708,3 +722,5 @@ window.addEventListener('load', function(){
     }).observe(success, {attributes:true, childList:true, subtree:true, attributeFilter:['class','style']});
   }
 })();
+
+loadProducts();

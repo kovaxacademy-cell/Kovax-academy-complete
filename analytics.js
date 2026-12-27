@@ -3,7 +3,7 @@
   'use strict';
   var API = '/api/site', ls = window.localStorage, ss = window.sessionStorage;
   function id(k, store) { try { var v = store.getItem(k); if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); store.setItem(k, v); } return v; } catch (e) { return 'na'; } }
-  var isAdmin = false; try { isAdmin = !!ls.getItem('kovax_admin_token'); } catch (e) {}
+  var isAdmin = false; try { isAdmin = !!(ls.getItem('kovax_admin_token') || ls.getItem('kovax_market_token')); } catch (e) {}
   function send(a, data) {
     try { var s = JSON.stringify(data); if (navigator.sendBeacon) { navigator.sendBeacon(API + '?a=' + a, new Blob([s], { type: 'application/json' })); } else { fetch(API + '?a=' + a, { method: 'POST', body: s, keepalive: true }); } } catch (e) {}
   }
@@ -20,6 +20,22 @@
   /* ── Swivi vizitè ── */
   if (!isAdmin && !/^\/(admin)/.test(location.pathname)) {
     send('track', { path: location.pathname.replace(/\/$/, '') || '/', vid: id('kovax_vid', ls), sid: id('kovax_sid', ss), ref: document.referrer ? new URL(document.referrer).hostname : '' });
+  }
+
+  /* ── An dirèk: yon ti koneksyon ak Cloudflare pandan paj la louvri (anyen pa ekri nan baz done a) ── */
+  var LIVE = 'wss://kovax-live.kovaxacademy.workers.dev/ws';
+  if (!isAdmin && !/^\/(admin|market-admin)/.test(location.pathname) && 'WebSocket' in window) {
+    var ws = null, pingT = null, retry = 0, retryT = null;
+    var stopLive = function () { clearInterval(pingT); clearTimeout(retryT); if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} ws = null; } };
+    var goLive = function () {
+      if (ws || document.visibilityState === 'hidden') return;
+      try { ws = new WebSocket(LIVE + '?v=' + encodeURIComponent(id('kovax_vid', ls)) + '&p=' + encodeURIComponent(location.pathname.replace(/\/$/, '') || '/')); } catch (e) { return; }
+      ws.onopen = function () { retry = 0; clearInterval(pingT); pingT = setInterval(function () { try { ws.send('ping'); } catch (e) {} }, 40000); };
+      ws.onclose = function () { ws = null; clearInterval(pingT); if (retry++ < 6) retryT = setTimeout(goLive, Math.min(60000, 3000 * Math.pow(2, retry))); };
+    };
+    goLive();
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { retryT = setTimeout(stopLive, 60000); } else { clearTimeout(retryT); retry = 0; goLive(); } });
+    window.addEventListener('pagehide', stopLive); window.addEventListener('pageshow', goLive);
   }
 
   /* ── Pèman: anrejistre sou paj merci-peman (yon fwa pa referans) ── */

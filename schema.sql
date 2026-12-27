@@ -46,3 +46,27 @@ begin
 end $$;
 grant usage, select on all sequences in schema public to service_role;
 notify pgrst, 'reload schema';
+
+
+-- ===== Market (admin /admin/market) — deja egzekite sou Supabase =====
+create table if not exists market_products (
+  id text primary key, type text not null default 'book' check (type in ('book','video','prompt','premium','bundle')),
+  title text not null, cat text default '', price numeric(10,2) not null check (price >= 0), old_price numeric(10,2),
+  img text, description text default '', meta jsonb not null default '[]', badge text default '',
+  file_path text, access_url text, active boolean not null default true, sort int not null default 100,
+  created_at timestamptz default now(), updated_at timestamptz default now());
+create table if not exists market_orders (
+  id bigserial primary key, created_at timestamptz default now(), ref text unique not null,
+  email text, name text, country text, items jsonb not null default '[]', amount numeric(10,2), currency text default 'USD',
+  status text not null default 'unverified' check (status in ('paid','unverified','refunded','failed')), note text);
+alter table market_products enable row level security;
+alter table market_orders enable row level security;
+revoke all on market_products, market_orders from anon, authenticated;
+grant all on market_products, market_orders to service_role;
+grant usage, select on sequence market_orders_id_seq to service_role;
+insert into storage.buckets (id,name,public) values ('market-files','market-files',false) on conflict (id) do nothing;
+create or replace function kovax_usage() returns json language sql security definer set search_path = '' as $$
+  select json_build_object('db', pg_catalog.pg_database_size(pg_catalog.current_database()),
+   'files', (select coalesce(sum((metadata->>'size')::bigint),0) from storage.objects)) $$;
+revoke all on function kovax_usage() from public, anon, authenticated;
+grant execute on function kovax_usage() to service_role;

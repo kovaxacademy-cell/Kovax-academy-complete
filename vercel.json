@@ -15,6 +15,10 @@
       "destination": "/admin.html"
     },
     {
+      "source": "/admin/market",
+      "destination": "/market-admin.html"
+    },
+    {
       "source": "/",
       "destination": "/index.html"
     },
@@ -67,6 +71,19 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/(admin|market-admin)(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
         }
       ]
     }
