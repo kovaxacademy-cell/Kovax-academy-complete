@@ -70,3 +70,6 @@ create or replace function kovax_usage() returns json language sql security defi
    'files', (select coalesce(sum((metadata->>'size')::bigint),0) from storage.objects)) $$;
 revoke all on function kovax_usage() from public, anon, authenticated;
 grant execute on function kovax_usage() to service_role;
+alter table payments add column if not exists phone text, add column if not exists proof text, add column if not exists info_sent_at timestamptz;
+alter table market_orders add column if not exists phone text, add column if not exists proof text, add column if not exists method text default 'paypal', add column if not exists info_sent_at timestamptz;
+alter table market_products add column if not exists files jsonb not null default '[]';

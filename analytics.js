@@ -17,6 +17,16 @@
   var ce = console.error;
   console.error = function () { try { var a = [].slice.call(arguments), f = String(a[0] || ''); if (/^\[KOVAX/.test(f)) { var m = f + ' ' + (a[1] && (a[1].message || a[1]) || ''); if (once(m)) window.kovaxLog(/Capture|PayPal|Sub/.test(f) ? 'payment' : 'js', m); } } catch (x) {} return ce.apply(console, arguments); };
 
+  /* ── Bouton Admin: sèlman admin ki konekte a wè l ── */
+  function adminPill() {
+    if (!isAdmin || /^\/(admin|market-admin)/.test(location.pathname) || window.parent !== window) return;
+    var full = false; try { full = !!ls.getItem('kovax_admin_token'); } catch (e) {}
+    var d = document.createElement('div'); d.setAttribute('style', 'position:fixed;left:16px;bottom:16px;z-index:99990;display:flex;align-items:center;background:#080D24;border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:6px;font:600 14px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35)');
+    var A = function (h, t) { return '<a href="' + h + '" style="color:#fff;text-decoration:none;padding:11px 12px">' + t + '</a>'; };
+    d.innerHTML = '<img src="/apple-touch-icon.png" alt="" style="width:32px;height:32px;border-radius:9px;margin:0 2px 0 3px">' + (full ? A('/admin', 'Admin') : '') + A('/admin/market', 'Market') + (full ? A('/admin#payui', 'Pèman') : ''); document.body.appendChild(d);
+  }
+  if (document.body) adminPill(); else document.addEventListener('DOMContentLoaded', adminPill);
+
   /* ── Swivi vizitè ── */
   if (!isAdmin && !/^\/(admin)/.test(location.pathname)) {
     send('track', { path: location.pathname.replace(/\/$/, '') || '/', vid: id('kovax_vid', ls), sid: id('kovax_sid', ss), ref: document.referrer ? new URL(document.referrer).hostname : '' });
@@ -120,6 +130,7 @@
       Object.keys(map).forEach(function (k) { var n = parseFloat(S[k]); if (!isNaN(n)) K[map[k]] = n; });
       var kp = (new URLSearchParams(location.search).get('kou') || '').toLowerCase(), cc = (S.courses || []).filter(function (c) { return c.active !== false && c.id === kp; })[0];
       if (cc) { K.informatiquePrice = parseFloat(cc.price) || 0; K.informatiqueFee = parseFloat(cc.fee) || 0; K.informatiqueTaxUSA = parseFloat(cc.tax) || 0; K.kouName = cc.name; }
+      if (K.isAng) { document.querySelectorAll('#pcardNormal .usa-pcard-price').forEach(function (e) { e.firstChild.textContent = K.money(K.anglaisBase + K.anglaisFee + K.anglaisTaxUSA); }); }
       try { if (typeof window.updateSummary === 'function') window.updateSummary(); } catch (e) {}
     }
     document.dispatchEvent(new CustomEvent('kovax:ready', { detail: d }));

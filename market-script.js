@@ -173,6 +173,22 @@ function updateWalletUI(){
     b.classList.toggle('active', b.getAttribute('data-wallet')===selectedWallet);
   });
 }
+function zelleOn(on){
+  const z=document.getElementById('kpZelle'),b=document.getElementById('paypal-button-container'),m=document.getElementById('paypal-wallet-message');
+  if(!z)return;z.style.display=on?'':'none';if(b)b.style.display=on?'none':'';if(m)m.style.display=on?'none':'';
+}
+function mountPay(){
+  const g=document.getElementById('kpGrid');if(!g||!window.KovaxPay||g._m)return;zelleOn(false);
+  g._m=KovaxPay.mount(g,'paypal',(m)=>{selectedWallet=m;if(m==='zelle'){zelleOn(true);drawZelle();}else{zelleOn(false);selectWallet(m);}});
+}
+function drawZelle(){
+  const z=document.getElementById('kpZelle');if(!z||selectedWallet!=='zelle'||!cart.length)return;
+  const a=z.querySelector('.kz-a');if(z._z&&a){a.textContent=money(grandTotal());return;}
+  KovaxPay.zelle(z,{amount:()=>grandTotal(),note:()=>'Kovax Market',who:{},body:()=>({kind:'market',items:cart,amount:grandTotal().toFixed(2)}),
+    done:()=>{cart=[];save();document.getElementById('cartItems').innerHTML='';const g=document.getElementById('kpGrid');g.style.display='none';document.querySelector('#checkoutBox .total').style.display='none';}});
+}
+// Egzanp chanyo pou editè pèman an nan admin lan (li pa sove anyen)
+window.kovaxPreviewCart=function(){const p=products[0];if(!p)return;cart=[{id:p.id,qty:1}];document.getElementById('drawer').classList.add('show');renderCart();loadPaypal();};
 function selectWallet(type){
   selectedWallet=type||'paypal';
   updateWalletUI();
@@ -192,7 +208,7 @@ function showEmailLogin(){}
 function continueEmail(){}
 function logoutUser(){}
 loadUser();
-function openCart(){const d=document.getElementById('drawer');if(!d)return;d.classList.add('show');renderCart();loadPaypal()}
+function openCart(){const d=document.getElementById('drawer');if(!d)return;const g=document.getElementById('kpGrid');if(g&&g.style.display==='none'&&cart.length){g.style.display='';document.querySelector('#checkoutBox .total').style.display='';const z=document.getElementById('kpZelle');z.innerHTML='';z._z=null;}d.classList.add('show');renderCart();loadPaypal()}
 function closeCart(){const d=document.getElementById('drawer');if(d)d.classList.remove('show');paypalRendered=false;}
 
 // BUG 1 FIX: removeItem rele renderCart() ET rechaje PayPal
@@ -252,6 +268,7 @@ function renderCart(){
       </div>`;
     }).join('');
   }
+  if(cart.length){mountPay();drawZelle();}
   const sub=subtotal();
   const tax=taxAmount(sub);
   const gt=sub+tax;
@@ -277,7 +294,7 @@ function loadPaypal(){
   const box=document.getElementById('paypal-button-container');
   // FIX #6: si chanyo vid, efase konteyner a sèlman — pa afiche mesaj.
   // checkoutBox kache dejà lè chanyo vid, donc nenpòt mesaj nan box la pa vizib epi parèt etranj.
-  if(!cart.length){box.innerHTML='';return}
+  if(!cart.length||selectedWallet==='zelle'){box.innerHTML='';return}
   // BUG 7 FIX: tann peyi avan afiche PayPal si li poko prè
   if(!countryReady){
     box.innerHTML='';

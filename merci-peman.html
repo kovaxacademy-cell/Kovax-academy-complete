@@ -264,7 +264,7 @@ const student = JSON.parse(localStorage.getItem("kovax_last_student") || "{}");
 
 const rawKou  = (params.get("kou") || localStorage.getItem("kovax_course") || "informatique").toLowerCase();
 const isAng   = rawKou.includes("ang");
-const kouName = isAng ? "Anglè" : "Enfòmatik";
+const kouName = params.get("kounon") || (isAng ? "Anglè" : "Enfòmatik");
 
 const rawPeyi = (params.get("peyi") || student.peyi || "").toLowerCase()
   .normalize("NFD").replace(/[\u0300-\u036f]/g,"");
@@ -275,7 +275,7 @@ const isSubscription = (params.get("type") || "") === "subscription";
 const coursePrice    = isAng ? 50 : 200;
 const regFee         = 5;
 const usaTax         = (isUSA && !isSubscription) ? 2.99 : 0;
-const total          = isSubscription ? 50 : (coursePrice + regFee + usaTax);
+const total          = parseFloat(params.get("amount")) || (isSubscription ? 50 : (coursePrice + regFee + usaTax));
 
 function money(v){ return "$" + Number(v).toFixed(2); }
 
@@ -411,7 +411,11 @@ async function sendConfirmEmail(){
 }
 
 /* ── Lance voye email ── */
-sendConfirmEmail();
+if(isZelle){   // Zelle poko verifye: pa di pèman an konfime
+  document.querySelector(".badge").lastChild.textContent = "N ap verifye";
+  document.querySelector(".subtitle").textContent = "N ap verifye pèman Zelle ou a. Lè li konfime, n ap voye enfòmasyon kou a sou email ou.";
+  document.getElementById("emailStatus").style.display = "none";
+} else sendConfirmEmail();
 
 /* ══════════════════════════════════════
    CONFETTI

@@ -346,6 +346,7 @@ section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction
 
 <meta name="theme-color" content="#06091A">
 <link rel="manifest" href="manifest.json">
+<script src="/kovax-pay.js"></script>
 <script defer src="analytics.js"></script>
 
 <style id="kovax-loading-style">
@@ -439,7 +440,8 @@ section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction
 
 
     <!-- TABS -->
-    <div class="pay-tabs">
+    <div id="kpGrid"></div>
+    <div class="pay-tabs" style="display:none">
       <button class="pay-tab active" id="tabPaypal" onclick="switchTab('Paypal')">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
         PayPal
@@ -456,7 +458,7 @@ section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction
 
     <!-- ONGLET PAYPAL -->
     <div class="tab-content active" id="tabContentPaypal">
-      <div class="wallet-row" aria-label="Metòd pèman disponib">
+      <div class="wallet-row" style="display:none" aria-hidden="true">
         <button type="button" class="wallet-pill paypal-pill active" data-pay-wallet="paypal" onclick="selectPayWallet('paypal')">PayPal</button>
         <button type="button" class="wallet-pill card-pill" data-pay-wallet="card" onclick="selectPayWallet('card')">💳 Card</button>
         <button type="button" class="wallet-pill apple-pill" data-pay-wallet="apple" onclick="selectPayWallet('apple')"> Pay</button>
@@ -499,7 +501,8 @@ section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction
 
     <!-- ONGLET ZELLE -->
     <div class="tab-content" id="tabContentZelle">
-      <div class="zelle-wrap">
+      <div id="kpZelle"></div>
+      <div class="zelle-wrap" style="display:none">
         <p style="font-size:13px;color:var(--muted);" data-k="pay.27">Voye pèman ou sou nimewo sa a:</p>
         <div class="zelle-num">+1 (641) 244-1865</div>
         <div class="zelle-steps">
@@ -589,12 +592,12 @@ const _K = (function(){
         return "Abònman otomatik: $50/mwa — PayPal ap retire kòb la sou kont ou chak mwa.";
       }
       if(this.isAng && this.isUSA){
-        return "Pèman nòmal USA: $57.99 ($50 kou + $5 frè + $2.99 tax USA).";
+        return "Pèman nòmal USA: " + this.money(this.getTotal()) + " (" + this.money(this.anglaisBase) + " kou + " + this.money(this.anglaisFee) + " frè + " + this.money(this.getTax()) + " tax USA).";
       }
       if(this.isAng){
-        return "Pèman Anglè: $55 ($50 kou + $5 frè enskripsyon).";
+        return "Pèman Anglè: " + this.money(this.getTotal()) + " (" + this.money(this.anglaisBase) + " kou + " + this.money(this.anglaisFee) + " frè enskripsyon).";
       }
-      return "Yon sèl pèman pou 4 mwa.";
+      return this.rawKou.includes("inf") || this.rawKou.includes("enf") ? "Yon sèl pèman pou 4 mwa." : "Yon sèl pèman.";
     }
   };
 
@@ -612,8 +615,8 @@ function updateSummary(){
 
   if(_K.isAng){
     // Prix de base toujours $50, frè $5
-    $("sumPri").textContent = "$50.00";
-    $("sumFre").textContent = (_K.isUSA && _K.payMode === "subscription") ? "Gratis (abonman)" : "$5.00";
+    $("sumPri").textContent = _K.money(_K.anglaisBase);
+    $("sumFre").textContent = (_K.isUSA && _K.payMode === "subscription") ? "Gratis (abonman)" : _K.money(_K.anglaisFee);
     $("sumTax").textContent = _K.money(_K.getTax());
 
     const totalTxt = (_K.isUSA && _K.payMode === "subscription")
@@ -634,7 +637,7 @@ function updateSummary(){
       if(chk) chk.checked = (_K.payMode === "subscription");
     }
   } else {
-    $("sumPri").textContent = "$200.00";
+    $("sumPri").textContent = _K.money(_K.informatiquePrice);
     $("sumFre").textContent = _K.money(_K.informatiqueFee);
     $("sumTax").textContent = _K.money(_K.getTax());
     $("sumTotal").textContent = _K.money(_K.getTotal());
@@ -648,6 +651,7 @@ function updateSummary(){
   }
 
   $("payDetail").textContent = _K.getDetail();
+  if(window._kz && window._kz._z && window._kz.querySelector(".kz-a")) window._kz.querySelector(".kz-a").textContent = _K.money(_K.getTotal());
   $("zelleNote").textContent = "Kovax — " + _K.kouName;
 
   if(_K.student.prenom){
@@ -682,6 +686,7 @@ function hideStatus(elId){
 function buildMerciURL(extra){
   const u = new URLSearchParams({
     kou:    _K.rawKou,
+    kounon: _K.kouName,
     peyi:   _K.rawPeyi,
     prenom: _K.student.prenom || "",
     nom:    _K.student.nom    || "",
@@ -822,7 +827,7 @@ async function initHostedFields(){
    ZELLE
 ══════════════════════════════════════════════════════ */
 document.getElementById("zelleBtn").addEventListener("click", function(){
-  window.location.href = buildMerciURL({ mode:"zelle" });
+  switchTab("Zelle");
 });
 
 /* ══════════════════════════════════════════════════════
@@ -1099,7 +1104,15 @@ function _subFallback(reason){
   if(window._kovaxBooted) return;
   window._kovaxBooted = true;
   updateSummary();
-  initPayPal();
+  window._kz = document.getElementById("kpZelle");
+  const st = _K.student;
+  const zo = { amount: () => _K.getTotal(), note: () => "Kovax " + _K.kouName, who: { name: ((st.prenom||"")+" "+(st.nom||"")).trim(), email: st.email||"", phone: st.telephone||st.phone||"" },
+    body: () => ({ kind:"course", course:_K.kouName, amount:_K.getTotal().toFixed(2), country:_K.rawPeyi }) };
+  KovaxPay.mount(document.getElementById("kpGrid"), "paypal", (m, quiet) => {
+    if(m === "zelle"){ if(!window._kz._z && !window._kz.querySelector(".kz-ok")) KovaxPay.zelle(window._kz, zo); switchTab("Zelle"); }
+    else if(!quiet || selectedPayWallet !== m) selectPayWallet(m);
+  });
+  if(!document.getElementById("tabContentZelle").classList.contains("active")) initPayPal();
 })();
 </script>
 
