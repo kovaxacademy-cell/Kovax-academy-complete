@@ -16,7 +16,7 @@
     },
     {
       "source": "/admin/market",
-      "destination": "/market-admin.html"
+      "destination": "/market-admin"
     },
     {
       "source": "/",
