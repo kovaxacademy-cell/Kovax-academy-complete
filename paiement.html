@@ -472,6 +472,8 @@ section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction
 
     <!-- ONGLET KAT KREDI -->
     <div class="tab-content" id="tabContentCard">
+      <div id="kpCard"></div>
+      <div style="display:none">
       <div class="pp-loader" id="cardLoader"><div class="pp-spinner"></div>Ap prepare fòm kat la…</div>
       <div class="card-wrap" id="cardInner" style="display:none;">
         <label class="cf-label" data-k="pay.24">Nimewo Kat</label>
@@ -497,6 +499,7 @@ section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction
         </div>
       </div>
       <div class="cf-info" id="cardInfo" style="display:none;"></div>
+      </div>
     </div>
 
     <!-- ONGLET ZELLE -->
@@ -515,7 +518,7 @@ section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction
       </div>
     </div>
 
-    <div class="secure-banner">
+    <div class="secure-banner" style="display:none">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
       Pèman sekirize 256-bit SSL &mdash; PayPal &mdash; Zelle
     </div>
@@ -651,6 +654,7 @@ function updateSummary(){
   }
 
   $("payDetail").textContent = _K.getDetail();
+  if(window.KovaxPay) KovaxPay.amounts();
   if(window._kz && window._kz._z && window._kz.querySelector(".kz-a")) window._kz.querySelector(".kz-a").textContent = _K.money(_K.getTotal());
   $("zelleNote").textContent = "Kovax — " + _K.kouName;
 
@@ -730,7 +734,7 @@ function _loadSDK(type){
       ? "https://www.paypal.com/sdk/js?client-id=" + CLIENT_ID_SUB
         + "&vault=true&intent=subscription&components=buttons"
       : "https://www.paypal.com/sdk/js?client-id=" + CLIENT_ID
-        + "&currency=USD&intent=capture&components=buttons,marks,funding-eligibility"
+        + "&currency=USD&intent=capture&components=buttons,marks,funding-eligibility,card-fields"
         + "&enable-funding=card&disable-funding=credit";
     const s = document.createElement("script");
     s.src = src;
@@ -745,6 +749,84 @@ function _loadSDK(type){
   });
 }
 
+function oneTimeButton(){
+    const desc = _K.isAng
+      ? (_K.isUSA ? "Kovax Academy \u2014 Anglis USA" : "Kovax Academy \u2014 Anglis")
+      : "Kovax Academy \u2014 Enfòmatik (4 mwa)";
+
+    return {
+      style:{ shape:"rect", color:"gold", layout:"vertical", label:"pay", height:50 },
+
+      createOrder(data, actions){
+        return actions.order.create({
+          intent: "CAPTURE",
+          purchase_units:[{
+            description: desc,
+            amount:{ value: _K.getTotal().toFixed(2), currency_code:"USD" }
+          }],
+          application_context:{
+            shipping_preference: "NO_SHIPPING",
+            user_action:         "PAY_NOW",
+            brand_name:          "Kovax Academy"
+          }
+        });
+      },
+
+      onApprove(data, actions){
+        setStatus("ppStatus","info","&#9203; Ap konfime peman\u2026");
+        return actions.order.capture().then(details => {
+          _sdkLoading = false;
+          const orderId = details.id || data.orderID || "";
+          localStorage.setItem("kovaxPaymentId",   orderId);
+          localStorage.setItem("kovaxPaymentType", "paypal");
+          setStatus("ppStatus","ok","&#9989; Pèman konfime! Ap redirijye\u2026");
+          setTimeout(() => {
+            window.location.href = buildMerciURL({
+              mode: _K.isAng ? "paypal-anglais-normal" : "paypal",
+              ref:  orderId
+            });
+          }, 1200);
+        }).catch(captureErr => {
+          _sdkLoading = false;
+          console.error("[KOVAX Capture]", captureErr);
+          setStatus("ppStatus","err",
+            "&#10060; Pèman an pase men konfirmasyon echwe. Voye screenshot a nou \u2014 ou p ap chaje de fwa.");
+        });
+      },
+
+      onCancel(){
+        _sdkLoading = false;
+        setStatus("ppStatus","info","&#8505; Ou kansele pèman an. Ou ka eseye ankò oswa itilize Zelle.");
+      },
+
+      onError(err){
+        _sdkLoading = false;
+        console.error("[KOVAX PayPal Error]", err);
+        const m = (err && err.message) ? err.message.toUpperCase() : "";
+        if(m.includes("INSTRUMENT_DECLINED") || m.includes("DECLINED")){
+          setStatus("ppStatus","err","&#10060; Kat ou refize. Tanpri itilize yon lòt kat oswa Zelle.");
+        } else if(m.includes("WINDOW_CLOSED") || m.includes("POPUP")){
+          setStatus("ppStatus","err","&#10060; Pop-up bloke. Pèmèt pop-ups pou sit sa a epi eseye ankò.");
+        } else {
+          setStatus("ppStatus","err","&#10060; Yon erè fèt. Eseye ankò oswa itilize Zelle.");
+        }
+      }
+    };
+}
+/* Kat: chan yo sou paj la menm (PayPal Card Fields) */
+let _cardOn = false;
+function drawCard(){
+  if(_cardOn && document.getElementById("kpCard").firstChild) return KovaxPay.amounts();
+  _cardOn = true; const st = _K.student;
+  KovaxPay.card(document.getElementById("kpCard"), {
+    amount: () => _K.getTotal(), sdk: () => _loadSDK("normal"),
+    who: { name: ((st.prenom||"")+" "+(st.nom||"")).trim(), email: st.email||"", phone: st.telephone||st.phone||"" },
+    body: () => ({ kind:"course", course:_K.rawKou, usa:_K.isUSA, country:_K.rawPeyi }),
+    done: j => setTimeout(() => { window.location.href = buildMerciURL({ mode:"kat", ref:j.ref }); }, 1200),
+    fallback: el => paypal.Buttons(Object.assign(oneTimeButton(), { fundingSource: paypal.FUNDING.CARD, style:{ shape:"rect", color:"black", height:52, label:"pay" } })).render(el).catch(() => {})
+  });
+}
+
 /* ══════════════════════════════════════════════════════
    TABS
 ══════════════════════════════════════════════════════ */
@@ -754,9 +836,7 @@ function switchTab(name){
     document.getElementById("tabContent" + t).classList.toggle("active", t === name);
     document.getElementById("tab" + t).classList.toggle("active", t === name);
   });
-  if(name === "Card" && !window._cardReady && !window._cardLoading){
-    initHostedFields();
-  }
+  if(name === "Card") drawCard();
 }
 
 /* ══════════════════════════════════════════════════════
@@ -787,7 +867,11 @@ function onToggleChange(isOn){
 
   updateSummary();
   _sdkLoading = false; // Reset gad la pou pèmèt rechajman apre toggle
-  initPayPal();
+  _cardOn = false; document.getElementById("kpCard").innerHTML = "";
+  const cur = document.querySelector("#kpGrid [aria-checked=true]");
+  if(!isOn && cur && cur.dataset.m === "card") switchTab("Card");
+  else if(cur && cur.dataset.m === "zelle" && !isOn) switchTab("Zelle");
+  else { switchTab("Paypal"); initPayPal(); }
 }
 function setPayMode(mode){ onToggleChange(mode === "subscription"); }
 
@@ -856,6 +940,7 @@ async function initPayPal(){
      ABONMAN $50/mwa
   ───────────────────────────────────── */
   if(isSub){
+    if(note) note.style.display = "";
     if(note) note.innerHTML =
       "&#128260; <strong>Abonman $50/mwa :</strong> PayPal ap debite $50 sou kont ou chak mwa — san tax. "
       + "Ranje tout bagay nan popup PayPal la <strong>pa kite sit sa a</strong>.";
@@ -917,6 +1002,7 @@ async function initPayPal(){
   /* ─────────────────────────────────────
      PÈMAN NÒMAL yon sèl fwa
   ───────────────────────────────────── */
+  if(note) note.style.display = "none";
   if(note) note.innerHTML =
     _K.isAng && _K.isUSA
       ? "&#128179; <strong>Pèman nòmal $57.99 :</strong> $50 kou + $5 frè + $2.99 tax USA. "
@@ -927,10 +1013,6 @@ async function initPayPal(){
     await _loadSDK("normal");
     if(loader) loader.style.display = "none";
 
-    const desc = _K.isAng
-      ? (_K.isUSA ? "Kovax Academy \u2014 Anglis USA" : "Kovax Academy \u2014 Anglis")
-      : "Kovax Academy \u2014 Enfòmatik (4 mwa)";
-
     const fundingMap = {
       paypal: paypal.FUNDING && paypal.FUNDING.PAYPAL,
       card:   paypal.FUNDING && paypal.FUNDING.CARD,
@@ -939,64 +1021,7 @@ async function initPayPal(){
     };
     const chosenFunding = fundingMap[selectedPayWallet];
     const walletNames = {paypal:"PayPal",card:"Debit/Credit Card",apple:"Apple Pay",google:"Google Pay"};
-    const buttonConfig = {
-      style:{ shape:"rect", color:"gold", layout:"vertical", label:"pay", height:50 },
-
-      createOrder(data, actions){
-        return actions.order.create({
-          intent: "CAPTURE",
-          purchase_units:[{
-            description: desc,
-            amount:{ value: _K.getTotal().toFixed(2), currency_code:"USD" }
-          }],
-          application_context:{
-            shipping_preference: "NO_SHIPPING",
-            user_action:         "PAY_NOW",
-            brand_name:          "Kovax Academy"
-          }
-        });
-      },
-
-      onApprove(data, actions){
-        setStatus("ppStatus","info","&#9203; Ap konfime peman\u2026");
-        return actions.order.capture().then(details => {
-          _sdkLoading = false;
-          const orderId = details.id || data.orderID || "";
-          localStorage.setItem("kovaxPaymentId",   orderId);
-          localStorage.setItem("kovaxPaymentType", "paypal");
-          setStatus("ppStatus","ok","&#9989; Pèman konfime! Ap redirijye\u2026");
-          setTimeout(() => {
-            window.location.href = buildMerciURL({
-              mode: _K.isAng ? "paypal-anglais-normal" : "paypal",
-              ref:  orderId
-            });
-          }, 1200);
-        }).catch(captureErr => {
-          _sdkLoading = false;
-          console.error("[KOVAX Capture]", captureErr);
-          setStatus("ppStatus","err",
-            "&#10060; Pèman an pase men konfirmasyon echwe. Voye screenshot a nou \u2014 ou p ap chaje de fwa.");
-        });
-      },
-
-      onCancel(){
-        _sdkLoading = false;
-        setStatus("ppStatus","info","&#8505; Ou kansele pèman an. Ou ka eseye ankò oswa itilize Zelle.");
-      },
-
-      onError(err){
-        _sdkLoading = false;
-        console.error("[KOVAX PayPal Error]", err);
-        const m = (err && err.message) ? err.message.toUpperCase() : "";
-        if(m.includes("INSTRUMENT_DECLINED") || m.includes("DECLINED")){
-          setStatus("ppStatus","err","&#10060; Kat ou refize. Tanpri itilize yon lòt kat oswa Zelle.");
-        } else if(m.includes("WINDOW_CLOSED") || m.includes("POPUP")){
-          setStatus("ppStatus","err","&#10060; Pop-up bloke. Pèmèt pop-ups pou sit sa a epi eseye ankò.");
-        } else {
-          setStatus("ppStatus","err","&#10060; Yon erè fèt. Eseye ankò oswa itilize Zelle.");
-        }
-      }
-    };
+    const buttonConfig = oneTimeButton();
 
     // Google Pay ak Apple Pay — montre PayPal nòmal avèk mesaj
     if(selectedPayWallet === "google" || selectedPayWallet === "apple"){
@@ -1014,12 +1039,14 @@ async function initPayPal(){
     buttonConfig.style.color = btnColor;
 
     // Ajoute fundingSource sèlman si card chwazi
+    if(selectedPayWallet !== "card" && paypal.FUNDING && paypal.FUNDING.PAYPAL) buttonConfig.fundingSource = paypal.FUNDING.PAYPAL;
     if(selectedPayWallet === "card" && paypal.FUNDING && paypal.FUNDING.CARD){
       buttonConfig.fundingSource = paypal.FUNDING.CARD;
     }
 
     let btn = paypal.Buttons(buttonConfig);
 
+    // (yon sèl bouton: PayPal)
     // Verifye eligibilite avan rann — itilize menm objè btn la
     if(typeof btn.isEligible === "function" && !btn.isEligible()){
       setStatus("ppStatus","info", "&#8505; " + (walletNames[selectedPayWallet]||"Metòd sa a") + " pa eligible. M ap montre bouton PayPal nòmal la.");
@@ -1109,11 +1136,12 @@ function _subFallback(reason){
   const st = _K.student;
   const zo = { amount: () => _K.getTotal(), note: () => "Kovax " + _K.kouName, who: { name: ((st.prenom||"")+" "+(st.nom||"")).trim(), email: st.email||"", phone: st.telephone||st.phone||"" },
     body: () => ({ kind:"course", course:_K.kouName, amount:_K.getTotal().toFixed(2), country:_K.rawPeyi }) };
-  KovaxPay.mount(document.getElementById("kpGrid"), "paypal", (m, quiet) => {
+  KovaxPay.mount(document.getElementById("kpGrid"), "card", (m, quiet) => {
     if(m === "zelle"){ if(!window._kz._z && !window._kz.querySelector(".kz-ok")) KovaxPay.zelle(window._kz, zo); switchTab("Zelle"); }
-    else if(!quiet || selectedPayWallet !== m) selectPayWallet(m);
+    else if(m === "card" && !(_K.isAng && _K.isUSA && _K.payMode === "subscription")) switchTab("Card");
+    else selectPayWallet(m);
   });
-  if(!document.getElementById("tabContentZelle").classList.contains("active")) initPayPal();
+  if(document.querySelector("#kpGrid [data-m=card][aria-checked=true]")) switchTab("Card");
 })();
 </script>
 

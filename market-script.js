@@ -167,19 +167,32 @@ function itemData(id){if(id==='bundle')return !bundleInfo.active?null:{id:'bundl
 
 // BUG 3 FIX: paypalRendered flag pou evite doublaj bouton PayPal
 let paypalRendered=false;
-let selectedWallet='paypal';
+let selectedWallet='card';
 function updateWalletUI(){
   document.querySelectorAll('.market-wallet-row [data-wallet]').forEach(b=>{
     b.classList.toggle('active', b.getAttribute('data-wallet')===selectedWallet);
   });
 }
-function zelleOn(on){
-  const z=document.getElementById('kpZelle'),b=document.getElementById('paypal-button-container'),m=document.getElementById('paypal-wallet-message');
-  if(!z)return;z.style.display=on?'':'none';if(b)b.style.display=on?'none':'';if(m)m.style.display=on?'none':'';
+function showPay(){
+  const w=selectedWallet,s=(id,on)=>{const e=document.getElementById(id);if(e)e.style.display=on?'':'none';};
+  s('kpZelle',w==='zelle');s('kpCard',w==='card');s('paypal-button-container',w!=='zelle'&&w!=='card');s('paypal-wallet-message',w==='apple'||w==='google');
+}
+const PAYPAL_SDK=`https://www.paypal.com/sdk/js?client-id=${PAYPAL_CLIENT_ID}&currency=USD&intent=capture&components=buttons,marks,funding-eligibility,card-fields&enable-funding=venmo,paylater,card&disable-funding=credit`;
+let sdkWait=null;
+function paySdk(){
+  if(window.paypal)return Promise.resolve();
+  return sdkWait||(sdkWait=new Promise((y,n)=>{const s=document.createElement('script');s.src=PAYPAL_SDK;s.onload=y;s.onerror=()=>{sdkWait=null;s.remove();n(new Error('PayPal'));};document.body.appendChild(s);}));
+}
+function drawCard(){
+  const c=document.getElementById('kpCard');if(!c||selectedWallet!=='card'||!cart.length)return;
+  if(c.firstChild){KovaxPay.amounts();return;}
+  KovaxPay.card(c,{amount:()=>grandTotal(),sdk:paySdk,who:{},body:()=>({kind:'market',items:cart,tax:taxAmount(subtotal())>0}),
+    done:j=>setTimeout(()=>{c.innerHTML='';unlockDownloads({id:j.ref},j);},900),
+    fallback:el=>window.paypal.Buttons({...payConfig(),fundingSource:window.paypal.FUNDING.CARD,style:{shape:'rect',color:'black',height:52,label:'pay'}}).render(el).catch(()=>{})});
 }
 function mountPay(){
-  const g=document.getElementById('kpGrid');if(!g||!window.KovaxPay||g._m)return;zelleOn(false);
-  g._m=KovaxPay.mount(g,'paypal',(m)=>{selectedWallet=m;if(m==='zelle'){zelleOn(true);drawZelle();}else{zelleOn(false);selectWallet(m);}});
+  const g=document.getElementById('kpGrid');if(!g||!window.KovaxPay||g._m)return;showPay();
+  g._m=KovaxPay.mount(g,'card',(m)=>{selectedWallet=m;showPay();if(m==='zelle')drawZelle();else if(m==='card')drawCard();else selectWallet(m);});
 }
 function drawZelle(){
   const z=document.getElementById('kpZelle');if(!z||selectedWallet!=='zelle'||!cart.length)return;
@@ -268,7 +281,7 @@ function renderCart(){
       </div>`;
     }).join('');
   }
-  if(cart.length){mountPay();drawZelle();}
+  if(cart.length){mountPay();drawZelle();drawCard();}
   const sub=subtotal();
   const tax=taxAmount(sub);
   const gt=sub+tax;
@@ -294,7 +307,7 @@ function loadPaypal(){
   const box=document.getElementById('paypal-button-container');
   // FIX #6: si chanyo vid, efase konteyner a sèlman — pa afiche mesaj.
   // checkoutBox kache dejà lè chanyo vid, donc nenpòt mesaj nan box la pa vizib epi parèt etranj.
-  if(!cart.length||selectedWallet==='zelle'){box.innerHTML='';return}
+  if(!cart.length||selectedWallet==='zelle'||selectedWallet==='card'){box.innerHTML='';return}
   // BUG 7 FIX: tann peyi avan afiche PayPal si li poko prè
   if(!countryReady){
     box.innerHTML='';
@@ -307,13 +320,27 @@ function loadPaypal(){
     return;
   }
   box.innerHTML='<p class="small">PayPal ap chaje...</p>';
-  const s=document.createElement('script');
-  s.src=`https://www.paypal.com/sdk/js?client-id=${PAYPAL_CLIENT_ID}&currency=USD&intent=capture&components=buttons,marks,funding-eligibility&enable-funding=venmo,paylater,card&disable-funding=credit`;
-  s.onload=()=>{paypalRendered=false;renderPaypal();};
-  s.onerror=()=>box.innerHTML='<p class="small">PayPal pa ka chaje kounya. Verifye internet oswa Client ID.</p>';
-  document.body.appendChild(s);
+  paySdk().then(()=>{paypalRendered=false;renderPaypal();}).catch(()=>{box.innerHTML='<p class="small">PayPal pa ka chaje kounya. Verifye entènèt ou, epi rechaje paj la.</p>';});
 }
 
+function payConfig(){
+  const box=document.getElementById('paypal-button-container'),msg=document.getElementById('paypal-wallet-message');
+  return {
+    style:{layout:'vertical',shape:'pill',label:'pay',height:45},
+    createOrder:(data,actions)=>actions.order.create({
+      intent:'CAPTURE',
+      purchase_units:[{description:'Kovax Market Products',amount:{currency_code:'USD',value:grandTotal().toFixed(2)}}],
+      application_context:{shipping_preference:'NO_SHIPPING',user_action:'PAY_NOW',brand_name:'Kovax Academy'}
+    }),
+    onApprove:(data,actions)=>actions.order.capture().then(unlockDownloads),
+    onCancel:()=>{ if(msg) msg.textContent='Ou kansele pèman an. Ou ka eseye ankò.'; },
+    onError:(err)=>{
+      console.error('[Kovax PayPal]',err);
+      box.innerHTML='<p class="small" style="color:#fca5a5">Erè PayPal. Refreshi paj la oubyen eseye yon lòt metòd.</p>';
+      paypalRendered=false;
+    }
+  };
+}
 function renderPaypal(){
   if(paypalRendered)return;
   const box=document.getElementById('paypal-button-container');
@@ -333,21 +360,7 @@ function renderPaypal(){
   const labelMap={paypal:'PayPal',card:'Debit/Credit Card',apple:'Apple Pay',google:'Google Pay'};
   const chosen=fundingMap[selectedWallet];
 
-  const baseConfig={
-    style:{layout:'vertical',shape:'pill',label:'pay',height:45},
-    createOrder:(data,actions)=>actions.order.create({
-      intent:'CAPTURE',
-      purchase_units:[{description:'Kovax Market Products',amount:{currency_code:'USD',value:grandTotal().toFixed(2)}}],
-      application_context:{shipping_preference:'NO_SHIPPING',user_action:'PAY_NOW',brand_name:'Kovax Academy'}
-    }),
-    onApprove:(data,actions)=>actions.order.capture().then(unlockDownloads),
-    onCancel:()=>{ if(msg) msg.textContent='Ou kansele pèman an. Ou ka eseye ankò.'; },
-    onError:(err)=>{
-      console.error('[Kovax PayPal]',err);
-      box.innerHTML='<p class="small" style="color:#fca5a5">Erè PayPal. Refreshi paj la oubyen eseye yon lòt metòd.</p>';
-      paypalRendered=false;
-    }
-  };
+  const baseConfig=payConfig();
 
   function renderDefaultPayPal(note){
     if(msg && note) msg.textContent=note;
@@ -383,8 +396,7 @@ function renderPaypal(){
     }
     if(msg){
       msg.textContent=(selectedWallet==='card')
-        ? '💳 Peze bouton kat la pou peye ak debit/credit card.'
-        : '✅ Peze bouton PayPal la pou kontinye.';
+        ? '' : '';
     }
     btn.render('#paypal-button-container').then(()=>{paypalRendered=true;}).catch(e=>{
       console.error('[Kovax Wallet render]',e);
@@ -413,11 +425,11 @@ function showDownloads(j,ref){
     box.innerHTML=j.downloads.map(d=>d.url?`<a class="dl-link" href="${hx(d.url)}" target="_blank" rel="noopener"><span class="dl-arrow">${d.kind==='file'?'⬇':'▶'}</span><div class="dl-info"><strong>${hx(d.title)}</strong><span>${d.kind==='file'?'Klike pou telechaje (lyen an bon pou 48 èdtan)':'Klike pou ouvri aksè ou a'}</span></div></a>`:later(hx(d.title))).join('')+code;
   }else box.innerHTML=later('Nou resevwa kòmand ou a')+code+'<p class="confirm-msg" style="font-size:13px">Kenbe nimewo sa a. Si w pa jwenn anyen, ekri kovaxacademy@gmail.com.</p>';
 }
-function unlockDownloads(details){
+function unlockDownloads(details,known){
   // Sove kòpi chanyo avan nou vide l
   const paidCart = [...cart], paidTotal = grandTotal();
   localStorage.setItem('kovax_paid_orders', JSON.stringify(paidCart));
-  recordOrder(details,paidCart,paidTotal).then(j=>showDownloads(j,details?.id));
+  (known?Promise.resolve(known):recordOrder(details,paidCart,paidTotal)).then(j=>setTimeout(()=>showDownloads(j,details?.id),0));
 
   // Vide chanyo
   cart = [];

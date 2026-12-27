@@ -4,7 +4,7 @@
 <style>
 :root{--bg:#F3F5FA;--card:#fff;--line:#E3E8F2;--tx:#0B1330;--mut:#5C6A8A;--ac:#1C3FA8;--in:#EEF2F9;--navy:#080D24;--ok:#137A3D;--er:#C32525;--wa:#A85B00;--on:#fff}
 @media(prefers-color-scheme:dark){:root{--bg:#070B1C;--card:#0F1630;--line:#1F2A4D;--tx:#E9EEFC;--mut:#93A1C6;--ac:#7FA2FF;--in:#172042;--ok:#4ADE80;--er:#FF8585;--wa:#FBBF24;--on:#050A20}}
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+html{color-scheme:light dark}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}a{color:var(--ac)}h1,h2,h3,p{margin:0}
 input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}textarea{min-height:88px;resize:vertical}input[type=checkbox]{width:20px;min-height:20px;height:20px;margin:0;accent-color:var(--ac)}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
@@ -29,6 +29,7 @@ dialog{border:0;border-radius:20px;padding:0;width:min(700px,calc(100vw - 24px))
 .fm label.b{display:inline-flex;gap:8px;align-content:center}.th{color:#fff}.df .b:last-child{margin-left:auto}.df .b:first-child{margin-right:0}#ls_p{max-height:240px;overflow:auto}
 .up{grid-column:2/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.up .b{min-height:40px;padding:0 14px;font-size:14px;cursor:pointer}.up small{color:var(--mut)}.fi{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.fi input{flex:1;min-width:0}.fi small{color:var(--mut);white-space:nowrap}.fi .b{padding:0 12px}.pb{height:8px;border-radius:8px;background:var(--in);overflow:hidden;margin-top:10px}.pb i{display:block;height:100%;width:0;background:var(--ac)}.kd{display:none}
 @media(max-width:760px){.pr .up{grid-column:1/-1;grid-row:3}.pr .up .b{grid-row:auto;grid-column:auto}}#sent::backdrop{background:rgba(5,8,25,.65)}
+.side,nav{color-scheme:dark}.side,.pane,nav{scrollbar-width:thin}
 </style></head><body>
 <div id="login" hidden><form id="lf"><img src="/apple-touch-icon.png" alt="Kovax"><h1>Kovax Market</h1><p class="mu">Konekte pou jere pwodwi ak kòmand yo.</p>
 <label>Email<input id="em" type="email" autocomplete="username" required></label><label>Modpas<input id="pw" type="password" autocomplete="current-password" required></label><button class="b">Konekte</button><p id="le" role="alert" style="color:var(--er)"></p></form></div>
