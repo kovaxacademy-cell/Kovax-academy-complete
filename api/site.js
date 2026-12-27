@@ -1,7 +1,7 @@
 // Endpoint piblik: ?a=settings | track | error | payment | page
 import { db, dbReady } from './_db.js';
 import { live, liveCheck } from './_live.js';
-import { publicProducts, placeOrder, zelleSubmit, paypalOrder } from './_market.js';
+import { publicProducts, placeOrder, zelleSubmit, paypalOrder, payReady, ppCreate, ppCapture } from './_market.js';
 import { sendCourseInfo } from './_mail.js';
 const cut = (v, n = 300) => String(v ?? '').slice(0, n);
 const body = (req) => { try { return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); } catch { return {}; } };
@@ -19,8 +19,8 @@ export default async function handler(req, res) {
     if (a === 'settings') {
       res.setHeader('Cache-Control', 's-maxage=20, stale-while-revalidate=60');
       if (!dbReady()) return res.status(200).json({ settings: {}, content: {} });
-      const [s, c] = await Promise.all([db('settings?select=key,value'), db('content?select=key,value')]);
-      return res.status(200).json({ settings: Object.fromEntries(s.filter(x => !x.key.startsWith('_')).map(x => [x.key, x.value])), content: Object.fromEntries(c.map(x => [x.key, x.value])) });
+      const [s, c, ready] = await Promise.all([db('settings?select=key,value'), db('content?select=key,value'), payReady()]);
+      return res.status(200).json({ payReady: ready, settings: Object.fromEntries(s.filter(x => !x.key.startsWith('_')).map(x => [x.key, x.value])), content: Object.fromEntries(c.map(x => [x.key, x.value])) });
     }
     if (a === 'page') {
       const rows = await db(`pages?slug=eq.${encodeURIComponent(cut(req.query.slug, 60))}&published=eq.true&select=title,html`);
@@ -39,6 +39,8 @@ export default async function handler(req, res) {
       catch { await db('visits', { method: 'POST', body: { path: v.path, visitor_id: v.vid, session_id: v.sid, referrer: v.ref, country: v.country, device: v.device, ua } }); }   // sekou: Supabase
     } else if (a === 'zelle') {
       return res.status(200).json(await zelleSubmit(b, cut(req.headers['x-vercel-ip-country'], 4)));
+    } else if (a === 'ppcreate') { return res.status(200).json(await ppCreate(b));
+    } else if (a === 'ppcapture') { return res.status(200).json(await ppCapture(b, cut(req.headers['x-vercel-ip-country'], 4)));
     } else if (a === 'order') {
       return res.status(200).json(await placeOrder(b, cut(req.headers['x-vercel-ip-country'], 4)));
     } else if (a === 'error') {

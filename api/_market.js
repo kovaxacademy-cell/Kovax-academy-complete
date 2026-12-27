@@ -23,12 +23,60 @@ export async function downloadsFor(items, hours) {
     if (!n && p.type !== 'premium') out.push({ id, title: p.title, url: null, kind: 'file' }); }
   return out;
 }
-export async function paypalOrder(id) {
-  const secret = process.env.PAYPAL_CLIENT_SECRET; if (!secret) return null;
-  const base = process.env.PAYPAL_ENV === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
-  const t = await fetch(base + '/v1/oauth2/token', { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(`${PAYPAL_CLIENT_ID}:${secret}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials' });
+const ppBase = () => process.env.PAYPAL_API_BASE || (process.env.PAYPAL_ENV === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com');
+let TOK = { v: '', exp: 0 }, READY = { at: 0, ok: false };
+async function ppToken() {
+  if (TOK.exp > Date.now()) return TOK.v;
+  const t = await fetch(ppBase() + '/v1/oauth2/token', { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(`${PAYPAL_CLIENT_ID}:${String(process.env.PAYPAL_CLIENT_SECRET).trim()}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials' });
   if (!t.ok) throw new Error('PayPal pa aksepte kle a.');
-  const r = await fetch(`${base}/v2/checkout/orders/${id}`, { headers: { Authorization: 'Bearer ' + (await t.json()).access_token } });
+  const j = await t.json(); TOK = { v: j.access_token, exp: Date.now() + Math.max(60, (j.expires_in || 600) - 120) * 1000 }; return TOK.v;
+}
+// Chan kat yo sou paj la bezwen kle sekrè PayPal la. San li, sit la montre bouton kat PayPal la.
+export async function payReady() {
+  if (!process.env.PAYPAL_CLIENT_SECRET) return false;
+  if (Date.now() - READY.at < 600e3 && READY.at) return READY.ok;
+  try { await ppToken(); READY = { at: Date.now(), ok: true }; } catch { READY = { at: Date.now() - 540e3, ok: false }; } return READY.ok;
+}
+const num = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
+async function coursePrice(id, usa) {
+  const S = Object.fromEntries((await db('settings?select=key,value')).filter(x => !x.key.startsWith('_')).map(x => [x.key, x.value])), low = String(id || '').toLowerCase();
+  const c = (S.courses || []).find(x => x.active !== false && x.id === low);
+  if (c) return { id: c.id, name: c.name, total: num(c.price, 0) + num(c.fee, 0) + (usa ? num(c.tax, 0) : 0) };
+  if (low.includes('ang')) return { id: 'anglais', name: 'Anglè', total: num(S.price_anglais, 50) + num(S.fee_anglais, 5) + (usa ? num(S.tax_anglais_usa, 2.99) : 0) };
+  if (/^(inf|enf)/.test(low)) return { id: 'informatique', name: 'Enfòmatik', total: num(S.price_informatique, 200) + num(S.fee_informatique, 5) + (usa ? num(S.tax_informatique_usa, 2.99) : 0) };
+  return null;
+}
+export async function ppCreate(b) {          // sèvè a kalkile pri a, pa navigatè a
+  let total, desc, tag;
+  if (b.kind === 'market') {
+    const by = Object.fromEntries((await allProducts()).filter(p => p.active).map(p => [p.id, p])), items = (Array.isArray(b.items) ? b.items : []).slice(0, 30);
+    if (!items.length || items.some(i => !by[i?.id])) return { ok: false, error: 'Yon pwodwi pa disponib ankò. Rechaje paj la.' };
+    total = items.reduce((s, i) => s + +by[i.id].price * Math.min(99, Math.max(1, parseInt(i.qty, 10) || 1)), 0) + (b.tax ? 2.99 : 0); desc = 'Kovax Market'; tag = 'm';
+  } else { const c = await coursePrice(b.course, !!b.usa); if (!c) return { ok: false, error: 'Kou a pa jwenn.' }; total = c.total; desc = 'Kovax Academy: ' + c.name; tag = 'c:' + c.id; }
+  total = Math.round(total * 100) / 100; if (!(total > 0)) return { ok: false, error: 'Pri a pa bon.' };
+  if (Math.abs(total - parseFloat(b.amount)) > 0.011) return { ok: false, error: 'Pri a chanje. Rechaje paj la anvan ou peye.' };
+  const r = await fetch(ppBase() + '/v2/checkout/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + await ppToken(), 'Content-Type': 'application/json', 'PayPal-Request-Id': crypto.randomUUID() }, body: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ description: desc.slice(0, 120), custom_id: tag.slice(0, 120), amount: { currency_code: 'USD', value: total.toFixed(2) } }], application_context: { shipping_preference: 'NO_SHIPPING', brand_name: 'Kovax Academy' } }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || !j.id) { console.error('PayPal create', r.status, j.name, j.debug_id); return { ok: false, error: 'PayPal pa reponn. Eseye ankò.' }; } return { ok: true, id: j.id };
+}
+export async function ppCapture(b, country) {
+  const id = cut(b.id, 40); if (!/^[A-Z0-9]{10,30}$/.test(id)) return { ok: false, error: 'Kòmand la pa bon.' };
+  const r = await fetch(`${ppBase()}/v2/checkout/orders/${id}/capture`, { method: 'POST', headers: { Authorization: 'Bearer ' + await ppToken(), 'Content-Type': 'application/json', 'PayPal-Request-Id': 'cap-' + id, Prefer: 'return=representation' }, body: '{}' });
+  let o = await r.json().catch(() => ({}));
+  if (!r.ok) { const issue = o.details?.[0]?.issue; if (issue === 'ORDER_ALREADY_CAPTURED') o = await paypalOrder(id); else { console.error('PayPal capture', r.status, issue, o.debug_id); return { ok: false, declined: true, error: 'Kat la pa pase. Verifye enfòmasyon yo oswa eseye yon lòt kat.' }; } }
+  const u = o.purchase_units?.[0] || {}, cap = (u.payments?.captures || []).find(c => c.status === 'COMPLETED'), wait = (u.payments?.captures || []).find(c => c.status === 'PENDING');
+  if (!cap && !wait) return { ok: false, declined: true, error: 'Bank ou a refize kat la. Eseye yon lòt kat.' };
+  const tag = String(u.custom_id || cap?.custom_id || wait?.custom_id || ''), email = cut(b.email, 120).trim(), name = cut(b.name, 120).trim();
+  if (tag === 'm') return { ...await placeOrder({ ref: id, items: b.items, email, name, amount: (cap || wait).amount?.value }, country), kind: 'market' };
+  const before = await db(`payments?ref=eq.${id}&select=id`);
+  if (!before.length) {
+    await db('payments?on_conflict=ref', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { ref: id, method: 'kat', status: cap ? 'paid' : 'pending', amount: +(cap || wait).amount?.value, email, name, phone: cut(b.phone, 40), course: tag.slice(2) || cut(b.course, 60), country: cut(b.country, 60) || country } });
+    if (cap) { const row = (await db(`payments?ref=eq.${id}&select=*`))[0], m = await sendCourseInfo(row).catch(() => ({})); if (m.emailed) await db(`payments?id=eq.${row.id}`, { method: 'PATCH', body: { info_sent_at: new Date().toISOString() } }); }
+  }
+  return { ok: true, ref: id, kind: 'course', pending: !cap };
+}
+export async function paypalOrder(id) {
+  if (!process.env.PAYPAL_CLIENT_SECRET) return null;
+  const r = await fetch(`${ppBase()}/v2/checkout/orders/${id}`, { headers: { Authorization: 'Bearer ' + await ppToken() } });
   if (!r.ok) throw new Error('PayPal pa jwenn kòmand la.'); return r.json();
 }
 export async function placeOrder(b, country) {
@@ -44,7 +92,7 @@ export async function placeOrder(b, country) {
       const o = await paypalOrder(ref);
       if (o) {
         const caps = (o.purchase_units || []).flatMap(u => u.payments?.captures || []).filter(c => c.status === 'COMPLETED' && c.amount?.currency_code === 'USD');
-        amount = caps.reduce((s, c) => s + +c.amount.value, 0); email = o.payer?.email_address || email; name = [o.payer?.name?.given_name, o.payer?.name?.surname].filter(Boolean).join(' ') || name;
+        amount = caps.reduce((s, c) => s + +c.amount.value, 0); email = email || o.payer?.email_address || ''; name = name || [o.payer?.name?.given_name, o.payer?.name?.surname].filter(Boolean).join(' ');
         if (o.status === 'COMPLETED' && amount + 0.005 >= total) status = 'paid'; else note = `PayPal: ${o.status}, resevwa $${amount.toFixed(2)} sou $${total.toFixed(2)}`;
       }
     } catch (e) { note = cut(e.message, 200); }
