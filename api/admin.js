@@ -1,7 +1,8 @@
 import { db, dbReady, keyInfo, uploadImage, signedUpload, mediaList, mediaDelete } from './_db.js';
 import { live, media, r2On, r2Url, MEDIA_URL } from './_live.js';
-import { fileLink } from './_market.js';
+import { fileLink, settle } from './_market.js';
 import { sendCourseInfo } from './_mail.js';
+import { admin as stu } from './_students.js';
 import crypto from 'node:crypto';
 import { checkLogin, makeToken, verifyToken } from './_auth.js';
 
@@ -25,6 +26,7 @@ async function visitStats(days, since) {
 }
 
 const actions = {
+  ...stu,
   async stats({ days = 30 }) {
     days = Math.min(365, Math.max(1, +days || 30));
     const since = new Date(Date.now() - days * 864e5).toISOString();
@@ -46,11 +48,15 @@ const actions = {
     return { supabase: s, cloudflare: c, media: m };
   },
   payments: async ({ status }) => db(`payments?select=*&order=created_at.desc&limit=300${status ? `&status=eq.${enc(status)}` : ''}`),
-  paymentStatus: async ({ id, status }) => db(`payments?id=eq.${+id}`, { method: 'PATCH', body: { status } }),
+  async paymentStatus({ id, status }) {
+    const r = (await db(`payments?id=eq.${+id}&select=*`))[0]; if (r && status === 'paid' && r.status !== 'paid') return actions.confirmPayment({ id });
+    return db(`payments?id=eq.${+id}`, { method: 'PATCH', body: { status } });
+  },
   async confirmPayment({ id, resend }) {       // Zelle verifye: make l peye epi voye enfòmasyon kou a
     const r = (await db(`payments?id=eq.${+id}&select=*`))[0]; if (!r) throw new Error('Pèman an pa jwenn.');
     if (!resend) await db(`payments?id=eq.${+id}`, { method: 'PATCH', body: { status: 'paid' } });
     else if (r.status !== 'paid') throw new Error('Konfime pèman an anvan.');
+    if (!resend) return settle({ ...r, status: 'paid' });
     const m = await sendCourseInfo(r); if (m.emailed) await db(`payments?id=eq.${+id}`, { method: 'PATCH', body: { info_sent_at: new Date().toISOString() } });
     return m;
   },
@@ -59,7 +65,7 @@ const actions = {
     const clean = Object.fromEntries(Object.entries(info || {}).slice(0, 60).map(([k, v]) => [String(k).slice(0, 60), String(v || '').slice(0, 4000)]));
     await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_course_info', value: clean, updated_at: new Date().toISOString() } }); return clean;
   },
-  async addPayment(b) { return db('payments', { method: 'POST', body: { method: b.method || 'zelle', status: b.status || 'paid', amount: +b.amount, email: b.email, name: b.name, course: b.course, country: b.country || null, note: b.note || null, ref: b.ref || null } }); },
+  async addPayment(b) { const ref = b.ref || 'M' + crypto.randomBytes(6).toString('hex').toUpperCase(), paid = (b.status || 'paid') === 'paid'; await db('payments', { method: 'POST', body: { method: b.method || 'zelle', status: b.status || 'paid', amount: +b.amount, email: b.email, name: b.name, course: b.course, country: b.country || null, note: b.note || null, ref } }); if (paid && b.email && !/^TEST-/.test(ref)) await settle((await db(`payments?ref=eq.${enc(ref)}&select=*`))[0]); return { ok: true }; },
   async testVisits() {      // vizit fo pou eseye drapo yo sou dashboard (make ua='kovax-test')
     const C = ['HT', 'US', 'DO', 'CA', 'FR', 'BR', 'MX', 'GB', 'CL', 'BS'], rows = [];
     for (let i = 0; i < 24; i++) rows.push({ path: i % 3 ? '/' : '/market', vid: 'test' + (i % 9), sid: 't' + i, ref: i % 2 ? 'google.com' : '', country: C[i % C.length], device: i % 2 ? 'mobile' : 'desktop', ua: 'kovax-test' });
@@ -135,7 +141,7 @@ const actions = {
     env('SUPABASE_URL', 'Supabase URL'); env('SUPABASE_SERVICE_ROLE_KEY', 'Supabase service key'); env('ADMIN_PASSWORD', 'Modpas admin');
     env('RESEND_API_KEY', 'Resend (email)', false); env('ANTHROPIC_API_KEY', 'Chat AI', false);
     { const ki = keyInfo(); checks.push({ name: 'Kle Supabase (ekri done)', ok: ki.ok, level: 'erè', detail: ki.detail }); }
-    for (const t of ['settings', 'content', 'pages', 'visits', 'payments', 'errors', 'messages', 'market_products', 'market_orders']) { try { await db(`${t}?select=*&limit=1`); checks.push({ name: `Tab ${t}`, ok: true, detail: 'egziste' }); } catch (e) { checks.push({ name: `Tab ${t}`, ok: false, level: 'erè', detail: /PGRST205|42P01/.test(e.message) ? 'MANKE → egzekite supabase-fix.sql' : e.message.slice(0, 120) }); } }
+    for (const t of ['settings', 'content', 'pages', 'visits', 'payments', 'errors', 'messages', 'market_products', 'market_orders', 'students']) { try { await db(`${t}?select=*&limit=1`); checks.push({ name: `Tab ${t}`, ok: true, detail: 'egziste' }); } catch (e) { checks.push({ name: `Tab ${t}`, ok: false, level: 'erè', detail: /PGRST205|42P01/.test(e.message) ? 'MANKE → egzekite supabase-fix.sql' : e.message.slice(0, 120) }); } }
     try { await db('settings?select=key&limit=1'); checks.push({ name: 'Baz done Supabase', ok: true, detail: 'konekte' }); } catch (e) { checks.push({ name: 'Baz done Supabase', ok: false, level: 'erè', detail: e.message.slice(0, 160) }); }
     try { await live('/live'); const r2 = await r2On(); checks.push({ name: 'Cloudflare (an dirèk + vizit)', ok: true, detail: 'konekte' }, { name: 'Cloudflare R2 (fichye)', ok: r2, level: 'avètisman', detail: r2 ? 'aktif' : 'pa reponn: fichye yo ale nan Supabase' }); } catch (e) { checks.push({ name: 'Cloudflare (an dirèk + vizit)', ok: false, level: 'avètisman', detail: e.message.slice(0, 120) }); }
     env('PAYPAL_CLIENT_SECRET', 'Verifikasyon PayPal (Market)', false);

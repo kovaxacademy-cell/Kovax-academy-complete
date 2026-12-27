@@ -16,3 +16,7 @@ export function verifyToken(h = '', typ) {
   if (!p || !s || !secret() || !same(s, sig(p))) return false;
   try { const o = JSON.parse(Buffer.from(p, 'base64url').toString()); return o.exp > Date.now() && o.t === typ; } catch { return false; }
 }
+
+// Lyen pèsonèl pou yon etidyan (peye pwochen mwa, kanpe)
+export const signId = (id) => `${+id}.${sig('stu:' + +id).slice(0, 32)}`;
+export const readId = (t) => { const [id, s] = String(t || '').split('.'); return secret() && /^\d+$/.test(id) && s && same(s, sig('stu:' + +id).slice(0, 32)) ? +id : 0; };

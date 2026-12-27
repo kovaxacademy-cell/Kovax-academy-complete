@@ -1,4 +1,5 @@
 import { db, dbReady } from './_db.js';
+import { registered } from './_students.js';
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -14,9 +15,10 @@ export default async function handler(req, res) {
   const fullName = String(d.name || `${d.prenon || ''} ${d.nom || ''}`).trim() || 'Etidyan';
   const warnings = [];
   try { if (dbReady()) await db('messages', { method: 'POST', body: { kind: 'enskripsyon', name: fullName, email: studentEmail, phone: String(d.telephone || ''), subject: String(d.kou || d.cours || ''), body: `Nouvo enskripsyon: ${d.kou || d.cours || ''} ${d.prix || ''} ${d.detail || ''}`.trim(), data: d } }); } catch (e) {}
+  try { if (dbReady()) await registered(d); } catch (e) { console.error('[registered]', e.message); }
 
   const adminHtml = tableHtml('Nouvo Enskripsyon Kovax Academy', {
-    Non: fullName, Email: studentEmail, Telefon: d.telephone, Kou: d.kou || d.cours,
+    Non: fullName, Email: studentEmail, Telefon: d.telephone, Kou: d.kou || d.cours, Ore: d.schedule,
     Pri: d.prix, Detay: d.detail, Peyi: d.peyi || d.pays, Seks: d.sex,
     Dat_Nesans: d.birthdate, Email_Verifye: d.email_verified,
     Adres: d.adresse1, Adres_2: d.adresse2, Vil: d.vil, Eta: d.eta, ZIP: d.zip, Peyi_Adres: d.pays_adresse
@@ -27,7 +29,7 @@ export default async function handler(req, res) {
       <h2 style="color:#29ABE2;margin-top:0">Enskripsyon Konfime Kovax Academy</h2>
       <p>Bonjou ${escapeHtml(fullName)},</p>
       <p>Nou resevwa enskripsyon ou avèk siksè.</p>
-      <p><b>Kou:</b> ${escapeHtml(d.kou || d.cours || '')}<br><b>Pri:</b> ${escapeHtml(d.prix || '')}<br><b>Detay:</b> ${escapeHtml(d.detail || '')}</p>
+      <p><b>Kou:</b> ${escapeHtml(d.kou || d.cours || '')}<br><b>Pri:</b> ${escapeHtml(d.prix || '')}<br><b>Detay:</b> ${escapeHtml(d.detail || '')}${d.schedule ? `<br><b>Orè:</b> ${escapeHtml(d.schedule)}` : ''}</p>
       <p>Kovax Academy — Depase Tout Limit ak Teknoloji.</p>
     </div>`;
 

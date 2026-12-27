@@ -10,12 +10,16 @@ async function send(to, subject, text, html) {
   else try { await sendResendEmail({ apiKey: c.apiKey, from: c.from, replyTo: c.replyTo, to, subject, html }); out.emailed = true; } catch (e) { out.reason = /own email|verify a domain|testing emails/i.test(e.message) ? 'Resend bezwen yon domèn verifye pou l voye bay kliyan yo.' : 'Email la pa pati: ' + String(e.message).slice(0, 140); }
   return out;
 }
-export async function sendCourseInfo(p) {
+export async function sendStudent(s, subject, text, raw) {
+  const t = raw ? text : `Bonjou ${s.name || ''},\n\n${text}\n\nKovax Academy`;
+  return send(s.email, subject, t, wrap(subject, `<p>${links(t)}</p>`));
+}
+export async function sendCourseInfo(p, plan = '') {
   const s = Object.fromEntries((await db('settings?key=in.(_course_info,courses)&select=key,value')).map(x => [x.key, x.value])), c = String(p.course || ''), low = c.toLowerCase();
   const own = (s.courses || []).find(x => x.id === c || x.name === c), id = own?.id || (low.startsWith('ang') ? 'anglais' : /^(enf|inf)/.test(low) ? 'informatique' : c), title = own?.name || (id === 'anglais' ? 'Anglè' : id === 'informatique' ? 'Enfòmatik' : c || 'kou ou a');
   const info = (s._course_info || {})[id] || 'Yon konseye ap kontakte ou nan 24 èdtan pou ba ou aksè ak orè kou a.', amt = '$' + (+p.amount || 0).toFixed(2);
-  const text = `Bonjou ${p.name || ''},\n\nPèman ou a konfime: ${amt} pou ${title}. Byenveni nan Kovax Academy!\n\n${info}\n\nKovax Academy`;
-  return { ...await send(p.email, `Pèman ou konfime: ${title}`, text, wrap('Pèman ou konfime', `<p>Bonjou ${esc(p.name || '')},</p><p>Nou konfime pèman <b>${amt}</b> pou <b>${esc(title)}</b>. Byenveni!</p><div style="background:#eef2f9;border-radius:12px;padding:16px;margin:16px 0">${links(info)}</div><p>Si ou gen kesyon, reponn email sa a.</p>`)), phone: p.phone || '' };
+  const text = `Bonjou ${p.name || ''},\n\nPèman ou a konfime: ${amt} pou ${title}. Byenveni nan Kovax Academy!\n\n${info}${plan ? '\n\n' + plan : ''}\n\nKovax Academy`;
+  return { ...await send(p.email, `Pèman ou konfime: ${title}`, text, wrap('Pèman ou konfime', `<p>Bonjou ${esc(p.name || '')},</p><p>Nou konfime pèman <b>${amt}</b> pou <b>${esc(title)}</b>. Byenveni!</p><div style="background:#eef2f9;border-radius:12px;padding:16px;margin:16px 0">${links(info)}</div>${plan ? `<p>${links(plan)}</p>` : ''}<p>Si ou gen kesyon, reponn email sa a.</p>`)), phone: p.phone || '' };
 }
 export async function sendOrderLinks(o, dl) {
   const ok = dl.filter(d => d.url), miss = dl.filter(d => !d.url).map(d => d.title);

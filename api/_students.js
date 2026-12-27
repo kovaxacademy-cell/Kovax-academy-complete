@@ -1,0 +1,154 @@
+// Etidyan yo: enskripsyon, mwa ki peye, pèman otomatik, raple, ak sispansyon.
+import { db } from './_db.js';
+import { signId, readId } from './_auth.js';
+import { pp, ppOn } from './_paypal.js';
+import { sendStudent, notifyAdmin } from './_mail.js';
+export const SITE = (process.env.SITE_URL || 'https://kovax-academy-complete.vercel.app').replace(/\/+$/, '');
+const cut = (v, n) => String(v ?? '').slice(0, n), num = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; }, enc = encodeURIComponent;
+export const courseId = (c) => { const l = String(c || '').toLowerCase().trim(); return l.startsWith('ang') ? 'anglais' : /^(inf|enf)/.test(l) ? 'informatique' : l.slice(0, 60); };
+export const courseName = (c) => ({ anglais: 'Anglè', informatique: 'Enfòmatik' })[courseId(c)] || c;
+export const today = () => new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 10);
+export function addMonths(d, n) { const [y, m, a] = d.split('-').map(Number), last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, m - 1 + n, Math.min(a, last))).toISOString().slice(0, 10); }
+const addDays = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+const MO = ['janvye', 'fevriye', 'mas', 'avril', 'me', 'jen', 'jiyè', 'out', 'septanm', 'oktòb', 'novanm', 'desanm'];
+export const nice = (d) => { const [y, m, a] = d.split('-').map(Number); return `${a} ${MO[m - 1]} ${y}`; };
+export async function terms() {
+  const S = Object.fromEntries((await db('settings?key=in.(price_anglais,fee_anglais,months_anglais,session_date)&select=key,value')).map(x => [x.key, x.value]));
+  const session = /^\d{4}-\d\d-\d\d$/.test(S.session_date || '') ? S.session_date : '2027-01-15';
+  return { price: num(S.price_anglais, 45), fee: num(S.fee_anglais, 5), months: Math.max(1, Math.round(num(S.months_anglais, 16))), session };
+}
+const one = async (id) => (await db(`students?id=eq.${+id}&select=*`))[0];
+const patch = (id, body) => db(`students?id=eq.${+id}`, { method: 'PATCH', body });
+const find = async (email, course) => (await db(`students?email=eq.${enc(email)}&course=eq.${enc(course)}&select=*`))[0];
+
+export async function registered(d) {        // fòm enskripsyon an
+  const email = cut(d.email || d.to_email, 120).trim().toLowerCase(), course = courseId(d.kou || d.cours); if (!/^[^\s@]+@[^\s@]+$/.test(email) || !course) return;
+  const v = { name: cut(d.name || `${d.prenon || ''} ${d.nom || ''}`, 120).trim(), phone: cut(d.telephone, 40), country: cut(d.peyi || d.pays, 60), schedule: cut(d.schedule, 120) || null, session: (await terms()).session };
+  const row = await find(email, course);
+  if (!row) await db('students?on_conflict=email,course', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { email, course, ...v, months_total: course === 'anglais' ? (await terms()).months : 1, status: 'enskri' } });
+  else if (row.status === 'enskri') await patch(row.id, v);
+}
+// Yon pèman konfime: konte l yon sèl fwa (pa referans)
+export async function studentPaid(p, x = {}) {
+  const email = cut(p.email, 120).trim().toLowerCase(), course = courseId(p.course), ref = String(p.ref || 'P' + p.id); if (!email || !course) return null;
+  const T = await terms(), ang = course === 'anglais'; let row = await find(email, course);
+  if (!row) { await db('students?on_conflict=email,course', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { email, course, name: cut(p.name, 120), phone: cut(p.phone, 40), country: cut(p.country, 60), session: T.session, months_total: ang ? T.months : 1, status: 'enskri' } }); row = await find(email, course); }
+  const data = { ...(row.data || {}) }; data.refs = data.refs || []; if (data.refs.includes(ref)) return row; data.refs = data.refs.concat(ref).slice(-40);
+  const paid = row.months_paid + 1, total = ang ? row.months_total : 1, t = today();
+  if (!data.start) { data.start = T.session > t ? T.session : t; data.price = T.price; } else if (row.status === 'kite') data.start = addMonths(t, -(paid - 1));
+  delete data.tries; delete data.retry; if (x.card) data.card = x.card;
+  const done = ang && paid >= total;
+  const up = { months_paid: paid, status: done ? 'fini' : 'aktif', method: x.method || p.method || row.method, last_paid_at: new Date().toISOString(), next_due: ang && !done ? addMonths(data.start, paid) : null, data };
+  if (x.sub) up.sub_id = x.sub; if (!row.phone && p.phone) up.phone = cut(p.phone, 40);
+  await patch(row.id, up); return { ...row, ...up };
+}
+export const isAuto = (s) => !!(s && (s.sub_id || s.data?.card));
+export const stopLink = (s) => `${SITE}/api/site?a=stop&t=${signId(s.id)}`;
+export const payLink = (s) => `${SITE}/paiement?kou=${enc(s.course)}&r=${signId(s.id)}`;
+export function planText(s) {                // fraz ki ale nan email yo
+  if (!s || s.course !== 'anglais') return '';
+  if (!s.next_due) return `Ou peye tout ${s.months_total} mwa yo. Mèsi!`;
+  const a = '$' + (+s.data?.price || 45).toFixed(2);
+  return `Ou peye ${s.months_paid} sou ${s.months_total} mwa. Pwochen pèman: ${a}, ${nice(s.next_due)}. ` + (isAuto(s) ? `L ap fèt otomatikman. Pou kanpe pèman otomatik yo: ${stopLink(s)}` : `Peye l isit la: ${payLink(s)}`);
+}
+export async function renewInfo(t) {
+  const id = readId(t), s = id && await one(id); if (!s || s.course !== 'anglais' || s.status === 'fini') return { ok: false, error: 'Lyen sa a pa bon ankò.' };
+  return { ok: true, id: s.id, name: s.name, email: s.email, phone: s.phone, price: +s.data?.price || (await terms()).price, month: s.months_paid + 1, total: s.months_total, due: s.next_due, auto: isAuto(s), first: !s.months_paid };
+}
+export async function stopAuto(s, by) {
+  let how = 'manual';
+  if (s.sub_id && ppOn()) { const r = await pp(`/v1/billing/subscriptions/${enc(s.sub_id)}/cancel`, { method: 'POST', body: { reason: 'Etidyan an kanpe kou a' } }); if (!r.ok && r.status !== 404 && r.j?.details?.[0]?.issue !== 'SUBSCRIPTION_STATUS_INVALID') throw new Error('PayPal pa ka anile abònman an kounye a. Eseye ankò.'); how = 'ok'; }
+  else if (!s.sub_id) how = 'ok';
+  const data = { ...(s.data || {}) }; delete data.card; delete data.retry; delete data.tries;
+  await patch(s.id, { status: 'kite', next_due: null, sub_id: how === 'ok' ? null : s.sub_id, data });
+  if (by === 'etidyan') await notifyAdmin(`${s.name || s.email} kanpe kou a`, `${s.name} (${s.email}) kanpe pèman ${courseName(s.course)} li yo apre ${s.months_paid} mwa.${how === 'manual' ? ` Ale nan PayPal epi anile abònman ${s.sub_id}.` : ''}`).catch(() => {});
+  return how;
+}
+// ---- Abònman PayPal ----
+export function subBody(T, id) {             // premye mwa + frè jodi a, answit rès mwa yo
+  const t = today(), start = T.session > t ? T.session : t;
+  return { first: T.price + T.fee, start_time: addMonths(start, 1) + 'T14:00:00Z', cycles: T.months - 1, price: T.price };
+}
+export async function subRecord(b, country) {
+  const id = cut(b.id || b.ref, 40).trim(); if (!/^I-[A-Z0-9]{6,20}$/.test(id)) return { ok: false, error: 'Abònman an pa bon.' };
+  if ((await db(`payments?ref=eq.${id}&select=id`)).length) return { ok: true, ref: id };
+  const T = await terms(); let status = 'pending', amount = T.price + T.fee, email = cut(b.email, 120).trim(), name = cut(b.name, 120), note = `Abònman PayPal ${id}. Verifye l nan PayPal, epi konfime l.`;
+  if (ppOn()) try {
+    const r = await pp(`/v1/billing/subscriptions/${id}?fields=plan`), s = r.j, reg = (s.plan?.billing_cycles || []).find(c => c.tenure_type === 'REGULAR'), first = +(s.plan?.payment_preferences?.setup_fee?.value || 0);
+    if (r.ok && ['ACTIVE', 'APPROVED'].includes(s.status) && +(reg?.pricing_scheme?.fixed_price?.value || 0) + .005 >= T.price && first + .005 >= amount) { status = 'paid'; amount = first; note = 'Abònman PayPal'; }
+    else note = `PayPal: ${s.status || r.status}. Pri abònman an pa koresponn. Verifye l nan PayPal.`;
+    email = email || s.subscriber?.email_address || '';
+  } catch {}
+  await db('payments?on_conflict=ref', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { ref: id, method: 'paypal-abònman', status, amount, email, name, phone: cut(b.phone, 40), course: 'anglais', country: cut(b.country, 60) || country, note } });
+  return { ok: true, ref: id, fresh: true, status };
+}
+// ---- Chak jou: raple, pèman kat, verifye abònman ----
+async function chargeCard(s) {
+  const n = s.months_paid + 1, tries = s.data.tries || 0, amt = (+s.data.price || 45).toFixed(2); let vid = s.data.card.id;
+  if (!vid && s.data.card.customer) { const r = await pp('/v3/vault/payment-tokens?customer_id=' + enc(s.data.card.customer)); vid = (r.j.payment_tokens || [])[0]?.id; if (vid) s.data.card.id = vid; }
+  if (!vid) return { declined: true };
+  const rid = `kx-${s.id}-${n}-${tries}`;   // menm nimewo = PayPal pa janm chaje de fwa
+  let r = await pp('/v2/checkout/orders', { method: 'POST', rid, body: { intent: 'CAPTURE', purchase_units: [{ description: `Kovax Academy: Anglè, mwa ${n}`, custom_id: 'r:' + s.id, amount: { currency_code: 'USD', value: amt } }], payment_source: { card: { vault_id: vid, stored_credential: { payment_initiator: 'MERCHANT', payment_type: 'RECURRING', usage: 'SUBSEQUENT' } } } } });
+  if (r.ok && r.j.status !== 'COMPLETED' && r.j.id) r = await pp(`/v2/checkout/orders/${r.j.id}/capture`, { method: 'POST', rid: rid + 'c', body: {} });
+  const cap = (r.j.purchase_units?.[0]?.payments?.captures || [])[0];
+  if (r.ok && cap?.status === 'COMPLETED') return { paid: true, ref: r.j.id, amount: +cap.amount.value };
+  if (cap?.status === 'PENDING' || r.status >= 500 || r.status === 429 || r.status === 401) return { wait: true };
+  return { declined: true };
+}
+async function mail(s, key, subject, text) {
+  if (s.last_notice === key) return; const m = await sendStudent(s, subject, text).catch(() => ({}));
+  if (m.emailed) await patch(s.id, { last_notice: key, last_email_at: new Date().toISOString() });
+}
+export async function daily() {
+  const k = (await db('settings?key=eq._cron&select=value'))[0]?.value; if (k && Date.now() - k.at < 1800e3) return { ok: true, skipped: true };
+  await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_cron', value: { at: Date.now() } } });
+  const t = today(), end = Date.now() + 45e3, out = { checked: 0, paid: 0, late: 0, left: 0, errors: 0 };
+  const rows = await db('students?status=in.(aktif,anreta)&course=eq.anglais&select=*&order=next_due.asc', { all: true });
+  for (let s of rows) {
+    if (Date.now() > end) break; if (!s.next_due) continue; out.checked++;
+    try {
+      if (s.sub_id) {
+        if (!ppOn()) continue;
+        const r = await pp('/v1/billing/subscriptions/' + enc(s.sub_id)); if (!r.ok) continue;
+        const done = 1 + +((r.j.billing_info?.cycle_executions || []).find(c => c.tenure_type === 'REGULAR')?.cycles_completed || 0);
+        for (let n = s.months_paid + 1; n <= Math.min(done, s.months_total); n++) { s = await record(s, `${s.sub_id}-${n}`, +s.data.price || 45, 'paypal-abònman'); out.paid++; }
+        if (r.j.status === 'CANCELLED' && s.months_paid < s.months_total) { await patch(s.id, { status: 'kite', next_due: null, sub_id: null }); out.left++; await notifyAdmin(`${s.name || s.email} anile abònman li`, `${s.name} (${s.email}) anile abònman PayPal la apre ${s.months_paid} mwa.`).catch(() => {}); }
+        else if (r.j.status === 'SUSPENDED' && s.status !== 'anreta') { await patch(s.id, { status: 'anreta' }); out.late++; await mail(s, s.next_due + ':late', 'Pèman ou pa pase', `PayPal pa t ka pran pèman ${nice(s.next_due)} a. Verifye kat ou nan kont PayPal ou.`); }
+        continue;
+      }
+      const a = '$' + (+s.data?.price || 45).toFixed(2);
+      if (s.data?.card && ppOn()) {
+        if (t < s.next_due) { if (t >= addDays(s.next_due, -3)) await mail(s, s.next_due + ':pre', `Pwochen pèman ou: ${nice(s.next_due)}`, `Nou pral pran ${a} sou kat ou${s.data.card.last ? ' ki fini ak ' + s.data.card.last : ''} jou ki ${nice(s.next_due)}, pou mwa ${s.months_paid + 1} kou Anglè a.\n\nSi ou pa vle kontinye, kanpe l isit la: ${stopLink(s)}`); continue; }
+        if (s.data.retry && t < s.data.retry) continue;
+        const c = await chargeCard(s);
+        if (c.paid) { s = await record(s, c.ref, c.amount, 'kat-otomatik'); out.paid++; await mail(s, s.months_paid + ':ok', 'Pèman ou pase', `Nou resevwa ${a}. ${planText(s)}`); }
+        else if (c.declined) { const tries = (s.data.tries || 0) + 1, data = { ...s.data, tries, retry: addDays(t, 3) }; if (tries >= 3) delete data.card; s = { ...s, data }; await patch(s.id, { status: 'anreta', data }); out.late++;
+          await mail(s, `${s.next_due}:no${tries}`, 'Kat ou a pa pase', `Nou pa t ka pran ${a} pou mwa ${s.months_paid + 1} kou Anglè a.${tries < 3 ? ' N ap eseye ankò nan 3 jou.' : ''} Ou ka peye ak yon lòt kat isit la: ${payLink(s)}`); await notifyAdmin(`Kat la pa pase: ${s.name || s.email}`, `${s.name} (${s.email}): kat la refize ${a} (esè ${tries} sou 3).`).catch(() => {}); }
+        continue;
+      }
+      if (t >= addDays(s.next_due, 3)) { if (s.status !== 'anreta') { await patch(s.id, { status: 'anreta' }); out.late++; } await mail(s, s.next_due + ':late', 'Pèman ou an reta', `Pèman ${a} pou mwa ${s.months_paid + 1} kou Anglè a te dwe fèt ${nice(s.next_due)}. Peye l isit la: ${payLink(s)}\n\nSi ou deja peye, reponn email sa a.`); }
+      else if (t >= addDays(s.next_due, -3)) await mail(s, s.next_due + ':pre', `Pwochen pèman ou: ${nice(s.next_due)}`, `Pèman ${a} pou mwa ${s.months_paid + 1} kou Anglè a dwe fèt ${nice(s.next_due)}. Peye l isit la: ${payLink(s)}`);
+    } catch (e) { out.errors++; console.error('[daily]', s.id, e.message); }
+  }
+  return { ok: true, ...out };
+}
+async function record(s, ref, amount, method) {
+  await db('payments?on_conflict=ref', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { ref, method, status: 'paid', amount, email: s.email, name: s.name, phone: s.phone, course: s.course, country: s.country, note: `Mwa ${s.months_paid + 1}` } });
+  return await studentPaid({ ref, email: s.email, course: s.course }, { method });
+}
+// ---- Admin ----
+export const admin = {
+  students: async () => (await db('students?select=*&order=created_at.desc', { all: true })).map(({ data, ...s }) => ({ ...s, auto: s.sub_id ? 'PayPal' : data?.card ? 'Kat' : '', last4: data?.card?.last || '', price: data?.price || null, payLink: s.course === 'anglais' && s.months_paid && s.status !== 'fini' ? payLink(s) : '' })),
+  async studentSave({ id, status, schedule, note, name, phone }) {
+    const s = await one(id); if (!s) throw new Error('Etidyan an pa jwenn.'); const up = {};
+    if (status && status !== s.status) { if (!['enskri', 'aktif', 'anreta', 'kite', 'fini'].includes(status)) throw new Error('Estati pa bon.'); if (status === 'kite') { const how = await stopAuto(s); return { how, sub: s.sub_id }; } up.status = status; if (status === 'aktif' && s.course === 'anglais' && !s.next_due && s.months_paid && s.months_paid < s.months_total) up.next_due = addMonths(today(), 1); }
+    for (const [k, v, n] of [['schedule', schedule, 120], ['note', note, 1000], ['name', name, 120], ['phone', phone, 40]]) if (v !== undefined) up[k] = cut(v, n) || null;
+    if (Object.keys(up).length) await patch(id, up); return { how: 'ok' };
+  },
+  async studentMail({ ids, subject, body }) {   // admin lan voye 5 pa 5
+    if (!String(subject || '').trim() || !String(body || '').trim()) throw new Error('Mete yon sijè ak yon mesaj.');
+    const out = []; for (const id of (ids || []).slice(0, 5)) { const s = await one(id); if (!s) continue; const f = (x) => String(x).replace(/\{non\}/gi, (s.name || '').split(' ')[0] || 'zanmi').slice(0, 6000);
+      const m = await sendStudent(s, f(subject).slice(0, 180), f(body), true); if (m.emailed) await patch(s.id, { last_email_at: new Date().toISOString() }); out.push({ id: s.id, ok: m.emailed, reason: m.reason }); await new Promise(y => setTimeout(y, 550)); }
+    return out;
+  }
+};

@@ -1,8 +1,10 @@
 // Endpoint piblik: ?a=settings | track | error | payment | page
 import { db, dbReady } from './_db.js';
 import { live, liveCheck } from './_live.js';
-import { publicProducts, placeOrder, zelleSubmit, paypalOrder, payReady, ppCreate, ppCapture } from './_market.js';
-import { sendCourseInfo } from './_mail.js';
+import { publicProducts, placeOrder, zelleSubmit, paypalOrder, payReady, ppCreate, ppCapture, settle } from './_market.js';
+import { daily, renewInfo, stopAuto, subRecord, terms, subBody, nice } from './_students.js';
+import { readId } from './_auth.js';
+import { esc } from './_resend.js';
 const cut = (v, n = 300) => String(v ?? '').slice(0, n);
 const body = (req) => { try { return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); } catch { return {}; } };
 const device = (ua = '') => /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|android|iphone/i.test(ua) ? 'mobile' : 'desktop';
@@ -22,6 +24,10 @@ export default async function handler(req, res) {
       const [s, c, ready] = await Promise.all([db('settings?select=key,value'), db('content?select=key,value'), payReady()]);
       return res.status(200).json({ payReady: ready, settings: Object.fromEntries(s.filter(x => !x.key.startsWith('_')).map(x => [x.key, x.value])), content: Object.fromEntries(c.map(x => [x.key, x.value])) });
     }
+    if (a === 'cron') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json(await daily()); }      // Vercel rele l chak jou
+    if (a === 'renew') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json(await renewInfo(req.query.t)); }
+    if (a === 'plan') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json({ ok: true, ...subBody(await terms()) }); }
+    if (a === 'stop') return stopPage(req, res);
     if (a === 'page') {
       const rows = await db(`pages?slug=eq.${encodeURIComponent(cut(req.query.slug, 60))}&published=eq.true&select=title,html`);
       if (!rows?.length) return res.status(404).setHeader('Content-Type', 'text/html; charset=utf-8').send('<h1>404</h1><a href="/">Retounen</a>');
@@ -39,6 +45,7 @@ export default async function handler(req, res) {
       catch { await db('visits', { method: 'POST', body: { path: v.path, visitor_id: v.vid, session_id: v.sid, referrer: v.ref, country: v.country, device: v.device, ua } }); }   // sekou: Supabase
     } else if (a === 'zelle') {
       return res.status(200).json(await zelleSubmit(b, cut(req.headers['x-vercel-ip-country'], 4)));
+    } else if (a === 'sub') { return res.status(200).json(await saveSub(b, cut(req.headers['x-vercel-ip-country'], 4)));
     } else if (a === 'ppcreate') { return res.status(200).json(await ppCreate(b));
     } else if (a === 'ppcapture') { return res.status(200).json(await ppCapture(b, cut(req.headers['x-vercel-ip-country'], 4)));
     } else if (a === 'order') {
@@ -46,16 +53,29 @@ export default async function handler(req, res) {
     } else if (a === 'error') {
       await db('errors', { method: 'POST', body: { kind: cut(b.kind, 30) || 'js', message: cut(b.message, 500), page: cut(b.page, 200), stack: cut(b.stack, 1500), ua } });
     } else if (a === 'payment') {
+      if (/^I-/.test(b.ref || '')) return res.status(200).json(await saveSub(b, cut(req.headers['x-vercel-ip-country'], 4)));
       const amount = parseFloat(b.amount); const ref = cut(b.ref, 80) || null;
       const method = cut(b.method, 40) || 'paypal';
       let status = (/zelle/i.test(method) || b.status === 'pending') ? 'pending' : (b.status === 'failed' ? 'failed' : 'paid'), verified = false, paidAmount = isNaN(amount) ? null : amount;
       if (status === 'paid' && process.env.PAYPAL_CLIENT_SECRET && /^[A-Z0-9]{10,30}$/.test(ref || '')) {      // PayPal verifye sou sèvè a
         try { const o = await paypalOrder(ref), got = (o.purchase_units || []).flatMap(u => u.payments?.captures || []).filter(c => c.status === 'COMPLETED').reduce((s, c) => s + +c.amount.value, 0); verified = o.status === 'COMPLETED' && got > 0; if (verified) paidAmount = got; else status = 'pending'; } catch { status = 'pending'; }
-      }
+      } else if (status === 'paid') status = 'pending';      // san kle sekrè a, admin lan verifye l nan PayPal
       const before = ref ? await db(`payments?ref=eq.${encodeURIComponent(ref)}&select=id`) : [];
       await db('payments?on_conflict=ref', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { method, status, amount: paidAmount, ref, email: cut(b.email, 120), name: cut(b.name, 120), course: cut(b.course, 60), country: cut(b.country, 60) || cut(req.headers['x-vercel-ip-country'], 4) } });
-      if (verified && !before.length) { const r = (await db(`payments?ref=eq.${encodeURIComponent(ref)}&select=*`))[0]; const m = await sendCourseInfo(r).catch(() => ({})); if (m.emailed) await db(`payments?id=eq.${r.id}`, { method: 'PATCH', body: { info_sent_at: new Date().toISOString() } }); }
+      if (verified && !before.length) { const r = (await db(`payments?ref=eq.${encodeURIComponent(ref)}&select=*`))[0]; await settle(r); }
     } else return res.status(400).json({ ok: false });
     return res.status(200).json({ ok: true });
   } catch (e) { return res.status(200).json({ ok: false, error: e.message }); }   // pa janm kase sit la
+}
+
+async function saveSub(b, country) {
+  const r = await subRecord(b, country); if (r.fresh && r.status === 'paid') await settle((await db(`payments?ref=eq.${r.ref}&select=*`))[0]); return r;
+}
+async function stopPage(req, res) {
+  const id = readId(req.query.t), s = id && (await db(`students?id=eq.${id}&select=*`))[0]; res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); let t, p, f = '';
+  if (!s) { t = 'Lyen sa a pa bon'; p = 'Ekri nou sou kovaxacademy@gmail.com epi n ap ede ou.'; }
+  else if (['kite', 'fini'].includes(s.status)) { t = 'Pa gen pèman aktif'; p = 'Pa gen okenn pèman otomatik ki aktif pou kou sa a.'; }
+  else if (req.method === 'POST') { const how = await stopAuto(s, 'etidyan'); t = how === 'ok' ? 'Pèman otomatik yo kanpe' : 'Youn dènye etap'; p = how === 'ok' ? 'Nou p ap pran kòb sou kat ou ankò. Ou ka retounen nenpòt lè.' : 'Nou resevwa demann ou. Pou kanpe l touswit, louvri PayPal, ale nan Settings, Payments, Automatic payments, epi anile Kovax Academy.'; }
+  else { t = 'Kanpe pèman otomatik yo?'; p = `Ou peye ${s.months_paid} sou ${s.months_total} mwa.${s.next_due ? ` Pwochen pèman an se ${nice(s.next_due)}.` : ''} Si ou kanpe, nou p ap pran kòb ankò, epi plas ou nan kou a ap fini.`; f = '<form method="post"><button>Wi, kanpe yo</button><a href="/">Non, kontinye</a></form>'; }
+  return res.status(200).send(`<!doctype html><html lang="ht"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(t)}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#06091a;color:#fff;font:17px/1.6 Outfit,system-ui,sans-serif;padding:20px;box-sizing:border-box}main{max-width:480px}h1{font-size:28px;line-height:1.2;margin:0 0 12px}button,a{display:inline-block;min-height:48px;box-sizing:border-box;padding:11px 20px;border-radius:12px;font:600 16px Outfit,system-ui,sans-serif;margin:10px 10px 0 0;text-decoration:none;cursor:pointer}button{background:#fff;color:#06091a;border:0}a{color:#fff;border:1px solid rgba(255,255,255,.3)}</style><main><h1>${esc(t)}</h1><p>${esc(p)}</p>${f}</main></html>`);
 }
