@@ -921,7 +921,7 @@ const info = {
   anglais:{
     name:"Anglè",
     price:"$45 / mwa",
-    detail:"Pèman otomatik chak mwa pandan 16 mwa"
+    detail:"Pèman chak mwa pandan 16 mwa"
   }
 };
 
@@ -939,7 +939,7 @@ document.getElementById("hiddenDetail").value = sel.detail;
 function syncCourse(){
   const C = window.KovaxClass; if(!C) return;
   const m = v => "$" + (v % 1 ? v.toFixed(2) : v);
-  if(kou === "anglais"){ sel.price = m(C.get("price_anglais")) + " / mwa"; sel.detail = "Pèman otomatik chak mwa pandan " + C.get("months_anglais") + " mwa"; document.getElementById("schedGroup").style.display = ""; }
+  if(kou === "anglais"){ sel.price = m(C.get("price_anglais")) + " / mwa"; sel.detail = "Pèman chak mwa pandan " + C.get("months_anglais") + " mwa"; document.getElementById("schedGroup").style.display = ""; }
   else sel.price = m(C.get("price_informatique"));
   document.getElementById("coursePrice").textContent = sel.price + " • " + sel.detail;
   document.getElementById("hiddenPrice").value = sel.price; document.getElementById("hiddenDetail").value = sel.detail;

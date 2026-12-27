@@ -86,8 +86,9 @@
   async function post(a, b) { try { var r = await fetch('/api/site?a=' + a, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }), j = await r.json(); if (!j.ok && (!j.error || j.error.length > 90 || /Supabase|fetch/.test(j.error))) j.error = 'Koneksyon an gen yon pwoblèm. Eseye ankò.'; return j; } catch (e) { return { ok: false, error: 'Koneksyon an koupe. Verifye si pèman an pase anvan ou eseye ankò.' }; } }
   function title() { var h = document.querySelector('.pay-box .section-title'); if (h) { if (!h._o) h._o = h.textContent; h.textContent = cfg.title || h._o; } }
   window.KovaxPay = {
+    ready: whenReady,
     mount: function (el, sel, pick) { css(); var m = { el: el, sel: sel, pick: pick }; mounts.push(m); draw(m); title(); return m; },
-    zelle: zelle, card: card, redo: function (el) { el._c = null; el._run = null; el.innerHTML = ''; }, amounts: function () { document.querySelectorAll('.kp').forEach(function (e) { var a = e.querySelector('.kp-amt'); if (e._c && a) a.textContent = amt(e._c); }); }, defaults: DEF, merge: merge, cfg: function () { return cfg; },
+    zelle: zelle, card: card, amounts: function () { document.querySelectorAll('.kp').forEach(function (e) { var a = e.querySelector('.kp-amt'); if (e._c && a) a.textContent = amt(e._c); }); }, defaults: DEF, merge: merge, cfg: function () { return cfg; },
     apply: function (c) { cfg = merge(c); mounts.forEach(draw); title(); document.querySelectorAll('.kp').forEach(function (e) { if (e._c) skin(e); }); document.querySelectorAll('.kp').forEach(function (e) { if (e._z && !e.querySelector('input:focus')) zelle(e, e._z); }); }
   };
   document.addEventListener('kovax:ready', function (e) { setReady(e.detail.payReady); var live = false; try { live = window.parent !== window && !!window.parent.__kvxPayLive; } catch (x) {} if (!live) window.KovaxPay.apply((e.detail.settings || {}).pay); });

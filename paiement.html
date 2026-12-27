@@ -517,6 +517,7 @@ const _K = (function(){
     rawPeyi: rawPeyiOriginal,
     kouName: isAng ? "Anglè" : "Enfòmatik",
     student: studentData,
+    auto: false,                       // pèman otomatik: sèlman lè kle PayPal la aktif sou sèvè a
     renew: null,                       // lyen pèsonèl pou peye pwochen mwa a
     informatiquePrice: C.get("price_informatique"),
     informatiqueFee:   C.get("fee_informatique"),
@@ -530,7 +531,7 @@ const _K = (function(){
       if(!this.isAng) return "Yon sèl pèman. Pa gen tax.";
       const m = this.money(this.getPrice()), n = this.renew ? this.renew.month : 1, all = this.renew ? this.renew.total : C.get("months_anglais");
       if(n >= all) return "Se dènye pèman ou.";
-      return "Jodi a ou peye mwa " + n + " sou " + all + ". Apre sa, " + m + " chak mwa. Pwochen pèman: " + C.nice(this.nextDue()) + ". Pa gen tax.";
+      return "Jodi a ou peye mwa " + n + " sou " + all + ". Apre sa, " + m + " chak mwa. Pwochen pèman: " + C.nice(this.nextDue()) + (this.auto && window._payM !== "zelle" ? ", otomatik. Pa gen tax." : ". N ap voye yon lyen pou peye l sou email ou. Pa gen tax.");
     },
     nextDue(){ return this.renew && this.renew.due ? C.addMonths(this.renew.due, 1) : C.second(); }
   };
@@ -568,7 +569,6 @@ function updateSummary(){
 
 
 const CLIENT_ID    = "AYHMI8sH7vnVlOa8WDRSyH85V31GK_z7x8_NjjW7Dt2umkAgu2MSSGgLap1KEVcdil3-roUfIqVhctrZ";
-const ANGLAIS_PLAN  = "P-5L754590UM143343GNIESSCQ";
 
 /* ══════════════════════════════════════════════════════
    HELPERS
@@ -640,24 +640,15 @@ function _loadSDK(type){              // de SDK yo viv ansanm: paypal (yon sèl 
   }));
 }
 /* Anglè: premye mwa a jodi a, rès mwa yo otomatik */
-const isSubFlow = () => _K.isAng && !_K.renew;
+const isSubFlow = () => _K.isAng && !_K.renew && _K.auto;
 const agreeText = () => "Mwen dakò pou Kovax Academy pran " + _K.money(_K.getPrice()) + " sou kat mwen chak mwa, apati " + KovaxClass.nice(_K.nextDue()) + ", jiska mwa " + (_K.renew ? _K.renew.total : KovaxClass.get("months_anglais")) + ". Mwen ka kanpe nenpòt lè ak lyen ki nan email mwen.";
 function subButton(statusId){
   return {
     style:{ shape:"rect", color:"gold", layout:"vertical", label:"subscribe", height:50 },
-    async createSubscription(d, actions){
-      const p = await fetch("/api/site?a=plan").then(r => r.json());
-      if(!p.ok || Math.abs(p.first - _K.getTotal()) > .011) throw new Error("PRICE");
-      const usd = v => ({ value: Number(v).toFixed(2), currency_code: "USD" }), st = _K.student, who = {};
-      if(st.email) who.email_address = st.email;
-      if(st.prenom && st.nom) who.name = { given_name: st.prenom, surname: st.nom };
-      return actions.subscription.create({
-        plan_id: ANGLAIS_PLAN, start_time: p.start_time, custom_id: "c:anglais",
-        ...(Object.keys(who).length ? { subscriber: who } : {}),
-        application_context: { brand_name: "Kovax Academy", shipping_preference: "NO_SHIPPING", user_action: "SUBSCRIBE_NOW" },
-        plan: { billing_cycles: [{ sequence: 1, total_cycles: p.cycles, pricing_scheme: { fixed_price: usd(p.price) } }],
-                payment_preferences: { setup_fee: usd(p.first), setup_fee_failure_action: "CANCEL", auto_bill_outstanding: true, payment_failure_threshold: 2 } }
-      });
+    async createSubscription(){
+      const st = _K.student, j = await fetch("/api/site?a=subcreate", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ amount: _K.getTotal(), email: st.email||"", first: st.prenom||"", last: st.nom||"" }) }).then(r => r.json());
+      if(!j.ok) throw new Error(/chanje/.test(j.error||"") ? "PRICE" : "SUB");
+      return j.id;
     },
     async onApprove(d){
       setStatus(statusId,"ok","Pèman ou pase. Ap louvri konfimasyon an…");
@@ -794,6 +785,7 @@ async function initPayPal(){
   const area   = document.getElementById("paypal-button-area");
   updatePayWalletUI();
 
+  await KovaxPay.ready();
   // Reset UI
   if(area)   area.innerHTML   = "";
   if(note)   note.innerHTML   = "";
@@ -898,7 +890,9 @@ async function initPayPal(){
   const st = _K.student;
   const zo = { amount: () => _K.getTotal(), note: () => "Kovax " + _K.kouName, who: { name: ((st.prenom||"")+" "+(st.nom||"")).trim(), email: st.email||"", phone: st.telephone||st.phone||"" },
     body: () => ({ kind:"course", course:_K.kouName, amount:_K.getTotal().toFixed(2), renew:_K.renew ? _K.renew.token : "", country:_K.rawPeyi }) };
+  KovaxPay.ready().then(v => { _K.auto = !!v; updateSummary(); });
   KovaxPay.mount(document.getElementById("kpGrid"), "card", (m, quiet) => {
+    window._payM = m; updateSummary();
     if(m === "zelle"){ if(!window._kz._z && !window._kz.querySelector(".kz-ok")) KovaxPay.zelle(window._kz, zo); switchTab("Zelle"); }
     else if(m === "card") switchTab("Card");
     else selectPayWallet(m);
