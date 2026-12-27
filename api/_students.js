@@ -65,18 +65,30 @@ export async function stopAuto(s, by) {
   return how;
 }
 // ---- Abònman PayPal ----
-export function subBody(T, id) {             // premye mwa + frè jodi a, answit rès mwa yo
-  const t = today(), start = T.session > t ? T.session : t;
-  return { first: T.price + T.fee, start_time: addMonths(start, 1) + 'T14:00:00Z', cycles: T.months - 1, price: T.price };
+async function planId(T) {                    // yon plan PayPal pou chak pri; kreye yon sèl fwa
+  const key = [T.price, T.fee, T.months].join('|'), sv = (await db('settings?key=eq._pp_plan&select=value'))[0]?.value; if (sv?.key === key) return sv.id;
+  const usd = (v) => ({ value: v.toFixed(2), currency_code: 'USD' }); let product = sv?.product;
+  if (!product) { const r = await pp('/v1/catalogs/products', { method: 'POST', rid: 'kx-product-angle', body: { name: 'Kovax Academy: Anglè', type: 'SERVICE' } }); if (!r.ok) throw new Error('PayPal product ' + r.status); product = r.j.id; }
+  const r = await pp('/v1/billing/plans', { method: 'POST', rid: 'kx-plan-' + key, body: { product_id: product, name: `Anglè ${T.months} mwa`, status: 'ACTIVE', billing_cycles: [{ frequency: { interval_unit: 'MONTH', interval_count: 1 }, tenure_type: 'REGULAR', sequence: 1, total_cycles: T.months - 1, pricing_scheme: { fixed_price: usd(T.price) } }], payment_preferences: { auto_bill_outstanding: true, setup_fee: usd(T.price + T.fee), setup_fee_failure_action: 'CANCEL', payment_failure_threshold: 2 } } });
+  if (!r.ok) throw new Error('PayPal plan ' + r.status + ' ' + (r.j.details?.[0]?.issue || ''));
+  await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_pp_plan', value: { key, id: r.j.id, product, all: (sv?.all || []).concat(r.j.id).slice(-30) } } }); return r.j.id;
+}
+export async function subCreate(b) {          // premye mwa + frè jodi a, answit rès mwa yo
+  const T = await terms(), t = today(); if (Math.abs(T.price + T.fee - parseFloat(b.amount)) > .011) return { ok: false, error: 'Pri a chanje. Rechaje paj la anvan ou peye.' };
+  try {
+    const email = cut(b.email, 120).trim(), g = cut(b.first, 60).trim(), l = cut(b.last, 60).trim();
+    const r = await pp('/v1/billing/subscriptions', { method: 'POST', body: { plan_id: await planId(T), start_time: addMonths(T.session > t ? T.session : t, 1) + 'T14:00:00Z', custom_id: 'c:anglais', ...(email || (g && l) ? { subscriber: { ...(email ? { email_address: email } : {}), ...(g && l ? { name: { given_name: g, surname: l } } : {}) } } : {}), application_context: { brand_name: 'Kovax Academy', shipping_preference: 'NO_SHIPPING', user_action: 'SUBSCRIBE_NOW', return_url: SITE + '/paiement?kou=anglais', cancel_url: SITE + '/paiement?kou=anglais' } } });
+    if (r.ok && r.j.id) return { ok: true, id: r.j.id }; throw new Error(r.status + ' ' + (r.j.details?.[0]?.issue || r.j.name || ''));
+  } catch (e) { console.error('[subCreate]', e.message); return { ok: false, error: 'PayPal pa reponn. Eseye ankò.' }; }
 }
 export async function subRecord(b, country) {
   const id = cut(b.id || b.ref, 40).trim(); if (!/^I-[A-Z0-9]{6,20}$/.test(id)) return { ok: false, error: 'Abònman an pa bon.' };
   if ((await db(`payments?ref=eq.${id}&select=id`)).length) return { ok: true, ref: id };
   const T = await terms(); let status = 'pending', amount = T.price + T.fee, email = cut(b.email, 120).trim(), name = cut(b.name, 120), note = `Abònman PayPal ${id}. Verifye l nan PayPal, epi konfime l.`;
   if (ppOn()) try {
-    const r = await pp(`/v1/billing/subscriptions/${id}?fields=plan`), s = r.j, reg = (s.plan?.billing_cycles || []).find(c => c.tenure_type === 'REGULAR'), first = +(s.plan?.payment_preferences?.setup_fee?.value || 0);
-    if (r.ok && ['ACTIVE', 'APPROVED'].includes(s.status) && +(reg?.pricing_scheme?.fixed_price?.value || 0) + .005 >= T.price && first + .005 >= amount) { status = 'paid'; amount = first; note = 'Abònman PayPal'; }
-    else note = `PayPal: ${s.status || r.status}. Pri abònman an pa koresponn. Verifye l nan PayPal.`;
+    const r = await pp('/v1/billing/subscriptions/' + id), s = r.j, mine = (await db('settings?key=eq._pp_plan&select=value'))[0]?.value?.all || [];
+    if (r.ok && s.status === 'ACTIVE' && mine.includes(s.plan_id)) { status = 'paid'; note = 'Abònman PayPal'; }      // se plan sa yo sèlman sèvè a kreye, ak bon pri a
+    else note = `PayPal: ${s.status || r.status}. Verifye l nan PayPal.`;
     email = email || s.subscriber?.email_address || '';
   } catch {}
   await db('payments?on_conflict=ref', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { ref: id, method: 'paypal-abònman', status, amount, email, name, phone: cut(b.phone, 40), course: 'anglais', country: cut(b.country, 60) || country, note } });
