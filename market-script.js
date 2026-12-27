@@ -151,11 +151,8 @@ function onCountryReady(cb){if(countryReady){cb(userCountry)}else{countryCallbac
   if(document.getElementById('drawer')?.classList.contains('show')){renderCart();paypalRendered=false;loadPaypal();}
 })();
 
-// Tax flat: USA + Canada peye $2.99; lòt peyi $0
-function taxableCountry(){return userCountry==='US'||userCountry==='CA'}
-function taxAmount(sub){return sub>0&&taxableCountry()?2.99:0}
-function taxCountryName(){return userCountry==='US'?'USA':userCountry==='CA'?'Canada':'lòt peyi'}
-function grandTotal(){const sub=subtotal();return sub+taxAmount(sub)}
+// Pa gen tax: kliyan an peye pri ki make a
+function grandTotal(){const sub=subtotal();return sub}
 function subtotal(){return cart.reduce((s,i)=>{const p=itemData(i.id);return p?s+p.price*i.qty:s;},0)}
 
 function save(){try{localStorage.setItem('kovax_cart',JSON.stringify(cart));}catch(e){}updateCartCount()}
@@ -186,7 +183,7 @@ function paySdk(){
 function drawCard(){
   const c=document.getElementById('kpCard');if(!c||selectedWallet!=='card'||!cart.length)return;
   if(c.firstChild){KovaxPay.amounts();return;}
-  KovaxPay.card(c,{amount:()=>grandTotal(),sdk:paySdk,who:{},body:()=>({kind:'market',items:cart,tax:taxAmount(subtotal())>0}),
+  KovaxPay.card(c,{amount:()=>grandTotal(),sdk:paySdk,who:{},body:()=>({kind:'market',items:cart}),
     done:j=>setTimeout(()=>{c.innerHTML='';unlockDownloads({id:j.ref},j);},900),
     fallback:el=>window.paypal.Buttons({...payConfig(),fundingSource:window.paypal.FUNDING.CARD,style:{shape:'rect',color:'black',height:52,label:'pay'}}).render(el).catch(()=>{})});
 }
@@ -283,22 +280,8 @@ function renderCart(){
   }
   if(cart.length){mountPay();drawZelle();drawCard();}
   const sub=subtotal();
-  const tax=taxAmount(sub);
-  const gt=sub+tax;
+  const gt=sub;
   const totalBox=document.getElementById('cartTotal');
-  // Montre liy tax sèlman pou USA/Kanada
-  const taxRow=document.getElementById('taxRow');
-  const taxEl=document.getElementById('cartTax');
-  const taxLabel=document.getElementById('taxLabel');
-  if(taxRow){
-    if(tax>0){
-      taxRow.style.display='flex';
-      if(taxLabel) taxLabel.textContent='Tax '+taxCountryName()+' ($2.99)';
-      if(taxEl) taxEl.textContent=money(tax);
-    } else {
-      taxRow.style.display='none';
-    }
-  }
   if(totalBox) totalBox.textContent=money(gt);
   document.getElementById('success').classList.remove('show');
 }

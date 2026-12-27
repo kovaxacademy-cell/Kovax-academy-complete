@@ -87,5 +87,19 @@
         }
       ]
     }
-  ]
+  ],
+  "crons": [
+    {
+      "path": "/api/site?a=cron",
+      "schedule": "0 14 * * *"
+    }
+  ],
+  "functions": {
+    "api/site.js": {
+      "maxDuration": 60
+    },
+    "api/admin.js": {
+      "maxDuration": 60
+    }
+  }
 }

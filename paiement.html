@@ -347,6 +347,7 @@ section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction
 <meta name="theme-color" content="#06091A">
 <link rel="manifest" href="manifest.json">
 <script src="/kovax-pay.js"></script>
+<script src="/kovax-class.js"></script>
 <script defer src="analytics.js"></script>
 
 <style id="kovax-loading-style">
@@ -390,54 +391,13 @@ section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction
     <!-- REZIME -->
     <div class="pay-summary">
       <div class="pay-row"><span data-k="pay.9">📚 Kou</span><strong id="sumKou">—</strong></div>
-      <div class="pay-row"><span data-k="pay.10">💵 Pri kou</span><strong id="sumPri">—</strong></div>
+      <div class="pay-row"><span data-k="pay.10" id="priLbl">💵 Pri kou</span><strong id="sumPri">—</strong></div>
       <div class="pay-row" id="freRow"><span data-k="pay.11">📋 Frè enskripsyon</span><strong id="sumFre">$5.00</strong></div>
-      <div class="pay-row" id="taxRow" style="display:none;"><span data-k="pay.12">🇺🇸 Tax USA</span><strong id="sumTax">$2.99</strong></div>
       <div class="pay-row total-row"><span data-k="pay.13">💳 TOTAL</span><strong id="sumTotal">—</strong></div>
     </div>
 
     <div class="big-amount" id="bigAmount">—</div>
-    <p id="payDetail" style="color:var(--muted);font-size:13px;margin-bottom:0;"></p>
-
-    <div class="usa-pay-switch" id="usaPaySwitch">
-
-      <!-- Header: label + toggle -->
-      <div class="usa-toggle-header">
-        <div class="usa-toggle-label-group">
-          <div class="usa-toggle-title" data-k="pay.14">&#127482;&#127480; Opsyon pèman USA</div>
-          <div class="usa-toggle-subtitle" id="toggleSubtitle">Peye yon sel fwa &mdash; <strong style="color:var(--cyan)">$57.99</strong></div>
-        </div>
-        <label class="kovax-toggle" title="Aktive / Dezaktive Abonman">
-          <input type="checkbox" id="subToggle" onchange="onToggleChange(this.checked)">
-          <span class="kovax-track"></span>
-          <span class="kovax-ring"></span>
-        </label>
-      </div>
-
-      <!-- Price cards -->
-      <div class="usa-price-cards">
-        <div class="usa-pcard active-card" id="pcardNormal">
-          <div class="usa-pcard-icon">&#128179;</div>
-          <div class="usa-pcard-name" data-k="pay.15">Pèman nòmal</div>
-          <div class="usa-pcard-price">$57.99<span data-k="pay.16"> /fwa</span></div>
-          <div class="usa-pcard-detail" data-k="pay.17">$50 kou + $5 frè + $2.99 tax USA. Peye yon sel fwa, pa gen lot chaj.</div>
-        </div>
-        <div class="usa-pcard" id="pcardSub">
-          <div class="usa-pcard-icon">&#128260;</div>
-          <div class="usa-pcard-name" data-k="pay.18">Abònman otomatik</div>
-          <div class="usa-pcard-price">$50<span data-k="pay.19"> /mwa</span></div>
-          <div class="usa-pcard-detail" data-k="pay.20">San tax. PayPal retire $50 sou kont ou chak mwa otomatikman.</div>
-          <span class="usa-pcard-badge" data-k="pay.21">Ekonomize $2.99/mwa</span>
-        </div>
-      </div>
-
-      <!-- Info banner -->
-      <div class="usa-info-banner normal-info" id="usaInfoBanner">
-        &#128161; <strong data-k="pay.22">Pèman nòmal aktif.</strong> Ou ap peye $57.99 yon sel fwa ($50 kou + $5 frè + $2.99 tax USA). Pa gen lot chaj apre sa.
-      </div>
-
-    </div>
-
+    <p id="payDetail" style="color:rgba(255,255,255,.78);font-size:16px;line-height:1.55;margin-bottom:0;"></p>
 
     <!-- TABS -->
     <div id="kpGrid"></div>
@@ -550,58 +510,29 @@ const _K = (function(){
     .normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   const peyiCheck = rawPeyi || peyiFromStudent;
 
-  const isUSA =
-    peyiCheck.includes("etazini") ||
-    peyiCheck.includes("usa") ||
-    peyiCheck.includes("united states") ||
-    peyiCheck.includes("america") ||
-    peyiCheck.includes("etats-unis") ||
-    peyiCheck.includes("u.s");
-
+  const C = window.KovaxClass;
   const data = {
     isAng,
-    isUSA,
     rawKou,
     rawPeyi: rawPeyiOriginal,
     kouName: isAng ? "Anglè" : "Enfòmatik",
     student: studentData,
-    payMode: "normal",
-    // Enfòmatik: $200 kou + $5 frè = $205, USA: +$2.99 = $207.99
-    informatiquePrice: 200,
-    informatiqueFee:   5,
-    informatiqueTaxUSA: 2.99,
-    // Anglè: $50 kou + $5 frè = $55, USA nòmal: +$2.99 = $57.99
-    // Abonman USA: $50/mwa sèlman (san frè, san tax)
-    anglaisBase:        50,
-    anglaisFee:         5,
-    anglaisTaxUSA:      2.99,
-    subscriptionMonthly: 50,
+    renew: null,                       // lyen pèsonèl pou peye pwochen mwa a
+    informatiquePrice: C.get("price_informatique"),
+    informatiqueFee:   C.get("fee_informatique"),
+    anglaisBase:       C.get("price_anglais"),
+    anglaisFee:        C.get("fee_anglais"),
     money(v){ return "$" + Number(v).toFixed(2); },
-    getTax(){
-      if(this.isAng && this.isUSA && this.payMode === "normal") return this.anglaisTaxUSA;
-      if(!this.isAng && this.isUSA) return this.informatiqueTaxUSA;
-      return 0;
-    },
-    getTotal(){
-      if(this.isAng){
-        if(this.isUSA && this.payMode === "subscription") return this.subscriptionMonthly;
-        // nòmal: $50 + $5 frè + tax si USA
-        return this.anglaisBase + this.anglaisFee + this.getTax();
-      }
-      return this.informatiquePrice + this.informatiqueFee + this.getTax();
-    },
+    getPrice(){ return this.renew ? this.renew.price : this.isAng ? this.anglaisBase : this.informatiquePrice; },
+    getFee(){ return this.renew && !this.renew.first ? 0 : this.isAng ? this.anglaisFee : this.informatiqueFee; },
+    getTotal(){ return this.getPrice() + this.getFee(); },
     getDetail(){
-      if(this.isAng && this.isUSA && this.payMode === "subscription"){
-        return "Abònman otomatik: $50/mwa — PayPal ap retire kòb la sou kont ou chak mwa.";
-      }
-      if(this.isAng && this.isUSA){
-        return "Pèman nòmal USA: " + this.money(this.getTotal()) + " (" + this.money(this.anglaisBase) + " kou + " + this.money(this.anglaisFee) + " frè + " + this.money(this.getTax()) + " tax USA).";
-      }
-      if(this.isAng){
-        return "Pèman Anglè: " + this.money(this.getTotal()) + " (" + this.money(this.anglaisBase) + " kou + " + this.money(this.anglaisFee) + " frè enskripsyon).";
-      }
-      return this.rawKou.includes("inf") || this.rawKou.includes("enf") ? "Yon sèl pèman pou 4 mwa." : "Yon sèl pèman.";
-    }
+      if(!this.isAng) return "Yon sèl pèman. Pa gen tax.";
+      const m = this.money(this.getPrice()), n = this.renew ? this.renew.month : 1, all = this.renew ? this.renew.total : C.get("months_anglais");
+      if(n >= all) return "Se dènye pèman ou.";
+      return "Jodi a ou peye mwa " + n + " sou " + all + ". Apre sa, " + m + " chak mwa. Pwochen pèman: " + C.nice(this.nextDue()) + ". Pa gen tax.";
+    },
+    nextDue(){ return this.renew && this.renew.due ? C.addMonths(this.renew.due, 1) : C.second(); }
   };
 
   Object.defineProperty(data, "total", { get(){ return this.getTotal(); } });
@@ -616,42 +547,11 @@ function updateSummary(){
 
   $("sumKou").textContent = _K.kouName;
 
-  if(_K.isAng){
-    // Prix de base toujours $50, frè $5
-    $("sumPri").textContent = _K.money(_K.anglaisBase);
-    $("sumFre").textContent = (_K.isUSA && _K.payMode === "subscription") ? "Gratis (abonman)" : _K.money(_K.anglaisFee);
-    $("sumTax").textContent = _K.money(_K.getTax());
-
-    const totalTxt = (_K.isUSA && _K.payMode === "subscription")
-      ? "$50.00 / mwa"
-      : _K.money(_K.getTotal());
-
-    $("sumTotal").textContent = totalTxt;
-    $("bigAmount").textContent = (_K.isUSA && _K.payMode === "subscription") ? "$50/mwa" : _K.money(_K.getTotal());
-    $("cardBtnAmt").textContent = _K.money(_K.getTotal());
-    $("zelleAmt").textContent = _K.money(_K.getTotal());
-
-    // Toujou afiche frè row pou Anglè (kache pou abonman)
-    if($("freRow")) $("freRow").style.display = (_K.isUSA && _K.payMode === "subscription") ? "none" : "flex";
-    if($("taxRow")) $("taxRow").style.display = (_K.isUSA && _K.payMode === "normal") ? "flex" : "none";
-    if($("usaPaySwitch")) {
-      $("usaPaySwitch").classList.toggle("show", _K.isUSA);
-      const chk = document.getElementById("subToggle");
-      if(chk) chk.checked = (_K.payMode === "subscription");
-    }
-  } else {
-    $("sumPri").textContent = _K.money(_K.informatiquePrice);
-    $("sumFre").textContent = _K.money(_K.informatiqueFee);
-    $("sumTax").textContent = _K.money(_K.getTax());
-    $("sumTotal").textContent = _K.money(_K.getTotal());
-    $("bigAmount").textContent = _K.money(_K.getTotal());
-    $("cardBtnAmt").textContent = _K.money(_K.getTotal());
-    $("zelleAmt").textContent = _K.money(_K.getTotal());
-
-    if($("freRow")) $("freRow").style.display = "flex";
-    if($("taxRow")) $("taxRow").style.display = _K.isUSA ? "flex" : "none";
-    if($("usaPaySwitch")) $("usaPaySwitch").classList.remove("show");
-  }
+  $("priLbl").textContent = _K.isAng ? "💵 " + (_K.renew ? "Mwa " + _K.renew.month : "Premye mwa") : "💵 Pri kou";
+  $("sumPri").textContent = _K.money(_K.getPrice());
+  $("sumFre").textContent = _K.money(_K.getFee());
+  $("freRow").style.display = _K.getFee() ? "flex" : "none";
+  ["sumTotal","bigAmount","cardBtnAmt","zelleAmt"].forEach(id => { $(id).textContent = _K.money(_K.getTotal()); });
 
   $("payDetail").textContent = _K.getDetail();
   if(window.KovaxPay) KovaxPay.amounts();
@@ -668,7 +568,6 @@ function updateSummary(){
 
 
 const CLIENT_ID    = "AYHMI8sH7vnVlOa8WDRSyH85V31GK_z7x8_NjjW7Dt2umkAgu2MSSGgLap1KEVcdil3-roUfIqVhctrZ";
-const CLIENT_ID_SUB = "AYHMI8sH7vnVlOa8WDRSyH85V31GK_z7x8_NjjW7Dt2umkAgu2MSSGgLap1KEVcdil3-roUfIqVhctrZ";
 const ANGLAIS_PLAN  = "P-5L754590UM143343GNIESSCQ";
 
 /* ══════════════════════════════════════════════════════
@@ -696,7 +595,7 @@ function buildMerciURL(extra){
     nom:    _K.student.nom    || "",
     email:  _K.student.email  || "",
     amount: _K.getTotal().toFixed(2),
-    type:   (_K.isAng && _K.isUSA && _K.payMode === "subscription") ? "subscription" : "one-time",
+    type:   (extra && extra.sub) ? "subscription" : "one-time",
     mode:   (extra && extra.mode) ? extra.mode : "paypal",
     ref:    (extra && extra.ref)  ? extra.ref  : ""
   });
@@ -726,32 +625,61 @@ function _unloadSDK(){
   _sdkLoaded  = null;
 }
 
-function _loadSDK(type){
-  return new Promise((res, rej) => {
-    if(_sdkLoaded === type && window.paypal){ res(); return; }
-    _unloadSDK();
-    const src = type === "sub"
-      ? "https://www.paypal.com/sdk/js?client-id=" + CLIENT_ID_SUB
-        + "&vault=true&intent=subscription&components=buttons"
-      : "https://www.paypal.com/sdk/js?client-id=" + CLIENT_ID
-        + "&currency=USD&intent=capture&components=buttons,marks,funding-eligibility,card-fields"
-        + "&enable-funding=card&disable-funding=credit";
+const _sdkP = {};
+function _loadSDK(type){              // de SDK yo viv ansanm: paypal (yon sèl pèman) ak paypalSub (chak mwa)
+  return _sdkP[type] || (_sdkP[type] = new Promise((res, rej) => {
     const s = document.createElement("script");
-    s.src = src;
+    s.src = "https://www.paypal.com/sdk/js?client-id=" + CLIENT_ID + (type === "sub"
+      ? "&vault=true&intent=subscription&components=buttons,funding-eligibility&enable-funding=card&disable-funding=credit,paylater"
+      : "&currency=USD&intent=capture&components=buttons,marks,funding-eligibility,card-fields&enable-funding=card&disable-funding=credit");
+    if(type === "sub") s.setAttribute("data-namespace", "paypalSub");
     s.setAttribute("data-pp-sdk", type);
-    s.onload  = () => { _sdkLoaded = type; res(); };
-    s.onerror = () => rej(new Error(
-      type === "sub"
-        ? "SDK abonman pa ka chaje. Dezaktive AdBlock/VPN epi eseye ankò."
-        : "SDK PayPal pa ka chaje. Dezaktive AdBlock/VPN epi eseye ankò."
-    ));
+    s.onload  = () => res();
+    s.onerror = () => { delete _sdkP[type]; s.remove(); rej(new Error("PayPal pa ka chaje. Dezaktive AdBlock oswa VPN, epi eseye ankò.")); };
     document.body.appendChild(s);
-  });
+  }));
+}
+/* Anglè: premye mwa a jodi a, rès mwa yo otomatik */
+const isSubFlow = () => _K.isAng && !_K.renew;
+const agreeText = () => "Mwen dakò pou Kovax Academy pran " + _K.money(_K.getPrice()) + " sou kat mwen chak mwa, apati " + KovaxClass.nice(_K.nextDue()) + ", jiska mwa " + (_K.renew ? _K.renew.total : KovaxClass.get("months_anglais")) + ". Mwen ka kanpe nenpòt lè ak lyen ki nan email mwen.";
+function subButton(statusId){
+  return {
+    style:{ shape:"rect", color:"gold", layout:"vertical", label:"subscribe", height:50 },
+    async createSubscription(d, actions){
+      const p = await fetch("/api/site?a=plan").then(r => r.json());
+      if(!p.ok || Math.abs(p.first - _K.getTotal()) > .011) throw new Error("PRICE");
+      const usd = v => ({ value: Number(v).toFixed(2), currency_code: "USD" }), st = _K.student, who = {};
+      if(st.email) who.email_address = st.email;
+      if(st.prenom && st.nom) who.name = { given_name: st.prenom, surname: st.nom };
+      return actions.subscription.create({
+        plan_id: ANGLAIS_PLAN, start_time: p.start_time, custom_id: "c:anglais",
+        ...(Object.keys(who).length ? { subscriber: who } : {}),
+        application_context: { brand_name: "Kovax Academy", shipping_preference: "NO_SHIPPING", user_action: "SUBSCRIBE_NOW" },
+        plan: { billing_cycles: [{ sequence: 1, total_cycles: p.cycles, pricing_scheme: { fixed_price: usd(p.price) } }],
+                payment_preferences: { setup_fee: usd(p.first), setup_fee_failure_action: "CANCEL", auto_bill_outstanding: true, payment_failure_threshold: 2 } }
+      });
+    },
+    async onApprove(d){
+      setStatus(statusId,"ok","Pèman ou pase. Ap louvri konfimasyon an…");
+      const st = _K.student, id = d.subscriptionID || "";
+      await fetch("/api/site?a=sub", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ id, email: st.email||"", name: ((st.prenom||"")+" "+(st.nom||"")).trim(), phone: st.telephone||"", country: _K.rawPeyi }) }).catch(() => {});
+      window.location.href = buildMerciURL({ mode:"paypal-subscription", ref:id, sub:true });
+    },
+    onCancel(){ setStatus(statusId,"info","Ou kansele pèman an. Ou ka eseye ankò."); },
+    onError(err){ console.error("[KOVAX PayPal Sub]", err); setStatus(statusId,"err", /PRICE/.test(err && err.message) ? "Pri a chanje. Rechaje paj la." : "PayPal pa t ka louvri pèman an. Eseye ankò, oswa peye ak Zelle."); }
+  };
 }
 
+function payerInfo(){          // ranpli davans sa nou deja konnen, pou moun nan pa ekri l ankò
+  const st = _K.student, p = {}, ph = String(st.telephone||"").replace(/\D/g,"");
+  if(st.email) p.email_address = st.email;
+  if(st.prenom && st.nom) p.name = { given_name: st.prenom, surname: st.nom };
+  if(/^1\d{10}$/.test(ph)) p.phone = { phone_type:"MOBILE", phone_number:{ national_number: ph.slice(1) } };
+  return Object.keys(p).length ? { payer: p } : {};
+}
 function oneTimeButton(){
     const desc = _K.isAng
-      ? (_K.isUSA ? "Kovax Academy \u2014 Anglis USA" : "Kovax Academy \u2014 Anglis")
+      ? "Kovax Academy \u2014 Anglè"
       : "Kovax Academy \u2014 Enfòmatik (4 mwa)";
 
     return {
@@ -760,6 +688,7 @@ function oneTimeButton(){
       createOrder(data, actions){
         return actions.order.create({
           intent: "CAPTURE",
+          ...payerInfo(),
           purchase_units:[{
             description: desc,
             amount:{ value: _K.getTotal().toFixed(2), currency_code:"USD" }
@@ -821,9 +750,15 @@ function drawCard(){
   KovaxPay.card(document.getElementById("kpCard"), {
     amount: () => _K.getTotal(), sdk: () => _loadSDK("normal"),
     who: { name: ((st.prenom||"")+" "+(st.nom||"")).trim(), email: st.email||"", phone: st.telephone||st.phone||"" },
-    body: () => ({ kind:"course", course:_K.rawKou, usa:_K.isUSA, country:_K.rawPeyi }),
+    agree: _K.isAng ? agreeText : null,
+    body: () => ({ kind:"course", course:_K.rawKou, renew:_K.renew ? _K.renew.token : "", auto:_K.isAng, country:_K.rawPeyi }),
     done: j => setTimeout(() => { window.location.href = buildMerciURL({ mode:"kat", ref:j.ref }); }, 1200),
-    fallback: el => paypal.Buttons(Object.assign(oneTimeButton(), { fundingSource: paypal.FUNDING.CARD, style:{ shape:"rect", color:"black", height:52, label:"pay" } })).render(el).catch(() => {})
+    fallback: el => {
+      const st = document.createElement("div"); st.id = "cardMsg"; st.className = "status-box"; el.after(st);
+      if(isSubFlow()) return _loadSDK("sub").then(() => { const b = paypalSub.Buttons(Object.assign(subButton("cardMsg"), { fundingSource: paypalSub.FUNDING.CARD, style:{ shape:"rect", color:"black", height:52 } }));
+        if(b.isEligible()) return b.render(el); setStatus("cardMsg","info","Chwazi PayPal oswa Zelle anlè a pou kou sa a."); }).catch(e => setStatus("cardMsg","err", e.message));
+      return paypal.Buttons(Object.assign(oneTimeButton(), { fundingSource: paypal.FUNDING.CARD, style:{ shape:"rect", color:"black", height:52, label:"pay" } })).render(el).catch(() => {});
+    }
   });
 }
 
@@ -837,75 +772,6 @@ function switchTab(name){
     document.getElementById("tab" + t).classList.toggle("active", t === name);
   });
   if(name === "Card") drawCard();
-}
-
-/* ══════════════════════════════════════════════════════
-   TOGGLE USA ABONMAN
-══════════════════════════════════════════════════════ */
-function onToggleChange(isOn){
-  if(!_K.isAng || !_K.isUSA) return;
-  _K.payMode = isOn ? "subscription" : "normal";
-
-  document.getElementById("pcardNormal").classList.toggle("active-card", !isOn);
-  document.getElementById("pcardSub").classList.toggle("active-card",  isOn);
-
-  const sub = document.getElementById("toggleSubtitle");
-  if(isOn){
-    sub.innerHTML = 'Abonman otomatik &mdash; <strong style="color:#86efac">$50/mwa</strong>';
-  } else {
-    sub.innerHTML = 'Peye yon sel fwa &mdash; <strong style="color:var(--cyan)">$57.99</strong>';
-  }
-
-  const banner = document.getElementById("usaInfoBanner");
-  if(isOn){
-    banner.className = "usa-info-banner sub-info";
-    banner.innerHTML = "&#128260; <strong>Abonman aktif.</strong> PayPal ap retire <strong>$50/mwa</strong> sou kont ou otomatikman — san tax. Ou ka kansele nenpot ki le nan PayPal.";
-  } else {
-    banner.className = "usa-info-banner normal-info";
-    banner.innerHTML = "&#128161; <strong>Pèman nòmal aktif.</strong> Ou ap peye $57.99 yon sel fwa. Pa gen lot chaj apre sa.";
-  }
-
-  updateSummary();
-  _sdkLoading = false; // Reset gad la pou pèmèt rechajman apre toggle
-  _cardOn = false; document.getElementById("kpCard").innerHTML = "";
-  const cur = document.querySelector("#kpGrid [aria-checked=true]");
-  if(!isOn && cur && cur.dataset.m === "card") switchTab("Card");
-  else if(cur && cur.dataset.m === "zelle" && !isOn) switchTab("Zelle");
-  else { switchTab("Paypal"); initPayPal(); }
-}
-function setPayMode(mode){ onToggleChange(mode === "subscription"); }
-
-/* ══════════════════════════════════════════════════════
-   KAT KREDI — redirijye sou PayPal
-══════════════════════════════════════════════════════ */
-window._cardReady   = false;
-window._cardLoading = false;
-
-async function initHostedFields(){
-  window._cardLoading = true;
-  const loader = document.getElementById("cardLoader");
-  const inner  = document.getElementById("cardInner");
-  const cfInfo = document.getElementById("cardInfo");
-
-  if(loader) loader.style.display = "none";
-  if(inner)  inner.style.display  = "none";
-  if(cfInfo) cfInfo.style.display = "block";
-
-  if(_K.isAng){
-    cfInfo.innerHTML = _K.isUSA
-      ? "&#128161; <strong>Pou Anglè USA :</strong> ale sou onglet <strong>PayPal</strong> pou chwazi pèman nòmal $57.99 oswa abonman $50/mwa."
-      : "&#128161; <strong>Pou Anglè :</strong> ale sou onglet <strong>PayPal</strong> pou peye $55.";
-  } else {
-    cfInfo.innerHTML = "&#128161; <strong>Pou peye ak kat :</strong> ale sou onglet <strong>PayPal</strong>. Nan popup PayPal la, chwazi <em>&ldquo;Pay with a card&rdquo;</em> &mdash; ou <strong>pa bezwen kont PayPal</strong>.";
-  }
-
-  const switchBtn = document.createElement("button");
-  switchBtn.className = "cf-btn";
-  switchBtn.style.marginTop = "14px";
-  switchBtn.innerHTML = "&#128179; Ale sou PayPal pou peye &rarr;";
-  switchBtn.onclick = function(){ switchTab("Paypal"); };
-  cfInfo.appendChild(switchBtn);
-  window._cardLoading = false;
 }
 
 /* ══════════════════════════════════════════════════════
@@ -934,81 +800,15 @@ async function initPayPal(){
   hideStatus("ppStatus");
   if(loader){ loader.style.display = "block"; loader.innerHTML = "<div class='pp-spinner'></div>Ap chaje PayPal\u2026"; }
 
-  const isSub = _K.isAng && _K.isUSA && _K.payMode === "subscription";
-
-  /* ─────────────────────────────────────
-     ABONMAN $50/mwa
-  ───────────────────────────────────── */
-  if(isSub){
-    if(note) note.style.display = "";
-    if(note) note.innerHTML =
-      "&#128260; <strong>Abonman $50/mwa :</strong> PayPal ap debite $50 sou kont ou chak mwa — san tax. "
-      + "Ranje tout bagay nan popup PayPal la <strong>pa kite sit sa a</strong>.";
-
+  if(note){ note.style.display = isSubFlow() ? "" : "none"; if(isSubFlow()) note.textContent = "PayPal ap pran " + _K.money(_K.getPrice()) + " chak mwa, apati " + KovaxClass.nice(_K.nextDue()) + ". Ou ka anile l nenpòt lè nan kont PayPal ou."; }
+  if(isSubFlow()){
     try{
-      await _loadSDK("sub");
-      if(loader) loader.style.display = "none";
-
-      const btn = paypal.Buttons({
-        style:{ shape:"rect", color:"gold", layout:"vertical", label:"subscribe", height:50 },
-
-        createSubscription(data, actions){
-          return actions.subscription.create({ plan_id: ANGLAIS_PLAN });
-        },
-
-        onApprove(data){
-          _sdkLoading = false;
-          setStatus("ppStatus","ok","&#9989; Abonman aktive! Ap redirijye\u2026");
-          localStorage.setItem("kovaxPaymentId",   data.subscriptionID || "");
-          localStorage.setItem("kovaxPaymentType", "paypal-subscription");
-          setTimeout(() => {
-            window.location.href = buildMerciURL({ mode:"paypal-subscription", ref: data.subscriptionID||"" });
-          }, 1200);
-        },
-
-        onCancel(){
-          _sdkLoading = false;
-          setStatus("ppStatus","info","&#8505; Ou kansele. Dezaktive toggle pou eseye pman nòmal $57.99.");
-        },
-
-        onError(err){
-          _sdkLoading = false;
-          console.error("[KOVAX Sub]", err);
-          const m = (err && err.message) ? err.message : "";
-          _subFallback(m);
-        }
-      });
-
-      // isEligible check — si bouton pa ka rann nan navigatè sa a
-      if(typeof btn.isEligible === "function" && !btn.isEligible()){
-        _sdkLoading = false;
-        _subFallback("Bouton pa eligible nan navigatè sa a");
-        return;
-      }
-
-      await btn.render("#paypal-button-area");
-      _sdkLoading = false;
-
-      if(area){ area.classList.add("loaded"); setTimeout(()=>area.classList.remove("loaded"),8000); }
-
-    }catch(err){
-      _sdkLoading = false;
-      console.error("[KOVAX Sub Load]", err);
-      _subFallback(err && err.message ? err.message : "Erè enkoni");
-    }
-    return;
+      await _loadSDK("sub"); if(loader) loader.style.display = "none";
+      const b = paypalSub.Buttons(Object.assign(subButton("ppStatus"), { fundingSource: paypalSub.FUNDING.PAYPAL }));
+      await b.render("#paypal-button-area");
+    }catch(err){ if(loader) loader.style.display = "none"; console.error("[KOVAX PayPal Load]", err); setStatus("ppStatus","err", (err && err.message || "PayPal pa ka chaje.").slice(0,120)); }
+    _sdkLoading = false; return;
   }
-
-  /* ─────────────────────────────────────
-     PÈMAN NÒMAL yon sèl fwa
-  ───────────────────────────────────── */
-  if(note) note.style.display = "none";
-  if(note) note.innerHTML =
-    _K.isAng && _K.isUSA
-      ? "&#128179; <strong>Pèman nòmal $57.99 :</strong> $50 kou + $5 frè + $2.99 tax USA. "
-        + "PayPal LIVE + kat + Apple Pay/Google Pay ap parèt si aparèy kliyan an eligible."
-      : "&#128179; Peye ak kont PayPal ou, oswa ak yon kat kredi oswa debi.";
-
   try{
     await _loadSDK("normal");
     if(loader) loader.style.display = "none";
@@ -1085,60 +885,22 @@ async function initPayPal(){
   }
 }
 
-/* ── Fallback abonman ── */
-function _subFallback(reason){
-  if(document.getElementById("ppLoader")) document.getElementById("ppLoader").style.display = "none";
-  const a = document.getElementById("paypal-button-area");
-  const detail = reason ? "<br><small style='opacity:.6;font-size:11px;'>(" + reason.substring(0,120) + ")</small>" : "";
-  if(a) a.innerHTML =
-    "<div style='background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.3);"
-    + "border-radius:14px;padding:16px;text-align:left;'>"
-    + "<p style='color:#fca5a5;font-size:14px;font-weight:700;margin-bottom:8px;'>"
-    + "&#9888; Abonman PayPal pa disponib kounye a" + detail + "</p>"
-    + "<p style='color:rgba(252,165,165,.8);font-size:13px;line-height:1.6;margin-bottom:14px;'>"
-    + "Chwazi <strong>Pèman nòmal $57.99</strong> oswa voye sou <strong>Zelle</strong>.</p>"
-    + "<button onclick=\"onToggleChange(false)\" style='background:linear-gradient(135deg,#1A3FAA,#29ABE2);"
-    + "color:white;border:none;border-radius:10px;padding:12px 20px;"
-    + "font-family:Outfit,sans-serif;font-size:14px;font-weight:700;cursor:pointer;width:100%;margin-bottom:8px;'>"
-    + "&#128179; Pèman Nòmal $57.99</button>"
-    + "<button onclick=\"switchTab('Zelle')\" style='background:rgba(255,255,255,.07);"
-    + "color:rgba(255,255,255,.85);border:1px solid rgba(255,255,255,.15);border-radius:10px;"
-    + "padding:11px 20px;font-family:Outfit,sans-serif;font-size:14px;font-weight:600;"
-    + "cursor:pointer;width:100%;'>&#9889; Ale sou Zelle</button></div>";
-}
-
-/* ── Deteksyon peyi otomatik si pa gen peyi nan URL ── */
-(async function _detectCountry(){
-  // Si peyi deja konnen, pa fè demann
-  const alreadyKnown = new URLSearchParams(window.location.search).get("peyi")
-    || localStorage.getItem("kovax_country")
-    || (JSON.parse(localStorage.getItem("kovax_last_student")||"{}").peyi || "");
-  if(alreadyKnown) return;
-  try{
-    const r = await fetch("https://ipapi.co/json/",{signal:AbortSignal.timeout(4000)});
-    const d = await r.json();
-    if(d && d.country_code === "US"){
-      // Mete peyi a nan localStorage pou kalkilasyon yo ka jwenn li
-      localStorage.setItem("kovax_country","USA");
-      // Tanpri reload pou _K recalculate (sèlman si pa te gen peyi)
-      window.location.replace(window.location.href + (window.location.search?"&":"?") + "peyi=USA");
-    }
-  }catch(e){ /* Si deteksyon echwe, kontinye san tax */ }
-})();
-
 /* ══ DEMARE ══ */
-(function _boot(){
+(async function _boot(){
   // Guard kont double-call
   if(window._kovaxBooted) return;
   window._kovaxBooted = true;
+  const tk = new URLSearchParams(location.search).get("r");
+  if(tk){ try{ const j = await fetch("/api/site?a=renew&t=" + encodeURIComponent(tk)).then(r => r.json());
+    if(j.ok){ const n = String(j.name||"").split(" "); _K.renew = Object.assign(j, { token: tk }); _K.student = { prenom: n.shift()||"", nom: n.join(" "), email: j.email, telephone: j.phone||"" }; } }catch(e){} }
   updateSummary();
   window._kz = document.getElementById("kpZelle");
   const st = _K.student;
   const zo = { amount: () => _K.getTotal(), note: () => "Kovax " + _K.kouName, who: { name: ((st.prenom||"")+" "+(st.nom||"")).trim(), email: st.email||"", phone: st.telephone||st.phone||"" },
-    body: () => ({ kind:"course", course:_K.kouName, amount:_K.getTotal().toFixed(2), country:_K.rawPeyi }) };
+    body: () => ({ kind:"course", course:_K.kouName, amount:_K.getTotal().toFixed(2), renew:_K.renew ? _K.renew.token : "", country:_K.rawPeyi }) };
   KovaxPay.mount(document.getElementById("kpGrid"), "card", (m, quiet) => {
     if(m === "zelle"){ if(!window._kz._z && !window._kz.querySelector(".kz-ok")) KovaxPay.zelle(window._kz, zo); switchTab("Zelle"); }
-    else if(m === "card" && !(_K.isAng && _K.isUSA && _K.payMode === "subscription")) switchTab("Card");
+    else if(m === "card") switchTab("Card");
     else selectPayWallet(m);
   });
   if(document.querySelector("#kpGrid [data-m=card][aria-checked=true]")) switchTab("Card");

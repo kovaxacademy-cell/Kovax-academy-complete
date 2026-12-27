@@ -381,6 +381,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
 
 <meta name="theme-color" content="#06091A">
 <link rel="manifest" href="manifest.json">
+<script src="/kovax-class.js"></script>
 <script defer src="analytics.js"></script>
 
 <style id="kovax-loading-style">
@@ -668,6 +669,11 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
         </div>
       </div>
 
+      <div class="form-group" id="schedGroup" style="display:none">
+        <div class="divider"><p class="section-label" style="margin-bottom:4px;">// Orè</p>
+        <p style="font-size:15px;color:var(--muted);" id="schedHelp">Chwazi lè ou vle swiv kou a *</p></div>
+        <div data-sched="pick" id="schedPick"></div>
+      </div>
       <button class="btn-form" type="submit" id="submitBtn">Voye Enskripsyon</button>
     </form>
   </div>
@@ -914,8 +920,8 @@ const info = {
   },
   anglais:{
     name:"Anglè",
-    price:"$50 / mwa",
-    detail:"Pèman chak mwa pandan 6 mwa"
+    price:"$45 / mwa",
+    detail:"Pèman otomatik chak mwa pandan 16 mwa"
   }
 };
 
@@ -929,6 +935,17 @@ document.getElementById("hiddenDetail").value = sel.detail;
 
 
 
+/* Pri ak orè ki soti nan admin lan */
+function syncCourse(){
+  const C = window.KovaxClass; if(!C) return;
+  const m = v => "$" + (v % 1 ? v.toFixed(2) : v);
+  if(kou === "anglais"){ sel.price = m(C.get("price_anglais")) + " / mwa"; sel.detail = "Pèman otomatik chak mwa pandan " + C.get("months_anglais") + " mwa"; document.getElementById("schedGroup").style.display = ""; }
+  else sel.price = m(C.get("price_informatique"));
+  document.getElementById("coursePrice").textContent = sel.price + " • " + sel.detail;
+  document.getElementById("hiddenPrice").value = sel.price; document.getElementById("hiddenDetail").value = sel.detail;
+}
+syncCourse(); document.addEventListener("kovax:class", syncCourse);
+document.getElementById("schedGroup").addEventListener("change", () => document.querySelectorAll("#schedGroup .inline-err").forEach(t => t.remove()));
 /* ── COUNTRIES pou phone picker ── */
 const COUNTRIES = [
   {code:"VE",flag:"🇻🇪",name:"Venezyela",dial:"+58"},
@@ -1503,6 +1520,14 @@ document.getElementById("studentForm").addEventListener("submit",async function(
     }
   }
 
+  const oreEl = document.querySelector('input[name="Ore"]:checked');
+  document.querySelectorAll("#schedGroup .inline-err").forEach(t => t.remove());
+  if(kou === "anglais" && !oreEl){
+    errors.push("Orè");
+    const tip = document.createElement("span"); tip.className = "inline-err"; tip.textContent = "⚠ Chwazi yon orè";
+    document.getElementById("schedGroup").appendChild(tip);
+    if(!firstBad) firstBad = document.getElementById("schedPick");
+  }
   if(errors.length > 0){
     if(firstBad){
       firstBad.scrollIntoView({ behavior:"smooth", block:"center" });
@@ -1532,7 +1557,7 @@ document.getElementById("studentForm").addEventListener("submit",async function(
     vil:document.getElementById("vil").value.trim(),
     eta:document.getElementById("eta").value.trim(),
     zip:document.getElementById("zip").value.trim(),
-    cours:sel.name, kou:sel.name, prix:sel.price, detail:sel.detail
+    schedule: oreEl ? oreEl.value : "", cours:sel.name, kou:sel.name, prix:sel.price, detail:sel.detail
   };
   const peyi_val = document.getElementById("peyi").value;
 
@@ -1592,8 +1617,8 @@ document.getElementById("studentForm").addEventListener("submit",async function(
   localStorage.setItem("kovax_course",  kou);
   localStorage.setItem("kovax_country", peyi_val);
 
-  // ── Redirijye sou merci.html ──
-  window.location.href="merci.html?kou="+encodeURIComponent(kou)+"&peyi="+encodeURIComponent(peyi_val);
+  // ── Ale sou paj pèman an ──
+  window.location.href="paiement.html?kou="+encodeURIComponent(kou)+"&peyi="+encodeURIComponent(peyi_val);
 });
 
 // Retire erè depi moun kòmanse tape / chwazi
