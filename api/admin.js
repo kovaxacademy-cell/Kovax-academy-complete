@@ -1,5 +1,7 @@
 import { db, dbReady, keyInfo, uploadImage, signedUpload, mediaList, mediaDelete } from './_db.js';
-import { live, r2On, r2Url, LIVE_URL } from './_live.js';
+import { live, media, r2On, r2Url, MEDIA_URL } from './_live.js';
+import { fileLink } from './_market.js';
+import { sendCourseInfo } from './_mail.js';
 import crypto from 'node:crypto';
 import { checkLogin, makeToken, verifyToken } from './_auth.js';
 
@@ -40,11 +42,23 @@ const actions = {
   },
   live: async () => live('/live'),
   async usage() {
-    const [s, c] = await Promise.all([db('rpc/kovax_usage', { method: 'POST', body: {} }).catch(() => null), live('/usage').catch(() => null)]);
-    return { supabase: s, cloudflare: c };
+    const [s, c, m] = await Promise.all([db('rpc/kovax_usage', { method: 'POST', body: {} }).catch(() => null), live('/usage').catch(() => null), media('/usage').catch(() => null)]);
+    return { supabase: s, cloudflare: c, media: m };
   },
   payments: async ({ status }) => db(`payments?select=*&order=created_at.desc&limit=300${status ? `&status=eq.${enc(status)}` : ''}`),
   paymentStatus: async ({ id, status }) => db(`payments?id=eq.${+id}`, { method: 'PATCH', body: { status } }),
+  async confirmPayment({ id, resend }) {       // Zelle verifye: make l peye epi voye enfòmasyon kou a
+    const r = (await db(`payments?id=eq.${+id}&select=*`))[0]; if (!r) throw new Error('Pèman an pa jwenn.');
+    if (!resend) await db(`payments?id=eq.${+id}`, { method: 'PATCH', body: { status: 'paid' } });
+    else if (r.status !== 'paid') throw new Error('Konfime pèman an anvan.');
+    const m = await sendCourseInfo(r); if (m.emailed) await db(`payments?id=eq.${+id}`, { method: 'PATCH', body: { info_sent_at: new Date().toISOString() } });
+    return m;
+  },
+  async proofLink({ id }) { const r = (await db(`payments?id=eq.${+id}&select=proof`))[0]; if (!r?.proof) throw new Error('Pa gen prèv.'); return { url: await fileLink(r.proof, 1) }; },
+  async saveCourseInfo({ info }) {
+    const clean = Object.fromEntries(Object.entries(info || {}).slice(0, 60).map(([k, v]) => [String(k).slice(0, 60), String(v || '').slice(0, 4000)]));
+    await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_course_info', value: clean, updated_at: new Date().toISOString() } }); return clean;
+  },
   async addPayment(b) { return db('payments', { method: 'POST', body: { method: b.method || 'zelle', status: b.status || 'paid', amount: +b.amount, email: b.email, name: b.name, course: b.course, country: b.country || null, note: b.note || null, ref: b.ref || null } }); },
   async testVisits() {      // vizit fo pou eseye drapo yo sou dashboard (make ua='kovax-test')
     const C = ['HT', 'US', 'DO', 'CA', 'FR', 'BR', 'MX', 'GB', 'CL', 'BS'], rows = [];
@@ -74,14 +88,14 @@ const actions = {
     if (buf.length > 3.5 * 1024 * 1024) throw new Error('Imaj twò gwo (max 3.5MB).');
     const ext = (filename.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
     const name = `${Date.now()}.${ext}`;
-    if (await r2On()) { const r = await fetch(await r2Url('PUT', 'pub/' + name, 600e3), { method: 'PUT', headers: { 'Content-Type': type || 'image/png' }, body: buf }); if (!r.ok) throw new Error('Upload echwe (' + r.status + ').'); return { url: `${LIVE_URL}/m/pub/${name}` }; }
+    if (await r2On()) { const r = await fetch(await r2Url('PUT', 'pub/' + name, 600e3), { method: 'PUT', headers: { 'Content-Type': type || 'image/png' }, body: buf }); if (!r.ok) throw new Error('Upload echwe (' + r.status + ').'); return { url: `${MEDIA_URL}/m/pub/${name}` }; }
     return { url: await uploadImage(name, buf, type || 'image/png') };
   },
   async signUpload({ filename, type }) {
     const ext = (String(filename).split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '');
     if (!/^(mp4|webm|mov|m4v|mp3|wav|ogg|m4a|png|jpe?g|webp|gif|svg|pdf)$/.test(ext)) throw new Error('Fòma pa aksepte (imaj, mp4, webm, mov, mp3, wav, ogg, pdf).');
     const name = `${Date.now()}.${ext}`;
-    if (await r2On()) return { uploadUrl: await r2Url('PUT', 'pub/' + name, 3600e3), publicUrl: `${LIVE_URL}/m/pub/${name}`, raw: true };
+    if (await r2On()) return { uploadUrl: await r2Url('PUT', 'pub/' + name, 3600e3), publicUrl: `${MEDIA_URL}/m/pub/${name}`, raw: true };
     return signedUpload(name);
   },
   async clonePage({ from, slug, title }, req) {         // kopye yon paj sit la kòm nouvo paj ak pwòp tèks pa li
@@ -98,13 +112,15 @@ const actions = {
     const s = since || new Date(Date.now() - 864e5).toISOString();
     const m = await db('messages?select=id,kind,name,body&read=eq.false&order=created_at.desc&limit=50').catch(() => []);
     const pays = await db(`payments?select=id,amount,name,status&created_at=gt.${enc(s)}&order=created_at.desc&limit=5`).catch(() => []);
+    const mk = await db(`market_orders?select=id,amount,name,status&created_at=gt.${enc(s)}&order=created_at.desc&limit=5`).catch(() => []);
+    pays.push(...mk.map(x => ({ ...x, market: true })));
     return { unread: m.length, latest: m.slice(0, 3), pays };
   },
   async listMedia() {
-    const r2 = (await r2On()) ? (await live('/files')).map(k => ({ name: k, url: `${LIVE_URL}/m/${k}` })) : [];
+    const r2 = (await r2On()) ? (await media('/files')).map(k => ({ name: k, url: `${MEDIA_URL}/m/${k}` })) : [];
     return r2.concat(await mediaList());
   },
-  deleteMedia: async ({ name }) => String(name).startsWith('pub/') ? live('/files?key=' + enc(name), { method: 'DELETE' }) : mediaDelete(name),
+  deleteMedia: async ({ name }) => String(name).startsWith('pub/') ? media('/files?key=' + enc(name), { method: 'DELETE' }) : mediaDelete(name),
   getPage: async ({ slug }) => (await db(`pages?slug=eq.${enc(slug)}&select=*`))[0] || null,
   async savePage({ slug, title, html, published = true }) {
     slug = String(slug).toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^-+|-+$/g, '');
@@ -121,7 +137,7 @@ const actions = {
     { const ki = keyInfo(); checks.push({ name: 'Kle Supabase (ekri done)', ok: ki.ok, level: 'erè', detail: ki.detail }); }
     for (const t of ['settings', 'content', 'pages', 'visits', 'payments', 'errors', 'messages', 'market_products', 'market_orders']) { try { await db(`${t}?select=*&limit=1`); checks.push({ name: `Tab ${t}`, ok: true, detail: 'egziste' }); } catch (e) { checks.push({ name: `Tab ${t}`, ok: false, level: 'erè', detail: /PGRST205|42P01/.test(e.message) ? 'MANKE → egzekite supabase-fix.sql' : e.message.slice(0, 120) }); } }
     try { await db('settings?select=key&limit=1'); checks.push({ name: 'Baz done Supabase', ok: true, detail: 'konekte' }); } catch (e) { checks.push({ name: 'Baz done Supabase', ok: false, level: 'erè', detail: e.message.slice(0, 160) }); }
-    try { const l = await live('/live'); checks.push({ name: 'Cloudflare (an dirèk + vizit)', ok: true, detail: 'konekte' }, { name: 'Cloudflare R2 (fichye)', ok: l.r2, level: 'avètisman', detail: l.r2 ? 'aktif' : 'poko aktive: fichye yo ale nan Supabase' }); } catch (e) { checks.push({ name: 'Cloudflare (an dirèk + vizit)', ok: false, level: 'avètisman', detail: e.message.slice(0, 120) }); }
+    try { await live('/live'); const r2 = await r2On(); checks.push({ name: 'Cloudflare (an dirèk + vizit)', ok: true, detail: 'konekte' }, { name: 'Cloudflare R2 (fichye)', ok: r2, level: 'avètisman', detail: r2 ? 'aktif' : 'pa reponn: fichye yo ale nan Supabase' }); } catch (e) { checks.push({ name: 'Cloudflare (an dirèk + vizit)', ok: false, level: 'avètisman', detail: e.message.slice(0, 120) }); }
     env('PAYPAL_CLIENT_SECRET', 'Verifikasyon PayPal (Market)', false);
     await Promise.all(PAGES.map(async (p) => {
       try { const r = await fetch(`${origin}/${p === 'index' ? '' : p}`, { redirect: 'follow' }); checks.push({ name: `Paj /${p === 'index' ? '' : p}`, ok: r.ok, level: 'erè', detail: `HTTP ${r.status}` }); }
