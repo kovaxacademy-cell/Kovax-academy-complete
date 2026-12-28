@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ht"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><link rel="icon" href="/fav-admin.svg?v=3" type="image/svg+xml"><title>Kovax Admin</title>
+<meta name="robots" content="noindex,nofollow"><link rel="icon" type="image/png" sizes="96x96" href="/fav-admin.png?v=4"><title>Kovax Admin</title>
 <style>
 :root{--bg:#F5F6FA;--card:#fff;--line:#E5E8F0;--tx:#0F172A;--mut:#64748B;--cy:#1D8FD1;--ok:#16A34A;--er:#DC2626;--wa:#D97706;--in:#F1F4F9;--sh:0 1px 2px rgba(15,23,42,.05),0 8px 24px -12px rgba(15,23,42,.12)}
 @media(prefers-color-scheme:dark){:root{--bg:#0B0F1A;--card:#131A2B;--line:#232C42;--tx:#E7ECF7;--mut:#8A96B5;--in:#1A2339;--sh:0 8px 28px -12px #000}}
@@ -389,7 +389,7 @@ function buildPayPage(o){const E=esc,S=o.slug,K=n=>`data-k="${S}:${n}"`,sym=({US
  if(o.moncash)M.push(['moncash','MonCash / NatCash',`<p>Voye <b>${E(amt)}</b> (oswa ekivalan an HTG) sou nimewo:</p><div class="cp"><code>${E(o.moncash)}</code><button type="button" onclick="cp(this,'${E(o.moncash).replace(/'/g,'')}')">Kopye</button></div><p class="sm">Apre sa klike “Mwen fin peye” anba a.</p>`]);
  if(o.wa)M.push(['whatsapp','WhatsApp',`<p>Pale dirèk avèk nou pou mande èd oswa pou voye prèv peman an.</p><a class="big wa" href="https://wa.me/${o.wa}?text=${encodeURIComponent('Bonjou, mwen vle peye: '+o.title)}" target="_blank" rel="noopener">Ekri nou sou WhatsApp →</a>`]);
  const opts=M.map(m=>`<option>${m[1]}</option>`).join('');
- return `<!DOCTYPE html><html lang="ht"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${E(o.title)} — Peman</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+ return `<!DOCTYPE html><html lang="ht"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${E(o.title)} — Peman</title><meta name="robots" content="noindex"><link rel="icon" type="image/png" sizes="96x96" href="/fav-sit.png?v=4">
 <style>:root{--navy:#06091A;--blue:#1A3FAA;--cyan:#29ABE2;--purple:#7B2D8B;--white:#FFFFFF;--bg:#050712;--green:#22c55e;--mu:rgba(255,255,255,.62);--bd:rgba(255,255,255,.1)}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--white);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(900px 520px at 10% -10%,color-mix(in srgb,var(--cyan) 22%,transparent),transparent 60%),radial-gradient(800px 520px at 100% 0,color-mix(in srgb,var(--purple) 26%,transparent),transparent 60%),var(--bg)}
 header{max-width:1080px;margin:auto;display:flex;align-items:center;gap:12px;padding:20px 22px}header img{width:40px;height:40px;border-radius:11px}header b{font-size:17px}header span{margin-left:auto;font-size:13px;color:var(--green);background:#22c55e18;border:1px solid #22c55e40;padding:5px 12px;border-radius:99px}
