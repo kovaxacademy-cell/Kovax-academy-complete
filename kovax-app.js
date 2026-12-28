@@ -47,6 +47,8 @@
     css(); if (alone()) { document.documentElement.classList.add('kx-app'); try { localStorage.setItem('kovax_app', '1'); } catch (x) {} nav(); }
     if (!admin && !document.querySelector('link[rel=manifest]')) { var l = document.createElement('link'); l.rel = 'manifest'; l.href = '/manifest.json'; document.head.appendChild(l); }
     var b = document.getElementById('apb'); if (b && !alone()) b.hidden = false; card();
+    // Pare pwochen paj la depi moun nan pral klike sou yon lyen
+    if (!admin && window.top === window && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) { var sr = document.createElement('script'); sr.type = 'speculationrules'; sr.textContent = JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/api/*' } }, { not: { href_matches: '/admin*' } }, { not: { href_matches: '/market-admin*' } }] }, eagerness: 'moderate' }] }); document.head.appendChild(sr); }
     if ('serviceWorker' in navigator && window.top === window) navigator.serviceWorker.register('/sw.js').catch(function () {});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
