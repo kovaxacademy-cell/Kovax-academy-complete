@@ -35,16 +35,17 @@ export function certLang(country) {
   const iso = f.length === 2 ? String.fromCharCode(...f.map(c => c - 0x1f1e6 + 65)) : /^[a-z]{2}$/.test(low) ? low.toUpperCase() : Object.keys(NAMES).find(k => NAMES[k].test(low)) || '';
   return Object.keys(LANG).find(l => iso && LANG[l].split(' ').includes(iso)) || 'en';
 }
-const certNo = (id) => `KVX-${id}-` + [...crypto.randomBytes(8)].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b & 31]).join('');
+const certNo = () => `KVX-${today().slice(2, 4)}-` + [...crypto.randomBytes(8)].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b & 31]).join('');
 // 2 lyen: lyen piblik la (kòd QR a) sèlman verifye; lyen etidyan an gen yon kle sekrè ki louvri orijinal la ak siyati a
 const certUrl = (no) => `${SITE}/setifika?n=${no}`, certKey = (no) => linkSig('cert:' + no).slice(0, 24), certOwn = (no) => `${certUrl(no)}&k=${certKey(no)}`;
+const oneCert = async (q) => (await db(`certificates?${q}&select=*`))[0];
 export async function certView(n, k) {
-  const m = /^KVX-(\d{1,9})-[A-Z2-9]{8}$/.exec(String(n || '').trim().toUpperCase()); if (!m) return { ok: false };
-  const c = (await one(m[1]))?.data?.cert; if (!c || c.no !== m[0]) return { ok: false };
-  if (c.off) return { ok: true, off: true, no: c.no };
-  const full = !!k && same(String(k), certKey(c.no));
-  return { ok: true, full, no: c.no, name: c.name, course: c.course, lang: c.lang || 'ht', date: c.date, signer: c.signer, sign: full ? c.sign || '' : '', url: certUrl(c.no) };
+  const no = String(n || '').trim().toUpperCase(); if (!/^KVX-\d{1,9}-[A-Z2-9]{8}$/.test(no)) return { ok: false };
+  const c = await oneCert(`no=eq.${no}`); if (!c) return { ok: false }; if (c.revoked) return { ok: true, off: true, no };
+  const full = !!k && same(String(k), certKey(no));
+  return { ok: true, full, no, name: c.name, course: c.course, lang: c.lang, date: c.date, signer: c.signer, texts: c.texts || {}, sign: full ? c.sign : '', url: certUrl(no) };
 }
+const okSign = (v) => !v || (/^data:image\/png;base64,iVBOR[A-Za-z0-9+/=]+$/.test(v) && v.length <= 220e3);
 export async function registered(d) {        // fòm enskripsyon an
   const email = cut(d.email || d.to_email, 120).trim().toLowerCase(), course = courseId(d.kou || d.cours); if (!/^[^\s@]+@[^\s@]+$/.test(email) || !course) return;
   const v = { name: cut(d.name || `${d.prenon || ''} ${d.nom || ''}`, 120).trim(), phone: cut(d.telephone, 40), country: cut(d.peyi || d.pays, 60), session: (await terms()).session };
@@ -178,24 +179,28 @@ async function record(s, ref, amount, method) {
 }
 // ---- Admin ----
 export const admin = {
-  students: async () => (await db('students?select=*&order=created_at.desc', { all: true })).map(({ data, ...s }) => ({ ...s, auto: s.sub_id ? 'PayPal' : data?.card ? 'Kat' : '', last4: data?.card?.last || '', price: data?.price || null, payLink: s.course === 'anglais' && s.months_paid && s.status !== 'fini' ? payLink(s) : '', cert: data?.cert && !data.cert.off ? { ...data.cert, sign: !!data.cert.sign, url: certOwn(data.cert.no) } : null, lang: certLang(s.country) })),
-  async certSave({ id, name, date, signer, lang }) {
-    const s = await one(id); if (!s) throw new Error('Etidyan an pa jwenn.');
-    const nm = cut(name, 80).replace(/[<>]/g, '').trim(), sg = cut(signer, 80).replace(/[<>]/g, '').trim(); if (nm.length < 3) throw new Error('Mete non konplè etidyan an.'); if (sg.length < 3) throw new Error('Mete non moun ki siyen sètifika a.');
-    if (!/^\d{4}-\d\d-\d\d$/.test(date || '') || isNaN(Date.parse(date)) || date > today()) throw new Error('Mete dat etidyan an te fini kou a. Li pa ka yon dat ki poko rive.');
-    const old = s.data?.cert, L = ['ht', 'fr', 'en', 'es', 'pt'].includes(lang) ? lang : certLang(s.country), course = CERT[s.course]?.[L] || courseName(s.course);
-    const sign = (await db('settings?key=eq._cert_sign&select=value'))[0]?.value || '';
-    const cert = { sign, no: old && !old.off ? old.no : certNo(s.id), name: nm, course, lang: L, date, signer: sg, at: new Date().toISOString() };
-    await patch(id, { data: { ...(s.data || {}), cert } });
-    await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_cert_signer', value: sg, updated_at: new Date().toISOString() } });
-    return { ...cert, sign: !!sign, url: certOwn(cert.no) };
+  students: async () => (await db('students?select=*&order=created_at.desc', { all: true })).map(({ data, ...s }) => ({ ...s, auto: s.sub_id ? 'PayPal' : data?.card ? 'Kat' : '', last4: data?.card?.last || '', price: data?.price || null, payLink: s.course === 'anglais' && s.months_paid && s.status !== 'fini' ? payLink(s) : '', lang: certLang(s.country) })),
+  certs: async () => (await db('certificates?select=*&order=created_at.desc', { all: true })).map(({ sign, ...c }) => ({ ...c, signed: !!sign, url: certOwn(c.no) })),
+  async certGet({ id }) { const c = await oneCert(`id=eq.${+id}`); if (!c) throw new Error('Sètifika a pa jwenn.'); return { ...c, url: certOwn(c.no) }; },
+  async certSave(b) {
+    const t = (v, n) => cut(v, n).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim(), old = b.id ? await oneCert(`id=eq.${+b.id}`) : null; if (b.id && !old) throw new Error('Sètifika a pa jwenn.');
+    const st = b.student_id ? await one(b.student_id) : null, name = t(b.name, 80), signer = t(b.signer, 80), cid = CERT[b.course_id] ? b.course_id : 'lot', lang = ['ht', 'fr', 'en', 'es', 'pt'].includes(b.lang) ? b.lang : certLang(b.country || st?.country);
+    if (name.length < 3) throw new Error('Mete non konplè etidyan an.'); if (signer.length < 3) throw new Error('Mete non moun ki siyen sètifika a.');
+    if (!/^\d{4}-\d\d-\d\d$/.test(b.date || '') || isNaN(Date.parse(b.date)) || b.date > today()) throw new Error('Mete dat etidyan an te fini kou a. Li pa ka yon dat ki poko rive.');
+    const course = t(b.course, 70) || CERT[cid]?.[lang]; if (!course) throw new Error('Mete non kou a.'); if (!okSign(b.sign)) throw new Error('Siyati a pa bon. Eseye ankò.');
+    const texts = Object.fromEntries(['t', 'a', 'b', 'd', 'g'].map(k => [k, t(b.texts?.[k], 90)]).filter(([, v]) => v));
+    const row = { student_id: st?.id || null, name, phone: t(b.phone, 40) || null, country: t(b.country, 60) || null, course_id: cid, course, lang, date: b.date, signer, sign: b.sign || '', texts, updated_at: new Date().toISOString() };
+    let no = old?.no; if (old) await db(`certificates?id=eq.${old.id}`, { method: 'PATCH', body: row }); else { no = certNo(); await db('certificates', { method: 'POST', body: { ...row, no } }); }
+    await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_cert_signer', value: signer, updated_at: new Date().toISOString() } });
+    const c = await oneCert(`no=eq.${no}`); return { ...c, url: certOwn(no) };
   },
-  async signSave({ image }) {   // PNG transparan, ti fichye
-    const v = String(image || ''); if (v && (!/^data:image\/png;base64,iVBOR[A-Za-z0-9+/=]+$/.test(v) || v.length > 220e3)) throw new Error('Siyati a pa bon. Eseye ankò.');
+  async certOff({ id, off = true }) { await db(`certificates?id=eq.${+id}`, { method: 'PATCH', body: { revoked: !!off } }); return { ok: true }; },
+  async certDelete({ id }) { const c = await oneCert(`id=eq.${+id}`); if (c && !c.revoked) throw new Error('Anile sètifika a anvan ou efase l.'); await db(`certificates?id=eq.${+id}`, { method: 'DELETE' }); return { ok: true }; },
+  async signSave({ image }) {   // siyati nòmal la: li parèt poukont li sou nouvo sètifika yo
+    const v = String(image || ''); if (!okSign(v)) throw new Error('Siyati a pa bon. Eseye ankò.');
     if (v) await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_cert_sign', value: v, updated_at: new Date().toISOString() } }); else await db('settings?key=eq._cert_sign', { method: 'DELETE' });
     return { ok: true };
   },
-  async certOff({ id }) { const s = await one(id); if (!s?.data?.cert) throw new Error('Pa gen sètifika.'); await patch(id, { data: { ...s.data, cert: { ...s.data.cert, off: true } } }); return { ok: true }; },
   async studentSave({ id, status, schedule, note, name, phone }) {
     const s = await one(id); if (!s) throw new Error('Etidyan an pa jwenn.'); const up = {};
     if (status && status !== s.status) { if (!['enskri', 'aktif', 'anreta', 'kite', 'fini'].includes(status)) throw new Error('Estati pa bon.'); if (status === 'kite') { const how = await stopAuto(s); return { how, sub: s.sub_id }; } up.status = status; if (status === 'aktif' && s.course === 'anglais' && !s.next_due && s.months_paid && s.months_paid < s.months_total) up.next_due = addMonths(today(), 1); }
