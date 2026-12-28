@@ -1,5 +1,5 @@
 const DEFAULT_ADMIN_EMAIL = "kovaxacademy@gmail.com";
-const DEFAULT_FROM = "Kovax Academy <onboarding@resend.dev>";
+const DEFAULT_FROM = "Kovax Academy <info@kovaxacademy.com>";
 
 export function getConfig() {
   const apiKey = process.env.RESEND_API_KEY;

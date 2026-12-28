@@ -1,6 +1,6 @@
 // Yon sèl desen pou tout email Kovax yo (tablo ak estil anndan, paske Gmail, Outlook ak Apple Mail mande sa)
 import { esc } from './_resend.js';
-const SITE = (process.env.SITE_URL || 'https://kovax-academy-complete.vercel.app').replace(/\/+$/, '');
+const SITE = (process.env.SITE_URL || 'https://www.kovaxacademy.com').replace(/\/+$/, '');
 const F = "font-family:'Outfit','Segoe UI',Helvetica,Arial,sans-serif;", INK = '#0b1330', MUT = '#55607a', BLUE = '#1c3fa8', NAVY = '#080d24';
 export const p = (html) => `<p style="${F}margin:0 0 16px;font-size:16px;line-height:1.6;color:${INK}">${html}</p>`;
 export const btn = (label, url) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 22px"><tr><td bgcolor="${BLUE}" style="border-radius:10px"><a href="${esc(url)}" style="${F}display:inline-block;padding:14px 26px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px">${esc(label)}</a></td></tr></table>`;

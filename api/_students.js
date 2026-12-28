@@ -4,7 +4,7 @@ import { db } from './_db.js';
 import { signId, readId, linkSig, same } from './_auth.js';
 import { pp, ppOn } from './_paypal.js';
 import { sendStudent, notifyAdmin } from './_mail.js';
-export const SITE = (process.env.SITE_URL || 'https://kovax-academy-complete.vercel.app').replace(/\/+$/, '');
+export const SITE = (process.env.SITE_URL || 'https://www.kovaxacademy.com').replace(/\/+$/, '');
 const cut = (v, n) => String(v ?? '').slice(0, n), num = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; }, enc = encodeURIComponent;
 export const courseId = (c) => { const l = String(c || '').toLowerCase().trim(); return l.startsWith('ang') ? 'anglais' : /^(inf|enf)/.test(l) ? 'informatique' : l.slice(0, 60); };
 export const courseName = (c) => ({ anglais: 'Anglè', informatique: 'Enfòmatik' })[courseId(c)] || c;

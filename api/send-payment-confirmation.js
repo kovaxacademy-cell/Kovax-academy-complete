@@ -78,7 +78,7 @@ export default async function handler(req, res) {
   let known = !dbReady();      // resi a ale bay etidyan an sèlman si pèman an anrejistre
   for (let i = 0; i < 3 && !known; i++) { if (i) await new Promise(r => setTimeout(r, 1200)); try { known = !!d.paymentId && (await db(`payments?ref=eq.${encodeURIComponent(d.paymentId)}&select=id`)).length > 0; } catch { known = true; } }
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM || 'Kovax Academy <onboarding@resend.dev>';
+  const from = process.env.RESEND_FROM || 'Kovax Academy <info@kovaxacademy.com>';
   const admin = process.env.ADMIN_EMAIL || 'kovaxacademy@gmail.com';
   const studentEmail = String(d.email || '').trim();
   const fullName = String(d.fullName || 'Etidyan');

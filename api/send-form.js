@@ -11,7 +11,7 @@ export default async function handler(req, res) {
   if (!isEmail(d.email)) return res.status(400).json({ success: false, error: 'Email la pa bon.' });
   d.email_verified = emailProof(d.email, raw.proof) ? 'Wi' : 'Non';
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM || 'Kovax Academy <onboarding@resend.dev>';
+  const from = process.env.RESEND_FROM || 'Kovax Academy <info@kovaxacademy.com>';
   const admin = process.env.ADMIN_EMAIL || 'kovaxacademy@gmail.com';
   const studentEmail = String(d.email || d.to_email || '').trim();
   const fullName = String(d.name || `${d.prenon || ''} ${d.nom || ''}`).trim() || 'Etidyan';

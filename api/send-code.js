@@ -17,7 +17,7 @@ export default async function handler(req, res) {
   if (await guard(req, res, 'kod', 25, 3600, [low, 6])) return;
   if (!isEmail(email)) return res.status(400).json({ success: false, error: 'Email la pa bon.' });
   const name = cleanName(body.name) || 'Etidyan', course = cleanText(body.course, 40) || 'Kovax Academy', code = String(crypto.randomInt(100000, 1000000));
-  const apiKey = process.env.RESEND_API_KEY, replyTo = process.env.REPLY_TO_EMAIL || process.env.ADMIN_EMAIL || 'kovaxacademy@gmail.com', from = process.env.RESEND_FROM || 'Kovax Academy <onboarding@resend.dev>', warnings = [];
+  const apiKey = process.env.RESEND_API_KEY, replyTo = process.env.REPLY_TO_EMAIL || process.env.ADMIN_EMAIL || 'kovaxacademy@gmail.com', from = process.env.RESEND_FROM || 'Kovax Academy <info@kovaxacademy.com>', warnings = [];
   const html = page('Kòd verifikasyon ou', p(`Bonjou ${escapeHtml(name)},`) + p('Mete kòd sa a sou paj enskripsyon an pou konfime email ou:') + codeBox(code) + p('Si ou pa t mande kòd sa a, inyore mesaj sa a. Pa bay pèsonn kòd la.'), { pre: `Kòd ou se ${code}`, why: 'Ou resevwa mesaj sa a paske yon moun mete email sa a nan fòm enskripsyon Kovax Academy.' });
 
   let emailSent = false;
