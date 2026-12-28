@@ -2871,3 +2871,8 @@ html.km-lock{overflow:hidden}html.km-lock .kx-b,html.km-lock .kx{display:none!im
 #kmHelp{max-width:860px;padding-bottom:36px}#kmHelp h2{font-size:32px;margin-bottom:10px}
 .km-cart:focus-visible,.km-ghost:focus-visible{outline:3px solid #29ABE2;outline-offset:2px}
 @media(max-width:900px){.priceRow>div[style]{flex-wrap:nowrap!important}.priceRow .add{width:auto!important}.km-pb,.km-bb{width:100%;flex-direction:column-reverse}.km-pb .km-ghost,.km-bb .km-ghost{width:100%}}
+
+/* Logo Market la */
+.brand img[src*="icon-market"]{width:46px!important;height:46px!important;min-width:0!important;max-height:none!important;object-fit:contain!important;filter:none!important;transform:none!important;margin:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+@media(min-width:1051px) and (max-width:1340px){.topbar .search input{width:150px!important}.topbar .premiumTop .pt-sub{display:none}.topbar .nav a{padding-left:9px!important;padding-right:9px!important}}
+@media(max-width:900px){.brand img[src*="icon-market"]{width:38px!important;height:38px!important}}
