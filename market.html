@@ -139,7 +139,7 @@
           <div class="bk-shine"></div>
           <div class="bk-top-tag">📗 LIV 2</div>
           <div class="bk-icon">📖</div>
-          <div class="bk-title">Anglè Teknik</div>
+          <div class="bk-title">Anglè Jeneral</div>
           <div class="bk-chips"><span>Ekri</span><span>Pale</span><span>Konprann</span></div>
           <div class="bk-price-tag">$30</div>
           <div class="bk-bubbles"><span>Hello!</span><span>How are you doing?</span></div>
@@ -153,10 +153,11 @@
           <div class="bundle-new-price">$55</div>
           <div class="bundle-save-line">✅ Ou ekonomize $5 kounye a</div>
         </div>
-        <button class="bundle-btn" onclick="addBundle()">
+        <button class="bundle-btn" onclick="buyNow('bundle')">
           <span class="bundle-btn-shine"></span>
-          🛒 Achte Pake a $55
+          Achte pake a $55
         </button>
+        <button class="km-ghost" onclick="addBundle()">Mete nan chanyo a</button>
         <div class="bundle-guarantee">🛡 Pèman sekirize · Telechajman imedya · Aksè pou lavi</div>
       </div>
     </div>
@@ -191,11 +192,10 @@
   </section>
   <section id="kmHow" class="km-sec">
     <div class="head"><div><div class="tag">Kijan sa mache</div><h2>Achte an 3 etap</h2></div></div>
-    <ol class="km-steps"><li><b>Chwazi</b><span>Louvri yon pwodwi pou w wè sa ki ladan l, epi mete l nan chanyo a.</span></li><li><b>Peye</b><span>Ak kat, PayPal oswa Zelle. Ou wè total la anvan ou peye.</span></li><li><b>Telechaje</b><span>Lyen yo parèt sou paj la lè pèman an konfime.</span></li></ol>
+    <ol class="km-steps"><li><b>Chwazi</b><span>Peze <b class="km-in">Achte</b> pou peye yon pwodwi touswit, oswa mete plizyè nan chanyo a.</span></li><li><b>Peye</b><span>Ak kat, PayPal oswa Zelle. Ou wè total la anvan ou peye.</span></li><li><b>Telechaje</b><span>Lyen yo parèt sou paj la lè pèman an konfime.</span></li></ol>
   </section>
-  <section id="kmHelp" class="km-sec km-two">
-    <div><h2>Kesyon moun poze</h2><div class="km-faq"><details><summary>Kijan m ap jwenn pwodwi a?</summary><p>Apre pèman an konfime, bouton telechajman yo parèt sou paj la. Kenbe nimewo kòmand ou.</p></details><details><summary>Mwen pèdi lyen telechajman an. Kisa pou m fè?</summary><p>Mete nimewo kòmand ou ak email ou nan <a href="#kmFind">Jwenn kòmand mwen</a>. W ap jwenn nouvo lyen.</p></details><details><summary>Ki jan mwen ka peye?</summary><p>Ak kat kredi oswa debi, ak PayPal, oswa ak Zelle. Pou Zelle, nou verifye pèman an anvan nou voye lyen yo.</p></details><details><summary>Kisa frè sèvis la ye?</summary><p>Se yon ti frè ki kouvri frè pèman an. Ou wè l nan chanyo a anvan ou peye, epi li menm pou tout metòd.</p></details><details><summary>Èske gen ranbousman?</summary><p>Non, paske pwodwi yo dijital. Si yon fichye pa louvri, <a href="mailto:kovaxacademy@gmail.com">ekri nou</a> epi n ap voye l ankò.</p></details></div></div>
-    <form id="kmFind" class="km-find"><h3>Jwenn kòmand mwen</h3><p>Ou te peye deja? Louvri lyen ou yo ankò.</p><label>Nimewo kòmand<input name="ref" required autocomplete="off" autocapitalize="characters"></label><label>Email ou te itilize pou peye a<input name="email" type="email" required autocomplete="email"></label><button class="btn primary" type="submit">Chèche kòmand mwen</button><div id="kmOut" role="status"></div></form>
+  <section id="kmHelp" class="km-sec">
+    <div><h2>Kesyon moun poze</h2><div class="km-faq"><details><summary>Kijan m ap jwenn pwodwi a?</summary><p>Apre pèman an konfime, bouton telechajman yo parèt sou paj la. Kenbe nimewo kòmand ou.</p></details><details><summary>Mwen pèdi lyen telechajman an. Kisa pou m fè?</summary><p><a href="mailto:kovaxacademy@gmail.com">Ekri nou</a> ak nimewo kòmand ou. N ap voye lyen an ba ou ankò.</p></details><details><summary>Ki jan mwen ka peye?</summary><p>Ak kat kredi oswa debi, ak PayPal, oswa ak Zelle. Pou Zelle, nou verifye pèman an anvan nou voye lyen yo.</p></details><details><summary>Kisa frè sèvis la ye?</summary><p>Se yon ti frè ki kouvri frè pèman an. Ou wè l nan chanyo a anvan ou peye, epi li menm pou tout metòd.</p></details><details><summary>Èske gen ranbousman?</summary><p>Non, paske pwodwi yo dijital. Si yon fichye pa louvri, <a href="mailto:kovaxacademy@gmail.com">ekri nou</a> epi n ap voye l ankò.</p></details></div></div>
   </section>
   <div class="benefits"><div class="benefit"><b>🛡</b><div><strong>Pèman 100% Sekirize</strong><br><span class="small">Kat, PayPal, Zelle</span></div></div><div class="benefit"><b>☁</b><div><strong>Telechajman Imedya</strong><br><span class="small">Aprè acha fini</span></div></div><div class="benefit"><b>↻</b><div><strong>Mizajou Gratis</strong><br><span class="small">Pou liv/prompt yo</span></div></div><div class="benefit"><b>✹</b><div><strong>Sipò pou ou</strong><br><span class="small">Ekri nou si gen pwoblèm</span></div></div></div>
 </div>
@@ -206,7 +206,7 @@
   <svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
 </button>
 
-<div class="drawer" id="drawer"><div class="shade" onclick="closeCart()"></div><aside class="cartPanel" role="dialog" aria-modal="true" aria-label="Chanyo ou"><button class="close" onclick="closeCart()" aria-label="Fèmen chanyo a">×</button><h2>Chanyo ou</h2><div id="cartItems"></div><div id="kmUp"></div><div class="checkoutBox" id="checkoutBox"><div id="cartFee" hidden style="font-size:16px;line-height:1.9;margin-bottom:6px"><div style="display:flex;justify-content:space-between"><span>Pwodwi yo</span><span id="cartSub"></span></div><div style="display:flex;justify-content:space-between"><span>Frè sèvis</span><span id="cartFeeAmt"></span></div></div><div class="total"><span>Total</span><span id="cartTotal">$0.00</span></div><p style="font-size:15px;line-height:1.5;margin:0 0 14px;color:rgba(255,255,255,.8)"><span id="kmLater"></span>Pwodwi yo dijital. Pa gen ranbousman apre acha. <a href="/regleman" target="_blank" rel="noopener" style="color:#7fd0f0">Règleman</a></p><div id="kpGrid"></div><div id="kpCard"></div><div id="kpZelle"></div>
+<div class="drawer" id="drawer"><div class="shade" onclick="closeCart()"></div><aside class="cartPanel" role="dialog" aria-modal="true" aria-label="Chanyo ou"><button class="close" onclick="closeCart()" aria-label="Fèmen chanyo a">×</button><h2 id="kmCT">Chanyo ou</h2><div id="cartItems"></div><div id="kmUp"></div><div class="checkoutBox" id="checkoutBox"><div id="cartFee" hidden style="font-size:16px;line-height:1.9;margin-bottom:6px"><div style="display:flex;justify-content:space-between"><span>Pwodwi yo</span><span id="cartSub"></span></div><div style="display:flex;justify-content:space-between"><span>Frè sèvis</span><span id="cartFeeAmt"></span></div></div><div class="total"><span>Total</span><span id="cartTotal">$0.00</span></div><p style="font-size:15px;line-height:1.5;margin:0 0 14px;color:rgba(255,255,255,.8)"><span id="kmLater"></span>Pwodwi yo dijital. Pa gen ranbousman apre acha. <a href="/regleman" target="_blank" rel="noopener" style="color:#7fd0f0">Règleman</a></p><div id="kpGrid"></div><div id="kpCard"></div><div id="kpZelle"></div>
 <div class="market-wallet-row" style="display:none" aria-hidden="true">
   <button type="button" class="mw-paypal active" data-wallet="paypal" onclick="selectWallet('paypal')">PayPal</button>
   <button type="button" class="mw-card" data-wallet="card" onclick="selectWallet('card')">💳 Card</button>
