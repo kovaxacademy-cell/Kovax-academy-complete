@@ -3,7 +3,7 @@ import { db, dbReady } from './_db.js';
 import { live, liveCheck } from './_live.js';
 import { ppOn } from './_paypal.js';
 import { marketFee, publicProducts, placeOrder, zelleSubmit, paypalOrder, payReady, ppCreate, ppCapture, settle } from './_market.js';
-import { daily, renewInfo, stopAuto, subRecord, setSchedule, subCreate, nice } from './_students.js';
+import { certView, daily, renewInfo, stopAuto, subRecord, setSchedule, subCreate, nice } from './_students.js';
 import { readId } from './_auth.js';
 import { esc } from './_resend.js';
 import { hit, hitFast, ip, sameSite } from './_guard.js';
@@ -28,6 +28,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ payReady: ready, settings: Object.fromEntries(s.filter(x => !x.key.startsWith('_')).map(x => [x.key, x.value])), content: Object.fromEntries(c.map(x => [x.key, x.value])) });
     }
     if (a === 'cron') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json(await daily()); }      // Vercel rele l chak jou
+    if (a === 'cert') { res.setHeader('Cache-Control', 'no-store'); if (await hit(`cert|${ip(req)}`, 3600) > 60) return res.status(429).json({ ok: false, error: 'Twòp demann. Tann yon ti moman.' }); return res.status(200).json(await certView(req.query.n)); }
     if (a === 'renew') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json(await renewInfo(req.query.t)); }
     if (a === 'stop') return stopPage(req, res);
     if (a === 'page') {
