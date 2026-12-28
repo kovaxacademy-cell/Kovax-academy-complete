@@ -15,7 +15,7 @@ export const nice = (d) => { const [y, m, a] = d.split('-').map(Number); return 
 export async function terms() {
   const S = Object.fromEntries((await db('settings?key=in.(price_anglais,fee_anglais,months_anglais,session_date)&select=key,value')).map(x => [x.key, x.value]));
   const session = /^\d{4}-\d\d-\d\d$/.test(S.session_date || '') ? S.session_date : '2027-01-15';
-  return { price: num(S.price_anglais, 45), fee: num(S.fee_anglais, 5), months: Math.max(1, Math.round(num(S.months_anglais, 16))), session };
+  return { price: num(S.price_anglais, 45), fee: num(S.fee_anglais, 5), months: Math.max(1, Math.round(num(S.months_anglais, 12))), session };
 }
 const one = async (id) => (await db(`students?id=eq.${+id}&select=*`))[0];
 const patch = (id, body) => db(`students?id=eq.${+id}`, { method: 'PATCH', body });
