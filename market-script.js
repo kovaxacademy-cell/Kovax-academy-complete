@@ -27,6 +27,7 @@ function applyBundle(){
 async function loadProducts(){
   try{
     const r=await fetch('/api/site?a=market');const j=await r.json();
+    if(j.fee)FEE=j.fee;
     if(!Array.isArray(j.products)||!j.products.length)return;
     const b=j.products.find(p=>p.type==='bundle');bundleInfo=b?{title:b.title,price:b.price,oldPrice:b.oldPrice,active:true}:{...bundleInfo,active:false};
     products=j.products.filter(p=>p.type!=='bundle').map(p=>({...p,title:hx(p.title),cat:hx(p.cat),desc:hx(p.desc),badge:hx(p.badge),meta:(p.meta||[]).map(hx),customImg:!!p.img,img:hx(p.img||(BUILTIN[p.id]||{}).img||'')}));
@@ -151,8 +152,10 @@ function onCountryReady(cb){if(countryReady){cb(userCountry)}else{countryCallbac
   if(document.getElementById('drawer')?.classList.contains('show')){renderCart();paypalRendered=false;loadPaypal();}
 })();
 
-// Pa gen tax: kliyan an peye pri ki make a
-function grandTotal(){const sub=subtotal();return sub}
+// Pa gen tax. Frè sèvis la kouvri frè PayPal la; li menm pou tout metòd pèman
+let FEE={on:true,pct:3.49,fix:.49};
+function serviceFee(){const s=subtotal();return FEE.on&&s>0?Math.ceil(((s+FEE.fix)/(1-FEE.pct/100)-s)*100-1e-6)/100:0}
+function grandTotal(){return Math.round((subtotal()+serviceFee())*100)/100}
 function subtotal(){return cart.reduce((s,i)=>{const p=itemData(i.id);return p?s+p.price*i.qty:s;},0)}
 
 function save(){try{localStorage.setItem('kovax_cart',JSON.stringify(cart));}catch(e){}updateCartCount()}
@@ -195,7 +198,7 @@ function drawZelle(){
   const z=document.getElementById('kpZelle');if(!z||selectedWallet!=='zelle'||!cart.length)return;
   const a=z.querySelector('.kz-a');if(z._z&&a){a.textContent=money(grandTotal());return;}
   KovaxPay.zelle(z,{amount:()=>grandTotal(),note:()=>'Kovax Market',who:{},body:()=>({kind:'market',items:cart,amount:grandTotal().toFixed(2)}),
-    done:()=>{cart=[];save();document.getElementById('cartItems').innerHTML='';const g=document.getElementById('kpGrid');g.style.display='none';document.querySelector('#checkoutBox .total').style.display='none';}});
+    done:()=>{cart=[];save();document.getElementById('cartItems').innerHTML='';const g=document.getElementById('kpGrid');g.style.display='none';document.querySelectorAll('#checkoutBox .total,#cartFee').forEach(e=>e.style.display='none');}});
 }
 // Egzanp chanyo pou editè pèman an nan admin lan (li pa sove anyen)
 window.kovaxPreviewCart=function(){const p=products[0];if(!p)return;cart=[{id:p.id,qty:1}];document.getElementById('drawer').classList.add('show');renderCart();loadPaypal();};
@@ -218,7 +221,7 @@ function showEmailLogin(){}
 function continueEmail(){}
 function logoutUser(){}
 loadUser();
-function openCart(){const d=document.getElementById('drawer');if(!d)return;const g=document.getElementById('kpGrid');if(g&&g.style.display==='none'&&cart.length){g.style.display='';document.querySelector('#checkoutBox .total').style.display='';const z=document.getElementById('kpZelle');z.innerHTML='';z._z=null;}d.classList.add('show');renderCart();loadPaypal()}
+function openCart(){const d=document.getElementById('drawer');if(!d)return;const g=document.getElementById('kpGrid');if(g&&g.style.display==='none'&&cart.length){g.style.display='';document.querySelectorAll('#checkoutBox .total,#cartFee').forEach(e=>e.style.display='');const z=document.getElementById('kpZelle');z.innerHTML='';z._z=null;}d.classList.add('show');renderCart();loadPaypal()}
 function closeCart(){const d=document.getElementById('drawer');if(d)d.classList.remove('show');paypalRendered=false;}
 
 // BUG 1 FIX: removeItem rele renderCart() ET rechaje PayPal
@@ -280,7 +283,8 @@ function renderCart(){
   }
   if(cart.length){mountPay();drawZelle();drawCard();}
   const sub=subtotal();
-  const gt=sub;
+  const gt=grandTotal(),fee=serviceFee(),fl=document.getElementById('cartFee');
+  if(fl){fl.hidden=!fee;document.getElementById('cartSub').textContent=money(sub);document.getElementById('cartFeeAmt').textContent=money(fee);}
   const totalBox=document.getElementById('cartTotal');
   if(totalBox) totalBox.textContent=money(gt);
   document.getElementById('success').classList.remove('show');
