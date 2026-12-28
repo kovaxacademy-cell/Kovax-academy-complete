@@ -29,7 +29,7 @@ const certUrl = (no) => `${SITE}/setifika?n=${no}`;
 export async function certView(n) {
   const m = /^KVX-(\d{1,9})-[A-Z2-9]{8}$/.exec(String(n || '').trim().toUpperCase()); if (!m) return { ok: false };
   const c = (await one(m[1]))?.data?.cert; if (!c || c.no !== m[0]) return { ok: false };
-  return c.off ? { ok: true, off: true, no: c.no } : { ok: true, no: c.no, name: c.name, course: c.course, en: c.en, date: c.date, signer: c.signer, url: certUrl(c.no) };
+  return c.off ? { ok: true, off: true, no: c.no } : { ok: true, no: c.no, name: c.name, course: c.course, en: c.en, date: c.date, signer: c.signer, sign: c.sign || '', url: certUrl(c.no) };
 }
 export async function registered(d) {        // fòm enskripsyon an
   const email = cut(d.email || d.to_email, 120).trim().toLowerCase(), course = courseId(d.kou || d.cours); if (!/^[^\s@]+@[^\s@]+$/.test(email) || !course) return;
@@ -164,16 +164,22 @@ async function record(s, ref, amount, method) {
 }
 // ---- Admin ----
 export const admin = {
-  students: async () => (await db('students?select=*&order=created_at.desc', { all: true })).map(({ data, ...s }) => ({ ...s, auto: s.sub_id ? 'PayPal' : data?.card ? 'Kat' : '', last4: data?.card?.last || '', price: data?.price || null, payLink: s.course === 'anglais' && s.months_paid && s.status !== 'fini' ? payLink(s) : '', cert: data?.cert && !data.cert.off ? { ...data.cert, url: certUrl(data.cert.no) } : null })),
+  students: async () => (await db('students?select=*&order=created_at.desc', { all: true })).map(({ data, ...s }) => ({ ...s, auto: s.sub_id ? 'PayPal' : data?.card ? 'Kat' : '', last4: data?.card?.last || '', price: data?.price || null, payLink: s.course === 'anglais' && s.months_paid && s.status !== 'fini' ? payLink(s) : '', cert: data?.cert && !data.cert.off ? { ...data.cert, sign: !!data.cert.sign, url: certUrl(data.cert.no) } : null })),
   async certSave({ id, name, date, signer }) {
     const s = await one(id); if (!s) throw new Error('Etidyan an pa jwenn.');
     const nm = cut(name, 80).replace(/[<>]/g, '').trim(), sg = cut(signer, 80).replace(/[<>]/g, '').trim(); if (nm.length < 3) throw new Error('Mete non konplè etidyan an.'); if (sg.length < 3) throw new Error('Mete non moun ki siyen sètifika a.');
     if (!/^\d{4}-\d\d-\d\d$/.test(date || '') || isNaN(Date.parse(date)) || date > today()) throw new Error('Mete dat etidyan an te fini kou a. Li pa ka yon dat ki poko rive.');
     const old = s.data?.cert, [course, en] = CERT[s.course] || [courseName(s.course), ''];
-    const cert = { no: old && !old.off ? old.no : certNo(s.id), name: nm, course, en, date, signer: sg, at: new Date().toISOString() };
+    const sign = (await db('settings?key=eq._cert_sign&select=value'))[0]?.value || '';
+    const cert = { sign, no: old && !old.off ? old.no : certNo(s.id), name: nm, course, en, date, signer: sg, at: new Date().toISOString() };
     await patch(id, { data: { ...(s.data || {}), cert } });
     await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_cert_signer', value: sg, updated_at: new Date().toISOString() } });
-    return { ...cert, url: certUrl(cert.no) };
+    return { ...cert, sign: !!sign, url: certUrl(cert.no) };
+  },
+  async signSave({ image }) {   // PNG transparan, ti fichye
+    const v = String(image || ''); if (v && (!/^data:image\/png;base64,iVBOR[A-Za-z0-9+/=]+$/.test(v) || v.length > 120e3)) throw new Error('Siyati a pa bon. Eseye ankò.');
+    if (v) await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_cert_sign', value: v, updated_at: new Date().toISOString() } }); else await db('settings?key=eq._cert_sign', { method: 'DELETE' });
+    return { ok: true };
   },
   async certOff({ id }) { const s = await one(id); if (!s?.data?.cert) throw new Error('Pa gen sètifika.'); await patch(id, { data: { ...s.data, cert: { ...s.data.cert, off: true } } }); return { ok: true }; },
   async studentSave({ id, status, schedule, note, name, phone }) {
