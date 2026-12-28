@@ -12,7 +12,9 @@ const cut = (v, n = 200) => String(v ?? '').slice(0, n);
 export const allProducts = () => db('market_products?select=*&order=sort.asc,created_at.asc');
 // Piblik: san chemen fichye ni lyen aksè
 export async function publicProducts() {
-  return (await allProducts()).filter(p => p.active).map(p => ({ id: p.id, type: p.type, title: p.title, cat: p.cat, price: +p.price, oldPrice: p.old_price == null ? null : +p.old_price, img: p.img, desc: p.description, meta: p.meta || [], badge: p.badge }));
+  const all = await allProducts(), own = (p) => !!((p.files || []).length || p.file_path || p.access_url);   // èske kliyan an ap jwenn yon bagay touswit
+  const ready = (p) => p.type === 'bundle' ? ['info', 'english'].every(i => all.some(x => x.id === i && own(x))) : p.type === 'premium' ? own(p) || all.some(x => x.active && own(x)) : own(p);
+  return all.filter(p => p.active).map(p => ({ id: p.id, type: p.type, title: p.title, cat: p.cat, price: +p.price, oldPrice: p.old_price == null ? null : +p.old_price, img: p.img, desc: p.description, meta: p.meta || [], badge: p.badge, ready: ready(p) }));
 }
 export async function fileLink(path, hours = 48) {       // "r2:prv/…" (Cloudflare) oswa "sb:…" (Supabase prive)
   if (!path) return null;
@@ -102,6 +104,15 @@ export async function placeOrder(b, country) {
   if (row.status !== 'paid') return { ok: true, verified: false, ref };
   if (!row.info_sent_at) { const m = await sendOrderLinks(row, await downloadsFor(row.items, 168)).catch(() => ({})); if (m.emailed) await db(`market_orders?id=eq.${row.id}`, { method: 'PATCH', body: { info_sent_at: new Date().toISOString() } }); }
   return { ok: true, verified: true, ref, downloads: await downloadsFor(row.items, 48) };
+}
+
+// Kliyan ki pèdi lyen li: li bay nimewo kòmand lan ak email li (toulède dwe bon)
+export async function myOrder(b) {
+  const ref = cut(b.ref, 40).toUpperCase(), email = cut(b.email, 120).toLowerCase(), no = { ok: false, error: 'Nou pa jwenn kòmand sa a. Verifye nimewo a ak email ou te itilize pou peye a.' };
+  if (!/^[A-Z0-9-]{4,40}$/.test(ref) || !email) return no;
+  const row = (await db(`market_orders?ref=eq.${encodeURIComponent(ref)}&select=*`))[0]; if (!row || String(row.email || '').toLowerCase() !== email) return no;
+  if (row.status === 'paid') return { ok: true, status: 'paid', downloads: await downloadsFor(row.items, 48) };
+  return { ok: true, status: row.status === 'unverified' ? 'wait' : 'closed' };
 }
 
 // ---- Zelle: kliyan an voye prèv la, admin lan verifye l nan bank li, epi li konfime ----
