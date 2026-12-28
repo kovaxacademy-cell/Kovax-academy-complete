@@ -596,7 +596,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
 </section>
 
 <script>
-/* ── KOVAX RESEND API (Vercel Serverless Functions) ───────────────────────── */
+/* ── KOVAX RESEND API  ───────────────────────── */
 
 /* ── KÒD EMAIL: li pati poukont li lè moun nan fin ekri email li ── */
 let emailOtp = 0, emailTicket = "", emailProof = "", emailVerified = false, emailSkip = false, emailFor = "", emailSends = 0, emailResendT = null, emailTypeT = null;
@@ -1327,7 +1327,7 @@ document.getElementById("studentForm").addEventListener("submit",async function(
     });
     const data = await resp.json().catch(() => ({}));
     if(!resp.ok || !data.success){
-      throw new Error(data.error || "Fòmilè a pa voye. Verifye RESEND_API_KEY sou Vercel.");
+      throw new Error(data.error || "Fòmilè a pa voye. Eseye ankò.");
     }
     if(data.warnings && data.warnings.length){ console.warn("[KOVAX Resend warnings]", data.warnings); }
 
@@ -1351,7 +1351,7 @@ document.getElementById("studentForm").addEventListener("submit",async function(
       .catch(err => console.warn("[KOVAX WhatsApp registration]", err));
   }catch(sendErr){
     console.error("[KOVAX Resend submit]", sendErr);
-    alert("Fòmilè a pa voye: " + (sendErr.message || "Verifye RESEND_API_KEY sou Vercel."));
+    alert("Fòmilè a pa voye: " + (sendErr.message || "Eseye ankò."));
     btn.disabled=false; btn.textContent="Voye Enskripsyon";
     return;
   }

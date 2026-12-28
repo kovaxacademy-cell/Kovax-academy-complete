@@ -128,6 +128,17 @@
   },
   "redirects": [
     {
+      "source": "/:path((?!api/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "kovax-academy-complete.vercel.app"
+        }
+      ],
+      "destination": "https://www.kovaxacademy.com/:path",
+      "permanent": true
+    },
+    {
       "source": "/:f(ADMIN-SETUP\\.md|FIXES-FOUND\\.txt|PATCH-NOTES\\.md|schema\\.sql|supabase-fix\\.sql|package\\.json)",
       "destination": "/",
       "permanent": false
