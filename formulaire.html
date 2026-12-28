@@ -120,84 +120,10 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
   flex-wrap:wrap;
 }
 
-.modern-otp{
-  display:flex;
-  gap:7px;
-  justify-content:flex-start;
-  margin-bottom:14px;
-}
-
-.email-otp-box{
-  width:38px;
-  height:42px;
-  border-radius:10px;
-  border:1px solid rgba(255,255,255,.12);
-  background:rgba(255,255,255,.04);
-  color:white;
-  text-align:center;
-  font-size:16px;
-  font-weight:700;
-  font-family:'JetBrains Mono',monospace;
-  outline:none;
-  transition:.2s;
-  letter-spacing:0;
-}
-
-.email-otp-box:focus{
-  border-color:#29ABE2;
-  box-shadow:0 0 10px rgba(41,171,226,.25);
-  background:rgba(41,171,226,.07);
-}
-
-.email-otp-box.filled{
-  border-color:rgba(41,171,226,.5);
-  background:rgba(41,171,226,.06);
-}
-
-.email-otp-box.ok{
-  border-color:rgba(34,197,94,.6);
-  background:rgba(34,197,94,.07);
-}
-
-.email-otp-box.fail{
-  border-color:rgba(239,68,68,.6);
-  background:rgba(239,68,68,.07);
-}
-
-.otp-actions{
-  display:flex;
-  align-items:center;
-  gap:14px;
-  flex-wrap:wrap;
-}
-
-#btnVerifyEmailOtp{
-  display:none;
-}
-
-.otp-actions a{
-  color:var(--cyan);
-  font-size:13px;
-  font-weight:700;
-  text-decoration:none;
-}
-
-.otp-actions a:hover{
-  text-decoration:underline;
-}
-
-@media(max-width:768px){
-  .modern-otp{
-    gap:6px;
-  }
-
-  .email-otp-box{
-    width:34px;
-    height:38px;
-    font-size:14px;
-    border-radius:8px;
-  }
-}
+.ec-st{margin:0;font-size:16px;line-height:1.5;color:rgba(255,255,255,.85);overflow-wrap:anywhere}.ec-st.error{color:#ffb4b4}.ec-st.ok{color:#6ee7a0;font-weight:600}
+#emailVerifyGroup .ec-in{width:100%;max-width:260px;height:58px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);color:#fff;font:600 28px 'JetBrains Mono',monospace;letter-spacing:.28em;padding:0 0 0 16px;outline:none;box-sizing:border-box}
+#emailVerifyGroup .ec-in::placeholder{color:rgba(255,255,255,.25)}#emailVerifyGroup .ec-in:focus{border-color:#29ABE2;box-shadow:0 0 0 3px rgba(41,171,226,.3)}#emailVerifyGroup .ec-in.fail{border-color:#f87171}
+.ec-re{align-self:flex-start;background:none;border:0;padding:8px 0;color:var(--cyan);font:600 16px Outfit,sans-serif;text-decoration:underline;cursor:pointer}.ec-re:disabled{color:var(--muted);text-decoration:none;cursor:default}.ec-re[hidden]{display:none}
 
 /* FIX PHONE DROPDOWN */
 .form-page-wrap,
@@ -488,10 +414,22 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
 
       <div class="form-group">
         <label class="form-label" data-k="frm.17">Email *</label>
-        <input class="form-input" id="email" name="email" type="email" required placeholder="ou@email.com">
+        <input class="form-input" id="email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="ou@email.com">
       </div>
 
       <!-- TELEPHONE SIMPLE -->
+      <!-- VERIFIKASYON EMAIL: kòd la pati poukont li -->
+      <div class="form-group" id="emailVerifyGroup" style="display:none;">
+        <div class="email-verify-inline">
+          <p id="emailVStatus" class="ec-st" role="status"></p>
+          <div id="emailOtpSection" style="display:none">
+            <label for="emailCode" style="display:block;margin:4px 0 10px;font-size:16px">Kòd 6 chif la</label>
+            <input id="emailCode" class="ec-in" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="000000" enterkeyhint="done">
+          </div>
+          <button type="button" class="ec-re" id="resendEmailLink" hidden>Voye kòd la ankò</button>
+        </div>
+      </div>
+
       <div class="form-group">
         <label class="form-label" data-k="frm.18">Nimewo Telefòn*</label>
         <div class="phone-wrap" id="phoneWrap">
@@ -504,34 +442,10 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
               <div class="country-list" id="countryList"></div>
             </div>
           </button>
-          <input type="tel" class="phone-num-input" id="phoneNum" name="Telephone" placeholder="(000) 000-0000" autocomplete="off" inputmode="tel" required>
+          <input type="tel" class="phone-num-input" id="phoneNum" name="Telephone" placeholder="(000) 000-0000" autocomplete="tel-national" inputmode="tel" required>
         </div>
       </div>
 
-      <!-- VERIFIKASYON EMAIL -->
-      <div class="form-group" id="emailVerifyGroup" style="display:none;">
-        <div class="email-verify-inline">
-          <div class="evi-row">
-            <button type="button" class="btn-send" id="btnSendEmailCode">Voye kòd</button>
-            <span class="v-status" id="emailVStatus"></span>
-            <span class="verified-badge" id="emailVerifiedBadge">✔ Verifye</span>
-          </div>
-          <div class="otp-section" id="emailOtpSection">
-            <div class="modern-otp" id="emailOtpBoxes">
-              <input class="email-otp-box" maxlength="1" inputmode="numeric">
-              <input class="email-otp-box" maxlength="1" inputmode="numeric">
-              <input class="email-otp-box" maxlength="1" inputmode="numeric">
-              <input class="email-otp-box" maxlength="1" inputmode="numeric">
-              <input class="email-otp-box" maxlength="1" inputmode="numeric">
-              <input class="email-otp-box" maxlength="1" inputmode="numeric">
-            </div>
-            <div class="otp-actions">
-              <button type="button" class="btn-verify-otp" id="btnVerifyEmailOtp" disabled>Verifye</button>
-              <a href="#" id="resendEmailLink">Voye ankò</a>
-            </div>
-          </div>
-        </div>
-      </div>
 
       <!-- PEYI + SEKS ak drapo -->
       <div class="form-row">
@@ -684,210 +598,53 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
 <script>
 /* ── KOVAX RESEND API (Vercel Serverless Functions) ───────────────────────── */
 
-/* ── EMAIL OTP ─────────────────────────────────────────────────── */
-let emailOtp = "";
-let emailVerified = false;
-let emailResendT = null;
-
-const emailOtpBoxes = Array.from(document.querySelectorAll(".email-otp-box"));
-const btnVerifyEmailOtp = document.getElementById("btnVerifyEmailOtp");
-const emailVStatus = document.getElementById("emailVStatus");
-
-function setEmailStatus(type, msg){
-  emailVStatus.className = "v-status " + type;
-  emailVStatus.textContent = msg;
-}
-
-function gen6(){
-  return String(Math.floor(100000 + Math.random() * 900000));
-}
-
+/* ── KÒD EMAIL: li pati poukont li lè moun nan fin ekri email li ── */
+let emailOtp = "", emailVerified = false, emailSkip = false, emailFor = "", emailSends = 0, emailResendT = null, emailTypeT = null;
+const emailInp = document.getElementById("email"), codeInp = document.getElementById("emailCode"), emailVStatus = document.getElementById("emailVStatus"), resendBtn = document.getElementById("resendEmailLink");
+const emailOk = v => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v);
+function setEmailStatus(type, msg){ emailVStatus.className = "ec-st " + type; emailVStatus.textContent = msg; }
+function clearEmailErr(){ emailInp.classList.remove("field-error"); const g = emailInp.closest(".form-group"); if(g) g.querySelectorAll(".inline-err").forEach(t => t.remove()); }
 function resetEmailVerify(){
-  emailVerified = false;
-  emailOtp = "";
+  emailVerified = false; emailSkip = false; emailOtp = ""; emailFor = ""; codeInp.value = ""; codeInp.className = "ec-in";
   document.getElementById("hiddenEmailVerified").value = "Non";
-  document.getElementById("emailOtpSection").style.display = "none";
-  document.getElementById("emailVerifiedBadge").classList.remove("show");
-  emailOtpBoxes.forEach(b => { b.value = ""; b.className = "email-otp-box"; });
-  emailVStatus.className = "v-status";
-  btnVerifyEmailOtp.disabled = true;
-  const btn = document.getElementById("btnSendEmailCode");
-  btn.disabled = false;
-  btn.textContent = "Voye Kòd Email";
+  document.getElementById("emailVerifyGroup").style.display = "none"; document.getElementById("emailOtpSection").style.display = "none"; resendBtn.hidden = true; clearInterval(emailResendT);
 }
-
-document.getElementById("email").addEventListener("input", function(){
-  const val = this.value.trim();
-  const grp = document.getElementById("emailVerifyGroup");
-  const valid = val.includes("@") && val.includes(".");
-  if(valid){
-    grp.style.display = "";
-  } else {
-    grp.style.display = "none";
-  }
-  resetEmailVerify();
-});
-
-document.getElementById("btnSendEmailCode").addEventListener("click", async () => {
-  const email = document.getElementById("email").value.trim();
-  const prenon = document.getElementById("prenom").value.trim() || "Etidyan";
-
-  if(!email || !email.includes("@")){
-    setEmailStatus("error", "⚠ Mete yon email valid avan");
-    return;
-  }
-
-  const btn = document.getElementById("btnSendEmailCode");
-  btn.disabled = true;
-  btn.textContent = "Ap voye...";
-  setEmailStatus("pending", "⏳ Ap voye kòd sou email ou...");
-  document.getElementById("emailOtpSection").style.display = "block";
-
-  emailOtp = gen6();
-
-  try{
-    const resp = await fetch("/api/send-code", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: prenon,
-        email: email,
-        code: emailOtp,
-        course: sel.name,
-        price: sel.price,
-        detail: sel.detail
-      })
-    });
-    const data = await resp.json().catch(() => ({}));
-    if(!resp.ok || !data.success){
-      throw new Error(data.error || "Kòd la pa voye. Verifye RESEND_API_KEY sou Vercel.");
-    }
-    console.info("[KOVAX EMAIL OTP] ready", data.warnings || []);
-    if(data.emailSent){
-      setEmailStatus("pending", "📧 Kòd verifikasyon an voye nan email ou. Antre kòd la anba a.");
-    }else{
-      setEmailStatus("pending", "📧 Kòd la voye bay administrasyon Kovax Academy. Tanpri verifye email admin lan pou kòd la.");
-    }
-    document.getElementById("emailOtpSection").style.display = "block";
-    emailOtpBoxes[0].focus();
-    startEmailTimer(60);
-
-  }catch(e){
-    btn.disabled = false;
-    btn.textContent = "Voye Kòd Email";
-    setEmailStatus("error", "❌ " + (e.message || "Kòd la pa voye. Verifye RESEND_API_KEY sou Vercel."));
-    console.error(e);
-  }
-});
-
 function startEmailTimer(s){
-  clearInterval(emailResendT);
-  const rl = document.getElementById("resendEmailLink");
-  rl.style.pointerEvents = "none";
-  rl.style.color = "var(--muted)";
-  emailResendT = setInterval(() => {
-    rl.textContent = s > 0 ? `Voye ankò (${s}s)` : "Voye ankò";
-    if(s <= 0){
-      clearInterval(emailResendT);
-      rl.style.pointerEvents = "";
-      rl.style.color = "var(--cyan)";
-    }
-    s--;
-  }, 1000);
+  clearInterval(emailResendT); resendBtn.hidden = false; resendBtn.disabled = true;
+  const t = () => { resendBtn.textContent = s > 0 ? "Voye kòd la ankò (" + s + "s)" : "Voye kòd la ankò"; if(s <= 0){ clearInterval(emailResendT); resendBtn.disabled = false; } s--; };
+  t(); emailResendT = setInterval(t, 1000);
 }
-
-document.getElementById("resendEmailLink").addEventListener("click", e => {
-  e.preventDefault();
-  resetEmailVerify();
-  document.getElementById("btnSendEmailCode").click();
-});
-
-emailOtpBoxes.forEach((b, i) => {
-  b.addEventListener("input", () => {
-    b.value = b.value.replace(/\D/g, "").slice(-1);
-    b.classList.toggle("filled", !!b.value);
-    if(b.value && i < 5) emailOtpBoxes[i + 1].focus();
-    btnVerifyEmailOtp.disabled = emailOtpBoxes.some(x => !x.value);
-    if(!btnVerifyEmailOtp.disabled) verifyEmailOtpAuto();
-  });
-
-  b.addEventListener("keydown", e => {
-    if(e.key === "Backspace" && !b.value && i > 0) emailOtpBoxes[i - 1].focus();
-    if(e.key === "ArrowLeft" && i > 0) emailOtpBoxes[i - 1].focus();
-    if(e.key === "ArrowRight" && i < 5) emailOtpBoxes[i + 1].focus();
-  });
-
-  b.addEventListener("paste", e => {
-    e.preventDefault();
-    const p = (e.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "");
-    p.slice(0,6).split("").forEach((c,j) => {
-      if(emailOtpBoxes[j]){ emailOtpBoxes[j].value = c; emailOtpBoxes[j].classList.add("filled"); }
-    });
-    btnVerifyEmailOtp.disabled = emailOtpBoxes.some(x => !x.value);
-    if(!btnVerifyEmailOtp.disabled) verifyEmailOtpAuto();
-    emailOtpBoxes[Math.min(p.length,5)].focus();
-  });
-});
-
-
-function verifyEmailOtpAuto(){
-  const entered = emailOtpBoxes.map(b => b.value).join("");
-
-  if(entered.length !== 6) return;
-
-  if(entered === emailOtp){
-    emailOtpBoxes.forEach(b => {
-      b.classList.remove("fail");
-      b.classList.add("ok");
-    });
-
-    setEmailStatus("verified", "✔ Email verifye!");
-    document.getElementById("emailVerifiedBadge").classList.add("show");
-    document.getElementById("hiddenEmailVerified").value = "Wi";
-    emailVerified = true;
-
-    btnVerifyEmailOtp.disabled = true;
-    document.getElementById("btnSendEmailCode").disabled = true;
-    document.getElementById("btnSendEmailCode").textContent = "✔ Email verifye";
-
-    setTimeout(() => {
-      document.getElementById("emailOtpSection").style.display = "none";
-    }, 700);
-
-  }else{
-    emailOtpBoxes.forEach(b => b.classList.add("fail"));
-    setEmailStatus("error", "❌ Kòd pa bon — eseye ankò");
-
-    setTimeout(() => {
-      emailOtpBoxes.forEach(b => {
-        b.value = "";
-        b.classList.remove("filled","fail","ok");
-      });
-      emailOtpBoxes[0].focus();
-      btnVerifyEmailOtp.disabled = true;
-    }, 700);
-  }
+async function sendEmailCode(again){
+  const email = emailInp.value.trim(); clearTimeout(emailTypeT);
+  if(!emailOk(email) || emailVerified || (!again && emailFor === email)) return;
+  if(emailSends >= 6) return setEmailStatus("error", "Ou mande twòp kòd. Rechaje paj la epi eseye ankò.");
+  emailFor = email; emailSends++; emailSkip = false; clearEmailErr();
+  const code = emailOtp = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
+  codeInp.value = ""; codeInp.className = "ec-in"; resendBtn.hidden = true;
+  document.getElementById("emailVerifyGroup").style.display = ""; setEmailStatus("", "Ap voye yon kòd bay " + email + "…");
+  let sent = false, bad = false;
+  try{
+    const resp = await fetch("/api/send-code", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ name: document.getElementById("prenom").value.trim() || "Etidyan", email, code, course: sel.name }) });
+    const d = await resp.json().catch(() => ({})); sent = resp.ok && d.success && d.emailSent; bad = resp.ok && d.success && !d.emailSent;
+  }catch(e){ console.error("[KOVAX kòd]", e); }
+  if(emailOtp !== code) return;                       // moun nan chanje email la pandan n ap voye
+  if(sent){
+    document.getElementById("emailOtpSection").style.display = ""; setEmailStatus("", "Nou voye yon kòd bay " + email + ". Gade nan Spam tou.");
+    startEmailTimer(45); if(document.activeElement === document.body || document.activeElement === emailInp) codeInp.focus();
+  }else if(bad){                                      // sèvis email la refize: pa bloke enskripsyon an
+    emailSkip = true; document.getElementById("emailOtpSection").style.display = "none"; setEmailStatus("", "Nou pa ka voye kòd la kounye a. Verifye email ou byen ekri, epi kontinye.");
+  }else{ emailFor = ""; setEmailStatus("error", "Kòd la pa pati. Verifye entènèt ou."); resendBtn.hidden = false; resendBtn.disabled = false; resendBtn.textContent = "Eseye ankò"; }
 }
-
-btnVerifyEmailOtp.addEventListener("click", () => {
-  const entered = emailOtpBoxes.map(b => b.value).join("");
-
-  if(entered === emailOtp){
-    emailOtpBoxes.forEach(b => b.classList.add("ok"));
-    setEmailStatus("verified", "✔ Email verifye!");
-    document.getElementById("emailVerifiedBadge").classList.add("show");
-    document.getElementById("hiddenEmailVerified").value = "Wi";
-    emailVerified = true;
-    btnVerifyEmailOtp.disabled = true;
-    document.getElementById("btnSendEmailCode").textContent = "✔ Email verifye";
-  }else{
-    emailOtpBoxes.forEach(b => b.classList.add("fail"));
-    setEmailStatus("error", "❌ Kòd pa bon — eseye ankò");
-    setTimeout(() => emailOtpBoxes.forEach(b => b.classList.remove("fail")), 600);
-    emailOtpBoxes.forEach(b => b.value = "");
-    emailOtpBoxes[0].focus();
-    btnVerifyEmailOtp.disabled = true;
-  }
+emailInp.addEventListener("input", () => { if(emailInp.value.trim() !== emailFor || !emailFor) resetEmailVerify(); clearTimeout(emailTypeT); emailTypeT = setTimeout(sendEmailCode, 2500); });
+emailInp.addEventListener("change", () => sendEmailCode());
+emailInp.addEventListener("blur", () => sendEmailCode());
+resendBtn.addEventListener("click", () => sendEmailCode(true));
+codeInp.addEventListener("input", () => {
+  codeInp.value = codeInp.value.replace(/\D/g, "").slice(0, 6); codeInp.classList.remove("fail"); if(codeInp.value.length < 6) return;
+  if(codeInp.value === emailOtp){
+    emailVerified = true; document.getElementById("hiddenEmailVerified").value = "Wi"; clearEmailErr(); clearInterval(emailResendT); resendBtn.hidden = true;
+    document.getElementById("emailOtpSection").style.display = "none"; setEmailStatus("ok", "✓ Email ou verifye");
+  }else{ codeInp.classList.add("fail"); setEmailStatus("error", "Kòd la pa bon. Verifye l epi eseye ankò."); codeInp.select(); }
 });
 
 /* KOU */
@@ -1016,18 +773,19 @@ function buildList(q=""){
       d.addEventListener("click", function(e){
         e.preventDefault();
         e.stopPropagation();
-        pickC(c);
+        pickC(c, true);
       });
       el.appendChild(d);
     });
 }
 
-function pickC(c){
+function pickC(c, user){
   curC = c;
   document.getElementById("flagEmoji").textContent = c.flag;
   document.getElementById("dialCode").textContent = c.dial;
   closeDrop();
-  document.getElementById("phoneNum").focus();
+  if(user) document.getElementById("phoneNum").focus();
+  if(window.__phoneCountry) window.__phoneCountry();
 }
 
 function openDrop(){
@@ -1091,7 +849,7 @@ buildList();
 
     // 1. Telefòn picker — flag + dial code
     const found = COUNTRIES.find(c => c.code === cc);
-    if(found) pickC(found);
+    if(found && !document.getElementById("phoneNum").value) pickC(found);
 
     // 2. Select#peyi — jwenn option ki koresponn via emoji flag
     const sel = document.getElementById("peyi");
@@ -1186,9 +944,12 @@ buildList();
   }
 
   function validatePhone(live){
-    const digits = phoneInp.value.replace(/\D/g,"");
+    let digits = phoneInp.value.replace(/\D/g,"");
     const code   = curC ? curC.code : "US";
-    const expected = PHONE_LENGTHS[code];
+    const expected = PHONE_LENGTHS[code], dial = curC ? curC.dial.replace(/\D/g,"") : "";
+    // Telefòn nan ka ranpli nimewo a ak kòd peyi a ladan l: retire l
+    if(expected && digits.length > expected && dial){ const cc = dial.length > 3 && dial[0] === "1" ? "1" : dial; if(digits.startsWith(cc) && digits.length - cc.length === expected){ digits = digits.slice(cc.length); phoneInp.value = digits; } }
+    if(live && !(expected && digits.length === expected)){ clearPhoneErr(); phoneWrap.classList.remove("valid"); return false; }   // pa montre erè pandan moun nan ap ekri
 
     if(!digits){
       if(!live) showPhoneErr("Nimewo Telefòn obligatwa");
@@ -1197,7 +958,7 @@ buildList();
     }
     if(expected && digits.length < expected){
       const manke = expected - digits.length;
-      showPhoneErr("Nimewo a twò kout — ou bezwen " + manke + " chif ankò (" + expected + " chif total)");
+      showPhoneErr("Nimewo a manke " + manke + " chif (" + (curC.name || "peyi sa a") + ": " + expected + " chif)");
       return false;
     }
     if(expected && digits.length > expected + 1){
@@ -1222,17 +983,10 @@ buildList();
   });
 
   phoneInp.addEventListener("blur", function(){
-    validatePhone(false);
+    if(phoneInp.value.trim()) validatePhone(false);
   });
 
-  // Re-valide si moun chanje peyi
-  const origPickC = window.pickC || pickC;
-  // Patch pickC pou revalide apre chwa peyi
-  const _origPickC = pickC;
-  window.__kovaxPickC = function(c){
-    _origPickC(c);
-    if(phoneInp.value.trim()) setTimeout(()=>validatePhone(true), 50);
-  };
+  window.__phoneCountry = () => { clearPhoneErr(); if(phoneInp.value.trim()) validatePhone(true); };
 
   // Expose validatePhone pou submit handler
   window.__validatePhone = validatePhone;
@@ -1505,7 +1259,8 @@ document.getElementById("studentForm").addEventListener("submit",async function(
   }
 
   // Email verifye?
-  if(!emailVerified){
+  if(!emailVerified && !emailSkip){
+    sendEmailCode();
     errors.push("Verifikasyon Email");
     const el = document.getElementById("email");
     if(el){
@@ -1514,7 +1269,7 @@ document.getElementById("studentForm").addEventListener("submit",async function(
       if(grp && !grp.querySelector(".inline-err")){
         const tip = document.createElement("span");
         tip.className = "inline-err";
-        tip.textContent = "⚠ Tanpri verifye email ou avan ou kontinye";
+        tip.textContent = "⚠ Mete kòd nou voye sou email ou a";
         grp.appendChild(tip);
       }
       if(!firstBad) firstBad = el;
@@ -1562,7 +1317,7 @@ document.getElementById("studentForm").addEventListener("submit",async function(
       body: JSON.stringify({
         ...tp,
         name: (tp.prenon + " " + tp.nom).trim(),
-        email_verified: "Wi",
+        email_verified: emailVerified ? "Wi" : "Non",
         pays_adresse: document.getElementById("pays_adresse").value.trim()
       })
     });
