@@ -43,6 +43,10 @@
       "destination": "/paiement.html"
     },
     {
+      "source": "/setifika",
+      "destination": "/setifika.html"
+    },
+    {
       "source": "/merci",
       "destination": "/merci.html"
     },
