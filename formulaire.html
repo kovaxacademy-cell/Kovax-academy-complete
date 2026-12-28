@@ -669,13 +669,15 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
         </div>
       </div>
 
-      <div class="form-group" id="schedGroup" style="display:none">
-        <div class="divider"><p class="section-label" style="margin-bottom:4px;">// Orè</p>
-        <p style="font-size:15px;color:var(--muted);" id="schedHelp">Chwazi lè ou vle swiv kou a *</p></div>
-        <div data-sched="pick" id="schedPick"></div>
-      </div>
       <button class="btn-form" type="submit" id="submitBtn">Voye Enskripsyon</button>
     </form>
+    <section id="oreStep" style="scroll-margin-top:96px" hidden aria-labelledby="oreT">
+      <h2 id="oreT" tabindex="-1" style="font-size:clamp(26px,4vw,34px);line-height:1.2;margin:0 0 10px;outline:none">Enskripsyon ou anrejistre!</h2>
+      <p style="font-size:17px;line-height:1.55;color:var(--muted);margin:0 0 22px">Kounye a, chwazi orè ou pou kou Anglè a.<span data-session-on> Nouvo sesyon an kòmanse <b style="color:#fff" data-session>15 janvye 2027</b>.</span></p>
+      <div data-sched="pick" id="schedPick"></div>
+      <p id="oreErr" role="alert" hidden style="color:#ffb4b4;font-size:16px;margin:16px 0 0"></p>
+      <button class="btn-form" type="button" id="oreGo" style="margin-top:20px">Kontinye nan pèman an</button>
+    </section>
   </div>
 </section>
 
@@ -939,13 +941,12 @@ document.getElementById("hiddenDetail").value = sel.detail;
 function syncCourse(){
   const C = window.KovaxClass; if(!C) return;
   const m = v => "$" + (v % 1 ? v.toFixed(2) : v);
-  if(kou === "anglais"){ sel.price = m(C.get("price_anglais")) + " / mwa"; sel.detail = "Pèman chak mwa pandan " + C.get("months_anglais") + " mwa"; document.getElementById("schedGroup").style.display = ""; }
+  if(kou === "anglais"){ sel.price = m(C.get("price_anglais")) + " / mwa"; sel.detail = "Pèman chak mwa pandan " + C.get("months_anglais") + " mwa"; }
   else sel.price = m(C.get("price_informatique"));
   document.getElementById("coursePrice").textContent = sel.price + " • " + sel.detail;
   document.getElementById("hiddenPrice").value = sel.price; document.getElementById("hiddenDetail").value = sel.detail;
 }
 syncCourse(); document.addEventListener("kovax:class", syncCourse);
-document.getElementById("schedGroup").addEventListener("change", () => document.querySelectorAll("#schedGroup .inline-err").forEach(t => t.remove()));
 /* ── COUNTRIES pou phone picker ── */
 const COUNTRIES = [
   {code:"VE",flag:"🇻🇪",name:"Venezyela",dial:"+58"},
@@ -1520,14 +1521,6 @@ document.getElementById("studentForm").addEventListener("submit",async function(
     }
   }
 
-  const oreEl = document.querySelector('input[name="Ore"]:checked');
-  document.querySelectorAll("#schedGroup .inline-err").forEach(t => t.remove());
-  if(kou === "anglais" && !oreEl){
-    errors.push("Orè");
-    const tip = document.createElement("span"); tip.className = "inline-err"; tip.textContent = "⚠ Chwazi yon orè";
-    document.getElementById("schedGroup").appendChild(tip);
-    if(!firstBad) firstBad = document.getElementById("schedPick");
-  }
   if(errors.length > 0){
     if(firstBad){
       firstBad.scrollIntoView({ behavior:"smooth", block:"center" });
@@ -1557,7 +1550,7 @@ document.getElementById("studentForm").addEventListener("submit",async function(
     vil:document.getElementById("vil").value.trim(),
     eta:document.getElementById("eta").value.trim(),
     zip:document.getElementById("zip").value.trim(),
-    schedule: oreEl ? oreEl.value : "", cours:sel.name, kou:sel.name, prix:sel.price, detail:sel.detail
+    cours:sel.name, kou:sel.name, prix:sel.price, detail:sel.detail
   };
   const peyi_val = document.getElementById("peyi").value;
 
@@ -1617,8 +1610,24 @@ document.getElementById("studentForm").addEventListener("submit",async function(
   localStorage.setItem("kovax_course",  kou);
   localStorage.setItem("kovax_country", peyi_val);
 
-  // ── Ale sou paj pèman an ──
-  window.location.href="paiement.html?kou="+encodeURIComponent(kou)+"&peyi="+encodeURIComponent(peyi_val);
+  // ── Anglè: chwazi orè a apre enskripsyon an, epi ale sou paj pèman an ──
+  const payUrl = "paiement.html?kou="+encodeURIComponent(kou)+"&peyi="+encodeURIComponent(peyi_val);
+  if(kou !== "anglais"){ window.location.href = payUrl; return; }
+  const step = document.getElementById("oreStep"), go = document.getElementById("oreGo"), er = document.getElementById("oreErr");
+  [...step.parentElement.children].forEach(x => { if(x !== step && x.tagName !== "SCRIPT") x.style.display = "none"; });
+  step.hidden = false; if(window.KovaxClass) KovaxClass.draw();
+  step.scrollIntoView({ block:"start" }); document.getElementById("oreT").focus({ preventScroll:true });
+  const say = t => { er.textContent = t; er.hidden = !t; };
+  step.addEventListener("change", () => say(""));
+  go.onclick = async () => {
+    const o = step.querySelector('input[name="Ore"]:checked'); if(!o) return say("Chwazi yon orè pou kontinye.");
+    go.disabled = true; go.textContent = "Ap sove…";
+    try{
+      const j = await fetch("/api/site?a=sched", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ email: tp.email, course: kou, schedule: o.value }) }).then(x => x.json());
+      if(!j.ok) throw new Error(j.error || "");
+      window.location.href = payUrl;
+    }catch(e){ go.disabled = false; go.textContent = "Kontinye nan pèman an"; say(e.message && /[a-z] /i.test(e.message) && !/fetch|JSON|load/i.test(e.message) ? e.message : "Orè a pa sove. Verifye entènèt ou epi eseye ankò."); }
+  };
 });
 
 // Retire erè depi moun kòmanse tape / chwazi
