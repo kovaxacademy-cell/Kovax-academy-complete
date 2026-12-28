@@ -1,7 +1,7 @@
 // Etidyan yo: enskripsyon, mwa ki peye, pèman otomatik, raple, ak sispansyon.
 import crypto from 'node:crypto';
 import { db } from './_db.js';
-import { signId, readId } from './_auth.js';
+import { signId, readId, linkSig, same } from './_auth.js';
 import { pp, ppOn } from './_paypal.js';
 import { sendStudent, notifyAdmin } from './_mail.js';
 export const SITE = (process.env.SITE_URL || 'https://kovax-academy-complete.vercel.app').replace(/\/+$/, '');
@@ -23,13 +23,27 @@ const patch = (id, body) => db(`students?id=eq.${+id}`, { method: 'PATCH', body 
 const find = async (email, course) => (await db(`students?email=eq.${enc(email)}&course=eq.${enc(course)}&select=*`))[0];
 
 // ---- Sètifika: chak youn gen yon nimewo inik ki pa ka devine. Paj /setifika verifye l. ----
-const CERT = { anglais: ['Anglè Jeneral', 'General English'], informatique: ['Enfòmatik', 'Computer Science Fundamentals'] };
+const CERT = {
+  anglais: { ht: 'Anglè Jeneral', fr: 'Anglais général', en: 'General English', es: 'Inglés general', pt: 'Inglês geral' },
+  informatique: { ht: 'Enfòmatik', fr: 'Informatique', en: 'Computer Fundamentals', es: 'Informática', pt: 'Informática' }
+};
+// Lang sètifika a swiv peyi etidyan an. Fòm nan sove peyi a ak drapo li (🇭🇹 Ayiti), kidonk nou li kòd peyi a nan drapo a.
+const LANG = { fr: 'HT FR BE CH LU MC SN CI ML BF NE TG BJ CM GA CG CD GN MG GP MQ GF', es: 'ES DO MX CO VE PE CL AR EC BO PY UY CR PA GT HN SV NI CU PR GQ', pt: 'BR PT AO MZ CV GW ST' };
+const NAMES = { HT: /a[yi]+ti|haiti/, US: /etazini|etats.unis|usa|united states/, DO: /domin[iy][kc]/, BR: /br[ea][sz]il/, FR: /frans|france/, ES: /espay|espan|spain/, MX: /me[kx]s?i[kc]/, CL: /chili|chile/ };
+export function certLang(country) {
+  const t = String(country || ''), f = [...t].map(c => c.codePointAt(0)).filter(c => c >= 0x1f1e6 && c <= 0x1f1ff).slice(0, 2), low = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const iso = f.length === 2 ? String.fromCharCode(...f.map(c => c - 0x1f1e6 + 65)) : /^[a-z]{2}$/.test(low) ? low.toUpperCase() : Object.keys(NAMES).find(k => NAMES[k].test(low)) || '';
+  return Object.keys(LANG).find(l => iso && LANG[l].split(' ').includes(iso)) || 'en';
+}
 const certNo = (id) => `KVX-${id}-` + [...crypto.randomBytes(8)].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b & 31]).join('');
-const certUrl = (no) => `${SITE}/setifika?n=${no}`;
-export async function certView(n) {
+// 2 lyen: lyen piblik la (kòd QR a) sèlman verifye; lyen etidyan an gen yon kle sekrè ki louvri orijinal la ak siyati a
+const certUrl = (no) => `${SITE}/setifika?n=${no}`, certKey = (no) => linkSig('cert:' + no).slice(0, 24), certOwn = (no) => `${certUrl(no)}&k=${certKey(no)}`;
+export async function certView(n, k) {
   const m = /^KVX-(\d{1,9})-[A-Z2-9]{8}$/.exec(String(n || '').trim().toUpperCase()); if (!m) return { ok: false };
   const c = (await one(m[1]))?.data?.cert; if (!c || c.no !== m[0]) return { ok: false };
-  return c.off ? { ok: true, off: true, no: c.no } : { ok: true, no: c.no, name: c.name, course: c.course, en: c.en, date: c.date, signer: c.signer, sign: c.sign || '', url: certUrl(c.no) };
+  if (c.off) return { ok: true, off: true, no: c.no };
+  const full = !!k && same(String(k), certKey(c.no));
+  return { ok: true, full, no: c.no, name: c.name, course: c.course, lang: c.lang || 'ht', date: c.date, signer: c.signer, sign: full ? c.sign || '' : '', url: certUrl(c.no) };
 }
 export async function registered(d) {        // fòm enskripsyon an
   const email = cut(d.email || d.to_email, 120).trim().toLowerCase(), course = courseId(d.kou || d.cours); if (!/^[^\s@]+@[^\s@]+$/.test(email) || !course) return;
@@ -164,20 +178,20 @@ async function record(s, ref, amount, method) {
 }
 // ---- Admin ----
 export const admin = {
-  students: async () => (await db('students?select=*&order=created_at.desc', { all: true })).map(({ data, ...s }) => ({ ...s, auto: s.sub_id ? 'PayPal' : data?.card ? 'Kat' : '', last4: data?.card?.last || '', price: data?.price || null, payLink: s.course === 'anglais' && s.months_paid && s.status !== 'fini' ? payLink(s) : '', cert: data?.cert && !data.cert.off ? { ...data.cert, sign: !!data.cert.sign, url: certUrl(data.cert.no) } : null })),
-  async certSave({ id, name, date, signer }) {
+  students: async () => (await db('students?select=*&order=created_at.desc', { all: true })).map(({ data, ...s }) => ({ ...s, auto: s.sub_id ? 'PayPal' : data?.card ? 'Kat' : '', last4: data?.card?.last || '', price: data?.price || null, payLink: s.course === 'anglais' && s.months_paid && s.status !== 'fini' ? payLink(s) : '', cert: data?.cert && !data.cert.off ? { ...data.cert, sign: !!data.cert.sign, url: certOwn(data.cert.no) } : null, lang: certLang(s.country) })),
+  async certSave({ id, name, date, signer, lang }) {
     const s = await one(id); if (!s) throw new Error('Etidyan an pa jwenn.');
     const nm = cut(name, 80).replace(/[<>]/g, '').trim(), sg = cut(signer, 80).replace(/[<>]/g, '').trim(); if (nm.length < 3) throw new Error('Mete non konplè etidyan an.'); if (sg.length < 3) throw new Error('Mete non moun ki siyen sètifika a.');
     if (!/^\d{4}-\d\d-\d\d$/.test(date || '') || isNaN(Date.parse(date)) || date > today()) throw new Error('Mete dat etidyan an te fini kou a. Li pa ka yon dat ki poko rive.');
-    const old = s.data?.cert, [course, en] = CERT[s.course] || [courseName(s.course), ''];
+    const old = s.data?.cert, L = ['ht', 'fr', 'en', 'es', 'pt'].includes(lang) ? lang : certLang(s.country), course = CERT[s.course]?.[L] || courseName(s.course);
     const sign = (await db('settings?key=eq._cert_sign&select=value'))[0]?.value || '';
-    const cert = { sign, no: old && !old.off ? old.no : certNo(s.id), name: nm, course, en, date, signer: sg, at: new Date().toISOString() };
+    const cert = { sign, no: old && !old.off ? old.no : certNo(s.id), name: nm, course, lang: L, date, signer: sg, at: new Date().toISOString() };
     await patch(id, { data: { ...(s.data || {}), cert } });
     await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_cert_signer', value: sg, updated_at: new Date().toISOString() } });
-    return { ...cert, sign: !!sign, url: certUrl(cert.no) };
+    return { ...cert, sign: !!sign, url: certOwn(cert.no) };
   },
   async signSave({ image }) {   // PNG transparan, ti fichye
-    const v = String(image || ''); if (v && (!/^data:image\/png;base64,iVBOR[A-Za-z0-9+/=]+$/.test(v) || v.length > 120e3)) throw new Error('Siyati a pa bon. Eseye ankò.');
+    const v = String(image || ''); if (v && (!/^data:image\/png;base64,iVBOR[A-Za-z0-9+/=]+$/.test(v) || v.length > 220e3)) throw new Error('Siyati a pa bon. Eseye ankò.');
     if (v) await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_cert_sign', value: v, updated_at: new Date().toISOString() } }); else await db('settings?key=eq._cert_sign', { method: 'DELETE' });
     return { ok: true };
   },
