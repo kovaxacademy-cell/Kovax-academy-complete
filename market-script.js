@@ -31,7 +31,7 @@ async function loadProducts(){
     if(!Array.isArray(j.products)||!j.products.length)return;
     const b=j.products.find(p=>p.type==='bundle');bundleInfo=b?{title:b.title,price:b.price,oldPrice:b.oldPrice,ready:b.ready,active:true}:{...bundleInfo,active:false};
     products=j.products.filter(p=>p.type!=='bundle').map(p=>({...p,title:hx(p.title),cat:hx(p.cat),desc:hx(p.desc),badge:hx(p.badge),meta:(p.meta||[]).map(hx),customImg:!!p.img,img:hx(p.img||(BUILTIN[p.id]||{}).img||'')}));
-    const n=cart.length;cart=cart.filter(i=>itemData(i.id));if(cart.length!==n)save();
+    const n=cart.length;cart=cart.filter(i=>itemData(i.id));tidy();if(cart.length!==n)save();
     render();applyBundle();
     // Pa pwomèt telechajman touswit si pa gen fichye ki monte
     if(!j.products.some(p=>p.ready))document.querySelectorAll('.trust div,.benefit strong,.bundle-guarantee').forEach(e=>e.childNodes.forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace(/Telechajman imedya/i,'Pwodwi dijital')}));
@@ -160,7 +160,9 @@ function serviceFee(){const s=subtotal();return FEE.on&&s>0?Math.ceil(((s+FEE.fi
 function grandTotal(){return Math.round((subtotal()+serviceFee())*100)/100}
 function subtotal(){return cart.reduce((s,i)=>{const p=itemData(i.id);return p?s+p.price*i.qty:s;},0)}
 
-function save(){try{localStorage.setItem('kovax_cart',JSON.stringify(cart));}catch(e){}updateCartCount()}
+// Pa janm fè moun peye yon bagay ki deja nan pake a oswa nan Royal
+function tidy(){const h=x=>cart.some(i=>i.id===x);if(h('premium'))cart=cart.filter(i=>i.id==='premium');else if(h('bundle'))cart=cart.filter(i=>i.id!=='info'&&i.id!=='english')}
+function save(){tidy();try{localStorage.setItem('kovax_cart',JSON.stringify(cart));}catch(e){}updateCartCount()}
 function updateCartCount(){const c=document.getElementById('cartCount');if(c)c.textContent=cart.reduce((a,i)=>a+(Number(i.qty)||0),0)}
 function addToCart(id){id=normalizeId(id);const p=products.find(x=>x.id===id);if(!p){console.warn('[Kovax cart] Produit pa jwenn:',id);return;}const item=cart.find(x=>x.id===id);if(!item)cart.push({id,qty:1});save();openCart()}
 function addBundle(){if(!bundleInfo.active)return;cart=cart.filter(i=>!['info','english','enfo','anglè','bundle'].includes(i.id));cart.push({id:'bundle',qty:1});save();openCart()}
