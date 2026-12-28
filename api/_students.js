@@ -61,7 +61,7 @@ export async function renewInfo(t) {
 }
 export async function stopAuto(s, by) {
   let how = 'manual';
-  if (s.sub_id && ppOn()) { const r = await pp(`/v1/billing/subscriptions/${enc(s.sub_id)}/cancel`, { method: 'POST', body: { reason: 'Etidyan an kanpe kou a' } }); if (!r.ok && r.status !== 404 && r.j?.details?.[0]?.issue !== 'SUBSCRIPTION_STATUS_INVALID') throw new Error('PayPal pa ka anile abònman an kounye a. Eseye ankò.'); how = 'ok'; }
+  if (s.sub_id && await ppOn()) { const r = await pp(`/v1/billing/subscriptions/${enc(s.sub_id)}/cancel`, { method: 'POST', body: { reason: 'Etidyan an kanpe kou a' } }); if (!r.ok && r.status !== 404 && r.j?.details?.[0]?.issue !== 'SUBSCRIPTION_STATUS_INVALID') throw new Error('PayPal pa ka anile abònman an kounye a. Eseye ankò.'); how = 'ok'; }
   else if (!s.sub_id) how = 'ok';
   const data = { ...(s.data || {}) }; delete data.card; delete data.retry; delete data.tries;
   await patch(s.id, { status: 'kite', next_due: null, sub_id: how === 'ok' ? null : s.sub_id, data });
@@ -89,7 +89,7 @@ export async function subRecord(b, country) {
   const id = cut(b.id || b.ref, 40).trim(); if (!/^I-[A-Z0-9]{6,20}$/.test(id)) return { ok: false, error: 'Abònman an pa bon.' };
   if ((await db(`payments?ref=eq.${id}&select=id`)).length) return { ok: true, ref: id };
   const T = await terms(); let status = 'pending', amount = T.price + T.fee, email = cut(b.email, 120).trim(), name = cut(b.name, 120), note = `Abònman PayPal ${id}. Verifye l nan PayPal, epi konfime l.`;
-  if (ppOn()) try {
+  if (await ppOn()) try {
     const r = await pp('/v1/billing/subscriptions/' + id), s = r.j, mine = (await db('settings?key=eq._pp_plan&select=value'))[0]?.value?.all || [];
     if (r.ok && s.status === 'ACTIVE' && mine.includes(s.plan_id)) { status = 'paid'; note = 'Abònman PayPal'; }      // se plan sa yo sèlman sèvè a kreye, ak bon pri a
     else note = `PayPal: ${s.status || r.status}. Verifye l nan PayPal.`;
@@ -124,7 +124,7 @@ export async function daily() {
     if (Date.now() > end) break; if (!s.next_due) continue; out.checked++;
     try {
       if (s.sub_id) {
-        if (!ppOn()) continue;
+        if (!await ppOn()) continue;
         const r = await pp('/v1/billing/subscriptions/' + enc(s.sub_id)); if (!r.ok) continue;
         const done = 1 + +((r.j.billing_info?.cycle_executions || []).find(c => c.tenure_type === 'REGULAR')?.cycles_completed || 0);
         for (let n = s.months_paid + 1; n <= Math.min(done, s.months_total); n++) { s = await record(s, `${s.sub_id}-${n}`, +s.data.price || 45, 'paypal-abònman'); out.paid++; }
@@ -133,7 +133,7 @@ export async function daily() {
         continue;
       }
       const a = '$' + (+s.data?.price || 45).toFixed(2);
-      if (s.data?.card && ppOn()) {
+      if (s.data?.card && await ppOn()) {
         if (t < s.next_due) { if (t >= addDays(s.next_due, -3)) await mail(s, s.next_due + ':pre', `Pwochen pèman ou: ${nice(s.next_due)}`, `Nou pral pran ${a} sou kat ou${s.data.card.last ? ' ki fini ak ' + s.data.card.last : ''} jou ki ${nice(s.next_due)}, pou mwa ${s.months_paid + 1} kou Anglè a.\n\nSi ou pa vle kontinye, kanpe l isit la: ${stopLink(s)}`); continue; }
         if (s.data.retry && t < s.data.retry) continue;
         const c = await chargeCard(s);

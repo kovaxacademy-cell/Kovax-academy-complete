@@ -2,11 +2,12 @@
 import crypto from 'node:crypto';
 import { db, dbReady, uploadImage, signedPrivateUpload } from './_db.js';
 import { hit, ip } from './_guard.js';
-import { checkLogin, makeToken, verifyToken } from './_auth.js';
+import { makeToken, verifyToken, tokenAt } from './_auth.js';
+import { login, fresh } from './_secrets.js';
+import { ppOn } from './_paypal.js';
 import { live, media, r2On, r2Url, MEDIA_URL } from './_live.js';
-import { allProducts, downloadsFor, fileLink } from './_market.js';
+import { allProducts, downloadsFor, fileLink, marketFee } from './_market.js';
 import { sendOrderLinks } from './_mail.js';
-const same = (a, b) => { const h = (x) => crypto.createHash('sha256').update(String(x)).digest(); return crypto.timingSafeEqual(h(a), h(b)); };
 const cut = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const TYPES = ['book', 'video', 'prompt', 'premium', 'bundle'];
 const safeUrl = (u, img) => { u = cut(u, 1000); if (!u) return null; if (!/^https:\/\/[^\s"'<>]+$/.test(u) && !/^\/?[\w./-]+$/.test(u)) throw new Error(img ? 'Lyen imaj la pa bon.' : 'Lyen aksè a dwe kòmanse ak https://'); return u; };
@@ -17,9 +18,11 @@ const actions = {
     const paid = orders.filter(o => o.status === 'paid'), sold = {};
     paid.forEach(o => (o.items || []).forEach(i => { const s = sold[i.id] ||= { title: i.title, qty: 0, money: 0 }; s.qty += i.qty; s.money += i.qty * i.price; }));
     return { products, recent: orders.slice(0, 6), revenue: paid.reduce((s, o) => s + +o.amount, 0), paid: paid.length, unverified: orders.filter(o => o.status === 'unverified').length,
-      sold: Object.values(sold).sort((a, b) => b.money - a.money), live: l ? l.people.filter(x => /^\/market/.test(x.path)).length : null, paypal: !!process.env.PAYPAL_CLIENT_SECRET, mail: !!process.env.RESEND_API_KEY };
+      sold: Object.values(sold).sort((a, b) => b.money - a.money), live: l ? l.people.filter(x => /^\/market/.test(x.path)).length : null, paypal: await ppOn(), mail: !!process.env.RESEND_API_KEY };
   },
   products: allProducts,
+  fee: marketFee,
+  async saveFee({ on, pct, fix }) { const p = parseFloat(pct), f = parseFloat(fix); if (!(p >= 0 && p <= 15 && f >= 0 && f <= 5)) throw new Error('Mete yon pousantaj ant 0 ak 15, ak yon montan ant 0 ak 5.'); await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: 'market_fee', value: { on: !!on, pct: p, fix: f }, updated_at: new Date().toISOString() } }); return marketFee(); },
   async saveProduct({ product: p, isNew }) {
     const title = cut(p.title, 120), price = Math.round(parseFloat(p.price) * 100) / 100;
     if (!title) throw new Error('Mete non pwodwi a.'); if (!(price > 0 && price < 100000)) throw new Error('Mete yon pri ki pi gwo pase 0.'); if (!TYPES.includes(p.type)) throw new Error('Kalite a pa bon.');
@@ -71,11 +74,11 @@ export default async function handler(req, res) {
   try {
     if (b.action === 'login') {
       if (await hit(`login|${ip(req)}`, 900, 0) >= 8) return res.status(429).json({ error: 'Twòp esè. Tann 15 minit epi eseye ankò.' });
-      const { MARKET_ADMIN_EMAIL: e, MARKET_ADMIN_PASSWORD: p } = process.env;
-      if (process.env.ADMIN_PASSWORD && ((e && p && same(String(b.email || '').toLowerCase().trim(), e.toLowerCase()) && same(b.password || '', p)) || checkLogin(b.email, b.password))) return res.status(200).json({ data: { token: makeToken(undefined, 'm') } });
+      if (await login('market', b.email, b.password) || await login('admin', b.email, b.password)) return res.status(200).json({ data: { token: makeToken(undefined, 'm') } });
       await hit(`login|${ip(req)}`, 900); await new Promise(r => setTimeout(r, 900)); return res.status(401).json({ error: 'Email oswa modpas pa bon.' });
     }
     const h = req.headers.authorization; if (!verifyToken(h) && !verifyToken(h, 'm')) return res.status(401).json({ error: 'Sesyon fini. Konekte ankò.' });
+    if (!await fresh('admin', tokenAt(h)) || (verifyToken(h, 'm') && !await fresh('market', tokenAt(h)))) return res.status(401).json({ error: 'Modpas la chanje. Konekte ankò.' });
     if (!dbReady()) return res.status(500).json({ error: 'Supabase pa konfigire.' });
     if (!Object.hasOwn(actions, b.action)) return res.status(400).json({ error: 'Aksyon enkoni.' });
     return res.status(200).json({ data: await actions[b.action](b) });

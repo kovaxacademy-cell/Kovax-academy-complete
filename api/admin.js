@@ -5,7 +5,9 @@ import { sendCourseInfo } from './_mail.js';
 import { admin as stu } from './_students.js';
 import crypto from 'node:crypto';
 import { hit, ip } from './_guard.js';
-import { checkLogin, makeToken, verifyToken } from './_auth.js';
+import { makeToken, verifyToken, tokenAt } from './_auth.js';
+import { login, setPassword, dropMarket, pwInfo, fresh, savePaypal, paypalInfo, HIDDEN } from './_secrets.js';
+import { ppTest, ppReset, ppOn, payReady } from './_paypal.js';
 
 const PAGES = ['index', 'paiement', 'enskripsyon', 'formulaire', 'merci', 'merci-peman', 'market', '404'];
 const day = (d) => new Date(d).toISOString().slice(0, 10);
@@ -26,8 +28,23 @@ async function visitStats(days, since) {
   }
 }
 
+const recent = (req) => Date.now() - tokenAt(req.headers.authorization) < 10 * 60e3;
 const actions = {
   ...stu,
+  secInfo: async (_b, req) => ({ paypal: { ...await paypalInfo(), ok: await payReady() }, pw: await pwInfo(), recent: recent(req) }),
+  async paypalSave({ secret }) {
+    const s = String(secret || '').trim(); if (!/^[A-Za-z0-9_-]{40,200}$/.test(s)) throw new Error('Kle a pa gen bon fòma. Kopye tout Secret la nan PayPal.');
+    if (process.env.PAYPAL_CLIENT_SECRET) throw new Error('Gen yon kle sou Vercel deja. Chanje l oswa retire l sou Vercel.');
+    const c = await ppTest(s); if (c === 401) throw new Error('PayPal refize kle a. Asire w ou nan Live, epi Secret la soti nan aplikasyon ki gen Client ID ki kòmanse ak AYHMI8sH.'); if (c !== 200) throw new Error('PayPal pa reponn kounye a. Eseye ankò.');
+    await savePaypal(s); ppReset(); return { ok: true };
+  },
+  async paypalRemove() { await savePaypal(''); ppReset(); return { ok: true }; },
+  async passwordSave({ kind, current, password, email }, req) {
+    if (await hit(`pwset|${ip(req)}`, 900) > 12) throw new Error('Twòp esè. Tann 15 minit epi eseye ankò.');
+    if (!recent(req) && !await login('admin', process.env.ADMIN_EMAIL || 'kovaxacademy@gmail.com', current)) throw new Error('Modpas aktyèl la pa bon. Ou ka soti epi konekte ankò ak Face ID tou.');
+    await setPassword(kind === 'market' ? 'market' : 'admin', password, email); return kind === 'market' ? { ok: true } : { ok: true, token: makeToken() };
+  },
+  async marketRemove() { await dropMarket(); return { ok: true }; },
   async stats({ days = 30 }) {
     days = Math.min(365, Math.max(1, +days || 30));
     const since = new Date(Date.now() - days * 864e5).toISOString();
@@ -77,7 +94,7 @@ const actions = {
   resolveErrors: async ({ id }) => db(id ? `errors?id=eq.${+id}` : 'errors?resolved=eq.false', { method: 'PATCH', body: { resolved: true } }),
   async getAll() {
     const [s, c, pg] = await Promise.all([db('settings?select=key,value'), db('content?select=key,value'), db('pages?select=slug,title,published,updated_at&order=updated_at.desc')]);
-    return { settings: Object.fromEntries(s.filter(x => x.key !== '_live').map(x => [x.key, x.value])), content: Object.fromEntries(c.map(x => [x.key, x.value])), pages: pg, staticPages: PAGES };
+    return { settings: Object.fromEntries(s.filter(x => !HIDDEN.includes(x.key)).map(x => [x.key, x.value])), content: Object.fromEntries(c.map(x => [x.key, x.value])), pages: pg, staticPages: PAGES };
   },
   async saveSettings({ settings }) {
     const rows = Object.entries(settings).filter(([k]) => !k.startsWith('_')).map(([key, value]) => ({ key, value, updated_at: new Date().toISOString() }));
@@ -140,12 +157,14 @@ const actions = {
     const origin = `https://${req.headers.host}`; const checks = [];
     const env = (n, label, need = true) => checks.push({ name: label, ok: !!process.env[n], level: need ? 'erè' : 'avètisman', detail: process.env[n] ? 'mete' : `${n} manke sou Vercel` });
     env('SUPABASE_URL', 'Supabase URL'); env('SUPABASE_SERVICE_ROLE_KEY', 'Supabase service key'); env('ADMIN_PASSWORD', 'Modpas admin');
-    env('RESEND_API_KEY', 'Resend (email)', false); env('ANTHROPIC_API_KEY', 'Chat AI', false);
+    env('RESEND_API_KEY', 'Resend (email)', false);
+    { const own = !!process.env.RESEND_FROM && !/resend\.dev/i.test(process.env.RESEND_FROM); checks.push({ name: 'Email bay kliyan yo', ok: own, level: 'avètisman', detail: own ? 'domèn ou mete' : 'Yo pa ka pati: achte yon domèn, verifye l nan Resend, epi mete RESEND_FROM sou Vercel' }); }
+    try { await live('/', { method: 'POST', ms: 12000, base: process.env.KOVAX_AI_URL || 'https://kovax-ai.kovaxacademy.workers.dev', body: { messages: [{ role: 'system', content: 'Reponn ak yon sèl mo: ok' }, { role: 'user', content: 'ok' }] } }); checks.push({ name: 'Chat AI (Shama)', ok: true, detail: 'aktif' }); } catch { checks.push({ name: 'Chat AI (Shama)', ok: false, level: 'avètisman', detail: 'AI a pa reponn kounye a: chat la sèvi ak repons prè yo' }); }
     { const ki = keyInfo(); checks.push({ name: 'Kle Supabase (ekri done)', ok: ki.ok, level: 'erè', detail: ki.detail }); }
     for (const t of ['settings', 'content', 'pages', 'visits', 'payments', 'errors', 'messages', 'market_products', 'market_orders', 'students']) { try { await db(`${t}?select=*&limit=1`); checks.push({ name: `Tab ${t}`, ok: true, detail: 'egziste' }); } catch (e) { checks.push({ name: `Tab ${t}`, ok: false, level: 'erè', detail: /PGRST205|42P01/.test(e.message) ? 'MANKE → egzekite supabase-fix.sql' : e.message.slice(0, 120) }); } }
     try { await db('settings?select=key&limit=1'); checks.push({ name: 'Baz done Supabase', ok: true, detail: 'konekte' }); } catch (e) { checks.push({ name: 'Baz done Supabase', ok: false, level: 'erè', detail: e.message.slice(0, 160) }); }
     try { await live('/live'); const r2 = await r2On(); checks.push({ name: 'Cloudflare (an dirèk + vizit)', ok: true, detail: 'konekte' }, { name: 'Cloudflare R2 (fichye)', ok: r2, level: 'avètisman', detail: r2 ? 'aktif' : 'pa reponn: fichye yo ale nan Supabase' }); } catch (e) { checks.push({ name: 'Cloudflare (an dirèk + vizit)', ok: false, level: 'avètisman', detail: e.message.slice(0, 120) }); }
-    env('PAYPAL_CLIENT_SECRET', 'Verifikasyon PayPal (Market)', false);
+    { const p = await paypalInfo(), ok = p.on && await payReady(); checks.push({ name: 'Verifikasyon PayPal', ok, level: 'avètisman', fix: 'paypal', detail: ok ? 'aktif' : p.on ? 'PayPal pa aksepte kle a' : 'Mete kle sekrè PayPal la' }); }
     await Promise.all(PAGES.map(async (p) => {
       try { const r = await fetch(`${origin}/${p === 'index' ? '' : p}`, { redirect: 'follow' }); checks.push({ name: `Paj /${p === 'index' ? '' : p}`, ok: r.ok, level: 'erè', detail: `HTTP ${r.status}` }); }
       catch (e) { checks.push({ name: `Paj /${p}`, ok: false, level: 'erè', detail: e.message }); }
@@ -196,7 +215,7 @@ export default async function handler(req, res) {
     if (b.action === 'login') {
       if (!process.env.ADMIN_PASSWORD) return res.status(500).json({ error: 'ADMIN_PASSWORD pa mete sou Vercel.' });
       if (await hit(`login|${ip(req)}`, 900, 0) >= 8) return res.status(429).json({ error: 'Twòp esè. Tann 15 minit epi eseye ankò.' });
-      if (!checkLogin(b.email, b.password)) { await hit(`login|${ip(req)}`, 900); await new Promise(r => setTimeout(r, 900)); return res.status(401).json({ error: 'Email oswa modpas pa bon.' }); }
+      if (!await login('admin', b.email, b.password)) { await hit(`login|${ip(req)}`, 900); await new Promise(r => setTimeout(r, 900)); return res.status(401).json({ error: 'Email oswa modpas pa bon.' }); }
       return res.status(200).json({ token: makeToken() });
     }
     if (b.action === 'passkeyOptions' || b.action === 'passkeyLogin') {
@@ -205,6 +224,7 @@ export default async function handler(req, res) {
       try { return res.status(200).json({ data: await pk[b.action](b, req) }); } catch (e) { return res.status(400).json({ error: e.message }); }
     }
     if (!verifyToken(req.headers.authorization)) return res.status(401).json({ error: 'Sesyon fini. Konekte ankò.' });
+    if (!await fresh('admin', tokenAt(req.headers.authorization))) return res.status(401).json({ error: 'Modpas la chanje. Konekte ankò.' });
     if (!dbReady() && b.action !== 'health') return res.status(500).json({ error: 'Supabase pa konfigire (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY).' });
     const fn = (Object.hasOwn(actions, b.action) && actions[b.action]) || (b.action === 'passkeyRegister' || b.action === 'passkeyReset' ? (x, r) => pk[b.action](x, r) : null); if (!fn) return res.status(400).json({ error: 'Aksyon enkoni.' });
     return res.status(200).json({ data: await fn(b, req) });

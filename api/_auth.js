@@ -8,18 +8,14 @@ const b64 = (s) => Buffer.from(s).toString('base64url');
 const sig = (p) => crypto.createHmac('sha256', secret()).update(p).digest('base64url');
 export const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 
-export function checkLogin(email, password) {
-  const pw = process.env.ADMIN_PASSWORD;
-  if (!pw) return false;
-  const adminEmail = (process.env.ADMIN_EMAIL || 'kovaxacademy@gmail.com').toLowerCase();
-  return same(String(email || '').toLowerCase().trim(), adminEmail) && same(password || '', pw);
-}
-export function makeToken(ttl = 12 * 3600e3, t) { const p = b64(JSON.stringify({ exp: Date.now() + ttl, t, n: crypto.randomBytes(8).toString('hex') })); return `${p}.${sig(p)}`; }
+export function makeToken(ttl = 12 * 3600e3, t) { const p = b64(JSON.stringify({ exp: Date.now() + ttl, iat: Date.now(), t, n: crypto.randomBytes(8).toString('hex') })); return `${p}.${sig(p)}`; }
 export function verifyToken(h = '', typ) {
   const t = String(h).replace(/^Bearer\s+/i, ''); const [p, s] = t.split('.');
   if (!p || !s || !secret() || !same(s, sig(p))) return false;
   try { const o = JSON.parse(Buffer.from(p, 'base64url').toString()); return o.exp > Date.now() && o.t === typ; } catch { return false; }
 }
+
+export const tokenAt = (h) => { try { return JSON.parse(Buffer.from(String(h).replace(/^Bearer\s+/i, '').split('.')[0], 'base64url').toString()).iat || 0; } catch { return 0; } };
 
 // Lyen pèsonèl pou yon etidyan (peye pwochen mwa, kanpe)
 export const signId = (id) => `${+id}.${linkSig('stu:' + +id).slice(0, 32)}`;

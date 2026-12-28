@@ -1,7 +1,8 @@
 // Endpoint piblik: ?a=settings | track | error | payment | page
 import { db, dbReady } from './_db.js';
 import { live, liveCheck } from './_live.js';
-import { publicProducts, placeOrder, zelleSubmit, paypalOrder, payReady, ppCreate, ppCapture, settle } from './_market.js';
+import { ppOn } from './_paypal.js';
+import { marketFee, publicProducts, placeOrder, zelleSubmit, paypalOrder, payReady, ppCreate, ppCapture, settle } from './_market.js';
 import { daily, renewInfo, stopAuto, subRecord, setSchedule, subCreate, nice } from './_students.js';
 import { readId } from './_auth.js';
 import { esc } from './_resend.js';
@@ -16,9 +17,9 @@ export default async function handler(req, res) {
   try {
     if (a === 'livecheck') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json({ ok: await liveCheck(req.query.h) }); }
     if (a === 'market') {
-      const products = await publicProducts();
+      const [products, fee] = await Promise.all([publicProducts(), marketFee()]);
       res.setHeader('Cache-Control', 's-maxage=20, stale-while-revalidate=60');
-      return res.status(200).json({ products });
+      return res.status(200).json({ products, fee });
     }
     if (a === 'settings') {
       res.setHeader('Cache-Control', 's-maxage=20, stale-while-revalidate=60');
@@ -63,7 +64,7 @@ export default async function handler(req, res) {
       const amount = parseFloat(b.amount); const ref = cut(b.ref, 80) || null;
       const method = cut(b.method, 40) || 'paypal';
       let status = (/zelle/i.test(method) || b.status === 'pending') ? 'pending' : (b.status === 'failed' ? 'failed' : 'paid'), verified = false, paidAmount = isNaN(amount) ? null : amount;
-      if (status === 'paid' && process.env.PAYPAL_CLIENT_SECRET && /^[A-Z0-9]{10,30}$/.test(ref || '')) {      // PayPal verifye sou sèvè a
+      if (status === 'paid' && /^[A-Z0-9]{10,30}$/.test(ref || '') && await ppOn()) {      // PayPal verifye sou sèvè a
         try { const o = await paypalOrder(ref), got = (o.purchase_units || []).flatMap(u => u.payments?.captures || []).filter(c => c.status === 'COMPLETED').reduce((s, c) => s + +c.amount.value, 0); verified = o.status === 'COMPLETED' && got > 0; if (verified) paidAmount = got; else status = 'pending'; } catch { status = 'pending'; }
       } else if (status === 'paid') status = 'pending';      // san kle sekrè a, admin lan verifye l nan PayPal
       const before = ref ? await db(`payments?ref=eq.${encodeURIComponent(ref)}&select=id`) : [];
