@@ -1,3 +1,4 @@
+import { page, p, code as codeBox } from './_tpl.js';
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -11,32 +12,26 @@ export default async function handler(req, res) {
   const code = /^\d{6}$/.test(String(body.code || '')) ? String(body.code) : ''; if (!code) return res.status(400).json({ success:false, error:'Kòd pa valid' });
   const course = String(body.course || 'Kou Kovax Academy');
   const apiKey = process.env.RESEND_API_KEY;
+  const replyTo = process.env.REPLY_TO_EMAIL || process.env.ADMIN_EMAIL || 'kovaxacademy@gmail.com';
   const from = process.env.RESEND_FROM || 'Kovax Academy <onboarding@resend.dev>';
   const admin = process.env.ADMIN_EMAIL || 'kovaxacademy@gmail.com';
   const warnings = [];
 
   if (!email || !email.includes('@')) return res.status(400).json({ success:false, error:'Email pa valid' });
 
-  const html = `
-    <div style="font-family:Arial,sans-serif;background:#06091A;color:#fff;padding:24px;border-radius:16px">
-      <h2 style="color:#29ABE2;margin-top:0">Kòd Verifikasyon Kovax Academy</h2>
-      <p>Bonjou ${escapeHtml(name)},</p>
-      <p>Kòd verifikasyon ou se:</p>
-      <div style="font-size:32px;font-weight:800;letter-spacing:4px;color:#29ABE2;background:#10183a;padding:18px;border-radius:12px;text-align:center">${code}</div>
-      <p style="color:#cbd5e1">Kou: ${escapeHtml(course)}</p>
-    </div>`;
+  const html = page('Kòd verifikasyon ou', p(`Bonjou ${escapeHtml(name)},`) + p('Mete kòd sa a sou paj enskripsyon an pou konfime email ou:') + codeBox(code) + p('Si ou pa t mande kòd sa a, inyore mesaj sa a. Pa bay pèsonn kòd la.'), { pre: `Kòd ou se ${code}`, why: 'Ou resevwa mesaj sa a paske yon moun mete email sa a nan fòm enskripsyon Kovax Academy.' });
 
   let emailSent = false;
   if (apiKey) {
     try {
-      const r = await sendResend(apiKey, { from, to:[email], subject:`${code} se kòd verifikasyon ou (verification code)`, html, text:`Bonjou ${name},\n\nKòd verifikasyon ou se: ${code}\nYour Kovax Academy verification code is: ${code}\n\nSi ou pa t mande kòd sa a, inyore mesaj sa a.` });
+      const r = await sendResend(apiKey, { from, reply_to: replyTo, to:[email], subject:`${code} se kòd verifikasyon Kovax Academy ou`, html, text:`Bonjou ${name},\n\nKòd verifikasyon ou se: ${code}\nYour Kovax Academy verification code is: ${code}\n\nSi ou pa t mande kòd sa a, inyore mesaj sa a.` });
       if (!r.ok) warnings.push('Etidyan email pa ale: ' + r.text);
       else emailSent = true;
     } catch (e) { warnings.push('Etidyan email error: ' + e.message); }
 
     // Kopi bay admin pou ou wè kòd la menm si Resend sandbox bloke etidyan an.
     if (!emailSent) try {
-      await sendResend(apiKey, { from, to:[admin], subject:'Kòd etidyan — Kovax Academy', html:`<p>Email etidyan: ${escapeHtml(email)}</p><p>Kòd: <b>${code}</b></p><p>Kou: ${escapeHtml(course)}</p>` });
+      await sendResend(apiKey, { from, to:[admin], subject:'Kòd etidyan — Kovax Academy', html: page('Kòd yon etidyan', p('Resend pa t ka voye kòd la bay etidyan an.') + p(`Email: <b>${escapeHtml(email)}</b><br>Kou: ${escapeHtml(course)}`) + codeBox(code), { why: 'Mesaj otomatik pou administratè Kovax Academy.' }) });
     } catch (e) { warnings.push('Admin kopi kòd error: ' + e.message); }
   } else {
     warnings.push('RESEND_API_KEY pa mete sou Vercel. Kòd la retounen sou paj la sèlman.');

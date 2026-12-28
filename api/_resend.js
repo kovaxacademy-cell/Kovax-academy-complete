@@ -16,8 +16,9 @@ export function esc(value) {
   return String(value ?? "").replace(/[<>&"']/g, (c) => ({"<":"&lt;", ">":"&gt;", "&":"&amp;", "\"":"&quot;", "'":"&#039;"}[c]));
 }
 
-export async function sendResendEmail({ apiKey, from, to, subject, html, replyTo }) {
+export async function sendResendEmail({ apiKey, from, to, subject, html, text, replyTo }) {
   const payload = { from, to: Array.isArray(to) ? to : [to], subject, html };
+  if (text) payload.text = text;
   if (replyTo) payload.reply_to = replyTo;
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",

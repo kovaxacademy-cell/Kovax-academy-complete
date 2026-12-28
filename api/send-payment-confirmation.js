@@ -1,3 +1,4 @@
+import { page, p, btn, facts, site } from './_tpl.js';
 function cleanPhone(v){
   return String(v || "").replace(/\D/g, "");
 }
@@ -84,18 +85,16 @@ export default async function handler(req, res) {
   const warnings = [];
   let adminSent=false, studentSent=false, whatsappSent=false;
 
-  const html = tableHtml('Konfimasyon Peman Kovax Academy', {
-    Non: fullName, Email: studentEmail, Kou: d.course, Montan: d.amount,
-    Tip_Peman: d.paymentType, ID_Peman: d.paymentId, Dat: d.date, Peyi: d.country
-  });
-  const studentHtml = `<div style="font-family:Arial,sans-serif;background:#06091A;color:#fff;padding:24px;border-radius:16px"><h2 style="color:#29ABE2">Peman Konfime Kovax Academy</h2><p>Bonjou ${escapeHtml(fullName)},</p><p>Nou resevwa konfimasyon peman ou.</p><p><b>Kou:</b> ${escapeHtml(d.course || '')}<br><b>Montan:</b> ${escapeHtml(d.amount || '')}</p></div>`;
+  const f = { Kou: d.course, Montan: d.amount, Metòd: d.paymentType, Referans: d.paymentId, Dat: d.date };
+  const html = page('Nouvo pèman', facts({ Non: fullName, Email: studentEmail, ...f, Peyi: d.country }) + btn('Wè pèman an', site('/admin#pay')), { pre: `${fullName}: ${d.amount || ''}`, why: 'Mesaj otomatik pou administratè Kovax Academy.' });
+  const studentHtml = page('Nou resevwa pèman ou', p(`Bonjou ${escapeHtml(fullName)},`) + p('Mèsi! Men detay pèman ou:') + facts(f) + p('N ap voye enfòmasyon kou a sou email sa a depi pèman an verifye. Si ou gen kesyon, reponn email sa a.'), { pre: `${d.amount || ''} pou ${d.course || 'kou ou a'}. Mèsi!`, why: 'Ou resevwa mesaj sa a paske ou fè yon pèman sou sit Kovax Academy.' });
 
   if (!apiKey) {
     warnings.push('RESEND_API_KEY pa mete. Email peman pa voye, men WhatsApp ap eseye voye.');
   } else {
-    try { const r = await sendResend(apiKey, { from, to:[admin], subject:'Konfimasyon Peman — Kovax Academy', html }); if(!r.ok) warnings.push('Admin peman pa ale: '+r.text); else adminSent=true; } catch(e){ warnings.push('Admin peman error: '+e.message); }
+    try { const r = await sendResend(apiKey, { from, to:[admin], ...(studentEmail.includes('@') ? { reply_to: studentEmail } : {}), subject:`Nouvo pèman: ${fullName.slice(0, 80)}`, html }); if(!r.ok) warnings.push('Admin peman pa ale: '+r.text); else adminSent=true; } catch(e){ warnings.push('Admin peman error: '+e.message); }
     if (studentEmail && studentEmail.includes('@')) {
-      try { const r = await sendResend(apiKey, { from, to:[studentEmail], subject:'Peman Konfime — Kovax Academy', html:studentHtml }); if(!r.ok) warnings.push('Etidyan peman pa ale: '+r.text); else studentSent=true; } catch(e){ warnings.push('Etidyan peman error: '+e.message); }
+      try { const r = await sendResend(apiKey, { from, to:[studentEmail], reply_to: admin, subject:'Nou resevwa pèman ou', html:studentHtml }); if(!r.ok) warnings.push('Etidyan peman pa ale: '+r.text); else studentSent=true; } catch(e){ warnings.push('Etidyan peman error: '+e.message); }
     }
   }
 
@@ -109,5 +108,4 @@ export default async function handler(req, res) {
   return res.status(200).json({ success:true, adminSent, studentSent, whatsappSent, warnings });
 }
 async function sendResend(apiKey, payload){ const r = await fetch('https://api.resend.com/emails', { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`}, body:JSON.stringify(payload) }); const text = await r.text(); return { ok:r.ok, text, status:r.status }; }
-function tableHtml(title, data){ const rows = Object.entries(data).map(([k,v])=>`<tr><td style="padding:8px;border:1px solid #334155;color:#29ABE2"><b>${escapeHtml(k)}</b></td><td style="padding:8px;border:1px solid #334155">${escapeHtml(v || '—')}</td></tr>`).join(''); return `<div style="font-family:Arial,sans-serif;background:#06091A;color:#fff;padding:24px;border-radius:16px"><h2 style="color:#29ABE2">${escapeHtml(title)}</h2><table style="border-collapse:collapse;width:100%">${rows}</table></div>`; }
 function escapeHtml(v){ return String(v).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])); }
