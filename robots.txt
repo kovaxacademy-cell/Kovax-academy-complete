@@ -6,4 +6,4 @@ Disallow: /admin
 Disallow: /market-admin
 Disallow: /api/
 
-Sitemap: https://kovax-academy-complete.vercel.app/sitemap.xml
+Sitemap: https://www.kovaxacademy.com/sitemap.xml
