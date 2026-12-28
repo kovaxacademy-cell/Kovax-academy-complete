@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ht"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><link rel="icon" type="image/png" sizes="96x96" href="/fav-market-admin.png?v=4"><title>Kovax Market Admin</title>
+<meta name="robots" content="noindex,nofollow"><link rel="manifest" href="/manifest-admin.json"><meta name="theme-color" content="#070c22"><link rel="apple-touch-icon" href="/app-admin-192.png"><link rel="icon" type="image/png" sizes="96x96" href="/fav-market-admin.png?v=4"><title>Kovax Market Admin</title>
 <style>
 :root{--bg:#F3F5FA;--card:#fff;--line:#E3E8F2;--tx:#0B1330;--mut:#5C6A8A;--ac:#1C3FA8;--in:#EEF2F9;--navy:#080D24;--ok:#137A3D;--er:#C32525;--wa:#A85B00;--on:#fff}
 @media(prefers-color-scheme:dark){:root{--bg:#070B1C;--card:#0F1630;--line:#1F2A4D;--tx:#E9EEFC;--mut:#93A1C6;--ac:#7FA2FF;--in:#172042;--ok:#4ADE80;--er:#FF8585;--wa:#FBBF24;--on:#050A20}}
@@ -114,4 +114,4 @@ function lst(){$('#dg').innerHTML=`<div class="dh"><h2>Kole yon lis pwodwi</h2><
 function lsp(){const L=pl(),n=L.filter(x=>x.ok).length;$('#ls_p').innerHTML=L.map(x=>`<div class="rk"><span>${esc(x.ok?x.title:x.l)}</span>${x.ok?`<b>${money(x.price)}</b>`:'<span class="no">pri a manke</span>'}</div>`).join('');$('#ls_ok').disabled=!n;$('#ls_ok').textContent=n?`Ajoute ${n} pwodwi`:'Ajoute'}
 async function lss(){const L=pl().filter(x=>x.ok),type=$('#ls_y').value,b=$('#ls_ok');b.disabled=true;let n=0;try{for(const x of L){b.textContent=`Ap ajoute ${n+1} sou ${L.length}…`;await api('saveProduct',{isNew:true,product:{type,title:x.title,price:x.price,description:x.description,cat:TY[type][0].toUpperCase(),meta:[],sort:200+n,active:false}});n++}$('#dg').close();toast(n+' pwodwi ajoute')}catch(e){if($('#dg').open)$('#dg').close();toast(n+' ajoute, epi yon erè: '+e.message,1)}go('prod')}
 T?boot():gate();
-</script></body></html>
+</script><script src="/kovax-app.js"></script></body></html>

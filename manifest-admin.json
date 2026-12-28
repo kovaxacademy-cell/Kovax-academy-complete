@@ -1,0 +1,72 @@
+{
+  "id": "/admin",
+  "name": "Kovax Admin",
+  "short_name": "Kovax Admin",
+  "description": "Jere etidyan, pèman, sètifika ak Market la.",
+  "lang": "ht",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "background_color": "#070c22",
+  "theme_color": "#070c22",
+  "icons": [
+    {
+      "src": "/app-admin-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/app-admin-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/app-admin-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Etidyan",
+      "url": "/admin#stu",
+      "icons": [
+        {
+          "src": "/app-admin-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Sètifika",
+      "url": "/admin#cert",
+      "icons": [
+        {
+          "src": "/app-admin-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Pèman",
+      "url": "/admin#pay",
+      "icons": [
+        {
+          "src": "/app-admin-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Admin Market",
+      "url": "/admin/market",
+      "icons": [
+        {
+          "src": "/app-admin-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

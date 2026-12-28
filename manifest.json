@@ -1,27 +1,81 @@
 {
+  "id": "/",
   "name": "Kovax Academy",
   "short_name": "Kovax",
-  "description": "Fòmasyon Enfòmatik, Rezo & Sekirite, ak Anglè Jeneral anliy.",
-  "start_url": "/",
+  "description": "Kou Enfòmatik ak Anglè an dirèk, liv ak fòmasyon videyo.",
+  "lang": "ht",
+  "start_url": "/?app=1",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#06091A",
   "theme_color": "#06091A",
-  "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/fav-sit.png?v=4",
-      "sizes": "96x96",
+      "src": "/app-192.png",
+      "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/apple-touch-icon.png",
-      "sizes": "180x180",
+      "src": "/app-512.png",
+      "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "/og-image.png",
-      "sizes": "1200x630",
-      "type": "image/png"
+      "src": "/app-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "education"
+  ],
+  "shortcuts": [
+    {
+      "name": "Enskri",
+      "url": "/enskripsyon",
+      "icons": [
+        {
+          "src": "/fav-enskripsyon.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Market",
+      "url": "/market",
+      "icons": [
+        {
+          "src": "/fav-market.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Verifye yon sètifika",
+      "url": "/setifika",
+      "icons": [
+        {
+          "src": "/fav-setifika.png",
+          "sizes": "96x96"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/app-ekran-laptop.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Kovax Academy sou laptop"
+    },
+    {
+      "src": "/app-ekran-telefon.jpg",
+      "sizes": "720x1280",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Kovax Academy sou telefòn"
     }
   ]
 }
