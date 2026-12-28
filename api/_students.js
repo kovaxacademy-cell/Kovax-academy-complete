@@ -23,10 +23,14 @@ const find = async (email, course) => (await db(`students?email=eq.${enc(email)}
 
 export async function registered(d) {        // fòm enskripsyon an
   const email = cut(d.email || d.to_email, 120).trim().toLowerCase(), course = courseId(d.kou || d.cours); if (!/^[^\s@]+@[^\s@]+$/.test(email) || !course) return;
-  const v = { name: cut(d.name || `${d.prenon || ''} ${d.nom || ''}`, 120).trim(), phone: cut(d.telephone, 40), country: cut(d.peyi || d.pays, 60), schedule: cut(d.schedule, 120) || null, session: (await terms()).session };
+  const v = { name: cut(d.name || `${d.prenon || ''} ${d.nom || ''}`, 120).trim(), phone: cut(d.telephone, 40), country: cut(d.peyi || d.pays, 60), session: (await terms()).session };
   const row = await find(email, course);
   if (!row) await db('students?on_conflict=email,course', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { email, course, ...v, months_total: course === 'anglais' ? (await terms()).months : 1, status: 'enskri' } });
   else if (row.status === 'enskri') await patch(row.id, v);
+}
+export async function setSchedule(b) {        // orè a chwazi apre enskripsyon an; apre premye pèman an, se admin lan ki chanje l
+  const email = cut(b.email, 120).trim().toLowerCase(), v = cut(b.schedule, 120).trim(), s = email && await find(email, courseId(b.course)); if (!s || !v) return { ok: false, error: 'Enskripsyon an pa jwenn. Ranpli fòm nan ankò.' };
+  if (s.status === 'enskri' || !s.schedule) await patch(s.id, { schedule: v }); return { ok: true };
 }
 // Yon pèman konfime: konte l yon sèl fwa (pa referans)
 export async function studentPaid(p, x = {}) {

@@ -2,7 +2,7 @@
 import { db, dbReady } from './_db.js';
 import { live, liveCheck } from './_live.js';
 import { publicProducts, placeOrder, zelleSubmit, paypalOrder, payReady, ppCreate, ppCapture, settle } from './_market.js';
-import { daily, renewInfo, stopAuto, subRecord, subCreate, nice } from './_students.js';
+import { daily, renewInfo, stopAuto, subRecord, setSchedule, subCreate, nice } from './_students.js';
 import { readId } from './_auth.js';
 import { esc } from './_resend.js';
 const cut = (v, n = 300) => String(v ?? '').slice(0, n);
@@ -44,6 +44,7 @@ export default async function handler(req, res) {
       catch { await db('visits', { method: 'POST', body: { path: v.path, visitor_id: v.vid, session_id: v.sid, referrer: v.ref, country: v.country, device: v.device, ua } }); }   // sekou: Supabase
     } else if (a === 'zelle') {
       return res.status(200).json(await zelleSubmit(b, cut(req.headers['x-vercel-ip-country'], 4)));
+    } else if (a === 'sched') { return res.status(200).json(await setSchedule(b));
     } else if (a === 'subcreate') { return res.status(200).json(await subCreate(b));
     } else if (a === 'sub') { return res.status(200).json(await saveSub(b, cut(req.headers['x-vercel-ip-country'], 4)));
     } else if (a === 'ppcreate') { return res.status(200).json(await ppCreate(b));
