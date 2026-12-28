@@ -106,15 +106,6 @@ export async function placeOrder(b, country) {
   return { ok: true, verified: true, ref, downloads: await downloadsFor(row.items, 48) };
 }
 
-// Kliyan ki pèdi lyen li: li bay nimewo kòmand lan ak email li (toulède dwe bon)
-export async function myOrder(b) {
-  const ref = cut(b.ref, 40).toUpperCase(), email = cut(b.email, 120).toLowerCase(), no = { ok: false, error: 'Nou pa jwenn kòmand sa a. Verifye nimewo a ak email ou te itilize pou peye a.' };
-  if (!/^[A-Z0-9-]{4,40}$/.test(ref) || !email) return no;
-  const row = (await db(`market_orders?ref=eq.${encodeURIComponent(ref)}&select=*`))[0]; if (!row || String(row.email || '').toLowerCase() !== email) return no;
-  if (row.status === 'paid') return { ok: true, status: 'paid', downloads: await downloadsFor(row.items, 48) };
-  return { ok: true, status: row.status === 'unverified' ? 'wait' : 'closed' };
-}
-
 // ---- Zelle: kliyan an voye prèv la, admin lan verifye l nan bank li, epi li konfime ----
 async function saveProof(dataUrl) {
   const m = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || '')); if (!m) return null;

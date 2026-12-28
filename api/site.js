@@ -2,12 +2,12 @@
 import { db, dbReady } from './_db.js';
 import { live, liveCheck } from './_live.js';
 import { ppOn } from './_paypal.js';
-import { marketFee, publicProducts, placeOrder, myOrder, zelleSubmit, paypalOrder, payReady, ppCreate, ppCapture, settle } from './_market.js';
+import { marketFee, publicProducts, placeOrder, zelleSubmit, paypalOrder, payReady, ppCreate, ppCapture, settle } from './_market.js';
 import { daily, renewInfo, stopAuto, subRecord, setSchedule, subCreate, nice } from './_students.js';
 import { readId } from './_auth.js';
 import { esc } from './_resend.js';
 import { hit, hitFast, ip, sameSite } from './_guard.js';
-const LIM = { track: 400, error: 40, payment: 30, zelle: 15, order: 40, myorder: 12, ppcreate: 40, ppcapture: 40, sched: 30, sub: 20, subcreate: 20 };
+const LIM = { track: 400, error: 40, payment: 30, zelle: 15, order: 40, ppcreate: 40, ppcapture: 40, sched: 30, sub: 20, subcreate: 20 };
 const cut = (v, n = 300) => String(v ?? '').slice(0, n);
 const body = (req) => { try { return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); } catch { return {}; } };
 const device = (ua = '') => /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|android|iphone/i.test(ua) ? 'mobile' : 'desktop';
@@ -53,7 +53,6 @@ export default async function handler(req, res) {
     } else if (a === 'sched') { return res.status(200).json(await setSchedule(b));
     } else if (a === 'subcreate') { return res.status(200).json(await subCreate(b));
     } else if (a === 'sub') { return res.status(200).json(await saveSub(b, cut(req.headers['x-vercel-ip-country'], 4)));
-    } else if (a === 'myorder') { return res.status(200).json(await myOrder(b));
     } else if (a === 'ppcreate') { return res.status(200).json(await ppCreate(b));
     } else if (a === 'ppcapture') { return res.status(200).json(await ppCapture(b, cut(req.headers['x-vercel-ip-country'], 4)));
     } else if (a === 'order') {
