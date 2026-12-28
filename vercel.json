@@ -136,7 +136,7 @@
   },
   "redirects": [
     {
-      "source": "/:path((?!api/).*)",
+      "source": "/:path((?!api/|admin$).*)",
       "has": [
         {
           "type": "host",
