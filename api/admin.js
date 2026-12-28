@@ -4,6 +4,7 @@ import { fileLink, settle } from './_market.js';
 import { sendCourseInfo } from './_mail.js';
 import { admin as stu } from './_students.js';
 import crypto from 'node:crypto';
+import { hit, ip } from './_guard.js';
 import { checkLogin, makeToken, verifyToken } from './_auth.js';
 
 const PAGES = ['index', 'paiement', 'enskripsyon', 'formulaire', 'merci', 'merci-peman', 'market', '404'];
@@ -194,16 +195,18 @@ export default async function handler(req, res) {
   try {
     if (b.action === 'login') {
       if (!process.env.ADMIN_PASSWORD) return res.status(500).json({ error: 'ADMIN_PASSWORD pa mete sou Vercel.' });
-      if (!checkLogin(b.email, b.password)) { await new Promise(r => setTimeout(r, 900)); return res.status(401).json({ error: 'Email oswa modpas pa bon.' }); }
+      if (await hit(`login|${ip(req)}`, 900, 0) >= 8) return res.status(429).json({ error: 'Twòp esè. Tann 15 minit epi eseye ankò.' });
+      if (!checkLogin(b.email, b.password)) { await hit(`login|${ip(req)}`, 900); await new Promise(r => setTimeout(r, 900)); return res.status(401).json({ error: 'Email oswa modpas pa bon.' }); }
       return res.status(200).json({ token: makeToken() });
     }
     if (b.action === 'passkeyOptions' || b.action === 'passkeyLogin') {
       if (!dbReady()) return res.status(500).json({ error: 'Supabase pa konfigire.' });
+      if (await hit(`face|${ip(req)}`, 900) > 40) return res.status(429).json({ error: 'Twòp esè. Tann 15 minit epi eseye ankò.' });
       try { return res.status(200).json({ data: await pk[b.action](b, req) }); } catch (e) { return res.status(400).json({ error: e.message }); }
     }
     if (!verifyToken(req.headers.authorization)) return res.status(401).json({ error: 'Sesyon fini. Konekte ankò.' });
     if (!dbReady() && b.action !== 'health') return res.status(500).json({ error: 'Supabase pa konfigire (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY).' });
-    const fn = actions[b.action] || (b.action === 'passkeyRegister' || b.action === 'passkeyReset' ? (x, r) => pk[b.action](x, r) : null); if (!fn) return res.status(400).json({ error: 'Aksyon enkoni.' });
+    const fn = (Object.hasOwn(actions, b.action) && actions[b.action]) || (b.action === 'passkeyRegister' || b.action === 'passkeyReset' ? (x, r) => pk[b.action](x, r) : null); if (!fn) return res.status(400).json({ error: 'Aksyon enkoni.' });
     return res.status(200).json({ data: await fn(b, req) });
   } catch (e) { return res.status(500).json({ error: e.message }); }
 }

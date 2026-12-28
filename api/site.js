@@ -5,6 +5,8 @@ import { publicProducts, placeOrder, zelleSubmit, paypalOrder, payReady, ppCreat
 import { daily, renewInfo, stopAuto, subRecord, setSchedule, subCreate, nice } from './_students.js';
 import { readId } from './_auth.js';
 import { esc } from './_resend.js';
+import { hit, hitFast, ip, sameSite } from './_guard.js';
+const LIM = { track: 400, error: 40, payment: 30, zelle: 15, order: 40, ppcreate: 40, ppcapture: 40, sched: 30, sub: 20, subcreate: 20 };
 const cut = (v, n = 300) => String(v ?? '').slice(0, n);
 const body = (req) => { try { return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); } catch { return {}; } };
 const device = (ua = '') => /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|android|iphone/i.test(ua) ? 'mobile' : 'desktop';
@@ -37,6 +39,9 @@ export default async function handler(req, res) {
     }
     if (req.method !== 'POST') return res.status(405).json({ ok: false });
     if (!dbReady()) return res.status(200).json({ ok: false, reason: 'db' });
+    if (!Object.hasOwn(LIM, a)) return res.status(400).json({ ok: false });
+    if (!sameSite(req)) return res.status(403).json({ ok: false, error: 'Demann sa a pa soti sou sit la.' });
+    if (a === 'track' || a === 'error' ? hitFast(a + ip(req), 3600) > LIM[a] : await hit(`${a}|${ip(req)}`, 3600) > LIM[a]) return res.status(429).json({ ok: false, error: 'Twòp demann. Tann yon ti moman epi eseye ankò.' });
     const b = body(req), ua = cut(req.headers['user-agent'], 250);
     if (a === 'track') {
       const v = { path: cut(b.path, 200), vid: cut(b.vid, 40), sid: cut(b.sid, 40), ref: cut(b.ref, 200), country: cut(req.headers['x-vercel-ip-country'], 4), device: device(ua), ua };
@@ -66,7 +71,7 @@ export default async function handler(req, res) {
       if (verified && !before.length) { const r = (await db(`payments?ref=eq.${encodeURIComponent(ref)}&select=*`))[0]; await settle(r); }
     } else return res.status(400).json({ ok: false });
     return res.status(200).json({ ok: true });
-  } catch (e) { return res.status(200).json({ ok: false, error: e.message }); }   // pa janm kase sit la
+  } catch (e) { console.error('[site]', a, e.message); return res.status(200).json({ ok: false, error: /[a-z]:\/\/|PGRST|relation|column|permission|violates|fetch|JSON|undefined|supabase|token/i.test(e.message) ? 'Gen yon ti pwoblèm. Eseye ankò.' : e.message }); }   // pa janm kase sit la
 }
 
 async function saveSub(b, country) {

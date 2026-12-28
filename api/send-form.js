@@ -1,14 +1,15 @@
 import { page, p, btn, facts, site } from './_tpl.js';
+import { guard, cleanName, cleanText, isEmail, jsonBody } from './_guard.js';
+import { emailProof } from './send-code.js';
 import { db, dbReady } from './_db.js';
 import { registered } from './_students.js';
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST') return res.status(405).json({ success:false, error:'Method not allowed' });
 
-  const d = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+  const raw = jsonBody(req); if (await guard(req, res, 'fom', 25, 3600, [String(raw.email || '').toLowerCase(), 6])) return;
+  const d = {}; for (const k of ['email', 'telephone', 'pays', 'peyi', 'sex', 'adresse1', 'adresse2', 'vil', 'eta', 'zip', 'pays_adresse', 'birthdate', 'kou', 'cours', 'prix', 'detail']) d[k] = cleanText(raw[k], 120);
+  d.prenon = cleanName(raw.prenon); d.nom = cleanName(raw.nom); d.name = cleanName(raw.name, 120);
+  if (!isEmail(d.email)) return res.status(400).json({ success: false, error: 'Email la pa bon.' });
+  d.email_verified = emailProof(d.email, raw.proof) ? 'Wi' : 'Non';
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM || 'Kovax Academy <onboarding@resend.dev>';
   const admin = process.env.ADMIN_EMAIL || 'kovaxacademy@gmail.com';
@@ -39,7 +40,8 @@ export default async function handler(req, res) {
     } catch(e){ warnings.push('Etidyan email error: ' + e.message); }
   }
 
-  return res.status(200).json({ success:true, adminSent, studentSent, warnings });
+  if (warnings.length) console.error('[send-form]', warnings.join(' ').slice(0, 400));
+  return res.status(200).json({ success: true, studentSent });
 }
 async function sendResend(apiKey, payload){
   const r = await fetch('https://api.resend.com/emails', { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`}, body:JSON.stringify(payload) });

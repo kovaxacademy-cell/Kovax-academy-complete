@@ -1,12 +1,10 @@
+import { verifyToken } from './_auth.js';
 function cleanPhone(v){
   return String(v || "").replace(/\D/g, "");
 }
 
 export default async function handler(req, res){
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if(req.method === 'OPTIONS') return res.status(200).end();
+  if (!verifyToken(req.headers.authorization)) return res.status(401).json({ success:false, error:'Admin sèlman.' });
 
   try{
     const token = process.env.WHATSAPP_TOKEN;

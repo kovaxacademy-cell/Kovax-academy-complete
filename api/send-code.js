@@ -1,24 +1,23 @@
+import crypto from 'node:crypto';
 import { page, p, code as codeBox } from './_tpl.js';
+import { guard, hit, cleanName, cleanText, isEmail, jsonBody } from './_guard.js';
+import { linkSig, same } from './_auth.js';
+const ticket = (email, code, exp) => `${exp}.${linkSig(`kod:${email}:${code}:${exp}`)}`;
+const proof = (email, exp) => `${exp}.${linkSig(`ok:${email}:${exp}`)}`;
+export const emailProof = (email, t) => { const [e] = String(t || '').split('.'); return +e > Date.now() && same(String(t), proof(String(email).trim().toLowerCase(), e)); };
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST') return res.status(405).json({ success:false, error:'Method not allowed' });
-
-  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-  const email = String(body.email || '').trim();
-  const name = String(body.name || 'Etidyan').trim().slice(0, 60);
-  const code = /^\d{6}$/.test(String(body.code || '')) ? String(body.code) : ''; if (!code) return res.status(400).json({ success:false, error:'Kòd pa valid' });
-  const course = String(body.course || 'Kou Kovax Academy');
-  const apiKey = process.env.RESEND_API_KEY;
-  const replyTo = process.env.REPLY_TO_EMAIL || process.env.ADMIN_EMAIL || 'kovaxacademy@gmail.com';
-  const from = process.env.RESEND_FROM || 'Kovax Academy <onboarding@resend.dev>';
-  const admin = process.env.ADMIN_EMAIL || 'kovaxacademy@gmail.com';
-  const warnings = [];
-
-  if (!email || !email.includes('@')) return res.status(400).json({ success:false, error:'Email pa valid' });
-
+  const body = jsonBody(req), email = String(body.email || '').trim(), low = email.toLowerCase();
+  if (body.action === 'verify') {
+    if (await guard(req, res, 'kodv', 60, 900)) return; const t = String(body.ticket || ''), [e] = t.split('.');
+    if (await hit(`kodt|${t}`, 1200) > 6) return res.status(200).json({ ok: false, error: 'Twòp esè. Mande yon nouvo kòd.' });
+    if (!(+e > Date.now())) return res.status(200).json({ ok: false, error: 'Kòd la ekspire. Mande yon nouvo kòd.' });
+    if (!same(t, ticket(low, String(body.code || '').slice(0, 6), e))) return res.status(200).json({ ok: false, error: 'Kòd la pa bon. Verifye l epi eseye ankò.' });
+    return res.status(200).json({ ok: true, proof: proof(low, Date.now() + 6 * 3600e3) });
+  }
+  if (await guard(req, res, 'kod', 25, 3600, [low, 6])) return;
+  if (!isEmail(email)) return res.status(400).json({ success: false, error: 'Email la pa bon.' });
+  const name = cleanName(body.name) || 'Etidyan', course = cleanText(body.course, 40) || 'Kovax Academy', code = String(crypto.randomInt(100000, 1000000));
+  const apiKey = process.env.RESEND_API_KEY, replyTo = process.env.REPLY_TO_EMAIL || process.env.ADMIN_EMAIL || 'kovaxacademy@gmail.com', from = process.env.RESEND_FROM || 'Kovax Academy <onboarding@resend.dev>', warnings = [];
   const html = page('Kòd verifikasyon ou', p(`Bonjou ${escapeHtml(name)},`) + p('Mete kòd sa a sou paj enskripsyon an pou konfime email ou:') + codeBox(code) + p('Si ou pa t mande kòd sa a, inyore mesaj sa a. Pa bay pèsonn kòd la.'), { pre: `Kòd ou se ${code}`, why: 'Ou resevwa mesaj sa a paske yon moun mete email sa a nan fòm enskripsyon Kovax Academy.' });
 
   let emailSent = false;
@@ -28,16 +27,12 @@ export default async function handler(req, res) {
       if (!r.ok) warnings.push('Etidyan email pa ale: ' + r.text);
       else emailSent = true;
     } catch (e) { warnings.push('Etidyan email error: ' + e.message); }
-
-    // Kopi bay admin pou ou wè kòd la menm si Resend sandbox bloke etidyan an.
-    if (!emailSent) try {
-      await sendResend(apiKey, { from, to:[admin], subject:'Kòd etidyan — Kovax Academy', html: page('Kòd yon etidyan', p('Resend pa t ka voye kòd la bay etidyan an.') + p(`Email: <b>${escapeHtml(email)}</b><br>Kou: ${escapeHtml(course)}`) + codeBox(code), { why: 'Mesaj otomatik pou administratè Kovax Academy.' }) });
-    } catch (e) { warnings.push('Admin kopi kòd error: ' + e.message); }
   } else {
     warnings.push('RESEND_API_KEY pa mete sou Vercel. Kòd la retounen sou paj la sèlman.');
   }
 
-  return res.status(200).json({ success:true, emailSent, warnings });
+  if (warnings.length) console.error('[send-code]', warnings.join(' ').slice(0, 300));
+  return res.status(200).json({ success: true, emailSent, ticket: emailSent ? ticket(low, code, Date.now() + 15 * 60e3) : '' });
 }
 
 async function sendResend(apiKey, payload){

@@ -1,3 +1,4 @@
+import { guard, cleanText, jsonBody } from './_guard.js';
 function cleanPhone(v){
   return String(v || "").replace(/\D/g, "");
 }
@@ -69,17 +70,11 @@ async function sendWhatsAppAdmin(kind, data){
 }
 
 export default async function handler(req, res){
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if(req.method === 'OPTIONS') return res.status(200).end();
-  if(req.method !== "POST") return res.status(405).json({ success:false, error:"Method not allowed" });
+  if (await guard(req, res, 'wa', 20)) return;
   try{
-    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
-    const kind = body.kind || "registration";
-    const whatsapp = await sendWhatsAppAdmin(kind, body.data || body);
-    return res.status(200).json({ success:true, whatsapp });
-  }catch(err){
-    return res.status(err.status || 500).json({ success:false, error: err.message || "WhatsApp server error", details: err.details || null });
-  }
+    const body = jsonBody(req), src = body.data || body, data = {};
+    for (const [k, v] of Object.entries(src).slice(0, 40)) if (typeof v !== 'object') data[k] = cleanText(v, 120);
+    await sendWhatsAppAdmin(body.kind === 'payment' ? 'payment' : 'registration', data);
+    return res.status(200).json({ success:true });
+  }catch(err){ console.error('[whatsapp]', err.message); return res.status(200).json({ success:false, error:'WhatsApp pa voye.' }); }
 }

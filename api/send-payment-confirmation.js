@@ -1,3 +1,5 @@
+import { guard, cleanName, cleanText, isEmail, jsonBody } from './_guard.js';
+import { db, dbReady } from './_db.js';
 import { page, p, btn, facts, site } from './_tpl.js';
 function cleanPhone(v){
   return String(v || "").replace(/\D/g, "");
@@ -70,13 +72,11 @@ async function sendWhatsAppAdmin(kind, data){
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST') return res.status(405).json({ success:false, error:'Method not allowed' });
 
-  const d = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+  const raw = jsonBody(req); if (await guard(req, res, 'resi', 20, 3600, [String(raw.email || '').toLowerCase(), 6])) return;
+  const d = { fullName: cleanName(raw.fullName, 120) }; for (const k of ['email', 'course', 'amount', 'paymentType', 'paymentId', 'date', 'country']) d[k] = cleanText(raw[k], 80);
+  let known = !dbReady();      // resi a ale bay etidyan an sèlman si pèman an anrejistre
+  for (let i = 0; i < 3 && !known; i++) { if (i) await new Promise(r => setTimeout(r, 1200)); try { known = !!d.paymentId && (await db(`payments?ref=eq.${encodeURIComponent(d.paymentId)}&select=id`)).length > 0; } catch { known = true; } }
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM || 'Kovax Academy <onboarding@resend.dev>';
   const admin = process.env.ADMIN_EMAIL || 'kovaxacademy@gmail.com';
@@ -93,7 +93,7 @@ export default async function handler(req, res) {
     warnings.push('RESEND_API_KEY pa mete. Email peman pa voye, men WhatsApp ap eseye voye.');
   } else {
     try { const r = await sendResend(apiKey, { from, to:[admin], ...(studentEmail.includes('@') ? { reply_to: studentEmail } : {}), subject:`Nouvo pèman: ${fullName.slice(0, 80)}`, html }); if(!r.ok) warnings.push('Admin peman pa ale: '+r.text); else adminSent=true; } catch(e){ warnings.push('Admin peman error: '+e.message); }
-    if (studentEmail && studentEmail.includes('@')) {
+    if (known && isEmail(studentEmail)) {
       try { const r = await sendResend(apiKey, { from, to:[studentEmail], reply_to: admin, subject:'Nou resevwa pèman ou', html:studentHtml }); if(!r.ok) warnings.push('Etidyan peman pa ale: '+r.text); else studentSent=true; } catch(e){ warnings.push('Etidyan peman error: '+e.message); }
     }
   }
@@ -105,7 +105,8 @@ export default async function handler(req, res) {
     warnings.push('WhatsApp peman pa ale: ' + (e.message || 'erè'));
   }
 
-  return res.status(200).json({ success:true, adminSent, studentSent, whatsappSent, warnings });
+  if (warnings.length) console.error('[resi]', warnings.join(' ').slice(0, 400));
+  return res.status(200).json({ success: true, studentSent });
 }
 async function sendResend(apiKey, payload){ const r = await fetch('https://api.resend.com/emails', { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`}, body:JSON.stringify(payload) }); const text = await r.text(); return { ok:r.ok, text, status:r.status }; }
 function escapeHtml(v){ return String(v).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])); }

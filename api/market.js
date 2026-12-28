@@ -1,6 +1,7 @@
 // API admin Market la. Aksepte admin prensipal la, oswa yon kont Market apa (MARKET_ADMIN_EMAIL + MARKET_ADMIN_PASSWORD).
 import crypto from 'node:crypto';
 import { db, dbReady, uploadImage, signedPrivateUpload } from './_db.js';
+import { hit, ip } from './_guard.js';
 import { checkLogin, makeToken, verifyToken } from './_auth.js';
 import { live, media, r2On, r2Url, MEDIA_URL } from './_live.js';
 import { allProducts, downloadsFor, fileLink } from './_market.js';
@@ -69,9 +70,10 @@ export default async function handler(req, res) {
   let b = {}; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); } catch {}
   try {
     if (b.action === 'login') {
+      if (await hit(`login|${ip(req)}`, 900, 0) >= 8) return res.status(429).json({ error: 'Twòp esè. Tann 15 minit epi eseye ankò.' });
       const { MARKET_ADMIN_EMAIL: e, MARKET_ADMIN_PASSWORD: p } = process.env;
       if (process.env.ADMIN_PASSWORD && ((e && p && same(String(b.email || '').toLowerCase().trim(), e.toLowerCase()) && same(b.password || '', p)) || checkLogin(b.email, b.password))) return res.status(200).json({ data: { token: makeToken(undefined, 'm') } });
-      await new Promise(r => setTimeout(r, 900)); return res.status(401).json({ error: 'Email oswa modpas pa bon.' });
+      await hit(`login|${ip(req)}`, 900); await new Promise(r => setTimeout(r, 900)); return res.status(401).json({ error: 'Email oswa modpas pa bon.' });
     }
     const h = req.headers.authorization; if (!verifyToken(h) && !verifyToken(h, 'm')) return res.status(401).json({ error: 'Sesyon fini. Konekte ankò.' });
     if (!dbReady()) return res.status(500).json({ error: 'Supabase pa konfigire.' });
