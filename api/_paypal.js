@@ -1,4 +1,4 @@
-// Koneksyon ak PayPal (kle sekrè a soti sou Vercel, oswa chifre nan admin lan)
+// Koneksyon ak PayPal (kle sekrè a soti nan paramèt sèvè a, oswa chifre nan admin lan)
 import { paypalSecret } from './_secrets.js';
 export const PAYPAL_CLIENT_ID = process.env.PAYPAL_CLIENT_ID || 'AYHMI8sH7vnVlOa8WDRSyH85V31GK_z7x8_NjjW7Dt2umkAgu2MSSGgLap1KEVcdil3-roUfIqVhctrZ';
 const ppBase = () => process.env.PAYPAL_API_BASE || (process.env.PAYPAL_ENV === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com');

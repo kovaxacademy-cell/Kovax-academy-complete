@@ -24,7 +24,7 @@ export default async function handler(req, res) {
   const studentHtml = page('Enskripsyon ou anrejistre', p(`Bonjou ${escapeHtml(fullName)},`) + p('Mèsi paske ou chwazi Kovax Academy. Men sa nou anrejistre:') + facts({ Kou: kou, Pri: d.prix, Detay: d.detail }) + p('Plas ou konfime lè pèman an fèt. Si ou poko peye, ou ka fini l kounye a:') + btn('Fini pèman an', pay) + p('Si ou gen kesyon, reponn email sa a.'), { pre: `Kou ${kou}. Youn dènye etap: pèman an.`, why: 'Ou resevwa mesaj sa a paske ou ranpli fòm enskripsyon Kovax Academy.' });
   const studentText = `Bonjou ${fullName},\n\nEnskripsyon ou anrejistre.\nKou: ${kou}\nPri: ${d.prix || ''}\n\nSi ou poko peye: ${pay}\n\nKovax Academy`;
 
-  if (!apiKey) return res.status(200).json({ success:true, warnings:['RESEND_API_KEY pa mete. Fòmilè a pa ka voye pa email sou Vercel.'] });
+  if (!apiKey) return res.status(200).json({ success:true, warnings:['RESEND_API_KEY pa mete. Fòmilè a pa ka voye pa email nan paramèt sèvè a.'] });
 
   let adminSent = false;
   try {

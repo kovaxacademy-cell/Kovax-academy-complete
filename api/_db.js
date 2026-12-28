@@ -12,7 +12,7 @@ export const dbReady = () => !!(url() && key());
 // Kle a ka yon JWT (eyJ...: anon / service_role) oswa nouvo fòma (sb_publishable_... / sb_secret_...).
 export function keyInfo() {
   const k = key();
-  if (!k) return { ok: false, role: 'manke', detail: 'SUPABASE_SERVICE_ROLE_KEY manke sou Vercel.' };
+  if (!k) return { ok: false, role: 'manke', detail: 'SUPABASE_SERVICE_ROLE_KEY manke nan paramèt sèvè a.' };
   if (/^sb_publishable_/.test(k)) return { ok: false, role: 'publishable', detail: 'Ou mete kle PUBLIC (publishable). Mete kle SECRET la (sb_secret_...) oswa service_role la.' };
   if (/^sb_secret_/.test(k)) return { ok: true, role: 'secret', detail: 'kle secret (nouvo fòma)' };
   try { const role = JSON.parse(Buffer.from(k.split('.')[1], 'base64url').toString()).role; return role === 'service_role' ? { ok: true, role, detail: 'service_role' } : { ok: false, role, detail: `Kle a se "${role}" (anon). Ou bezwen kle service_role la.` }; }
@@ -20,7 +20,7 @@ export function keyInfo() {
 }
 
 export async function db(path, { method = 'GET', body, prefer, all } = {}) {
-  if (!dbReady()) throw new Error('SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY pa mete sou Vercel.');
+  if (!dbReady()) throw new Error('SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY pa mete nan paramèt sèvè a.');
   const headers = { apikey: key(), 'Content-Type': 'application/json' };
   if (/^eyJ/.test(key())) headers.Authorization = `Bearer ${key()}`;   // kle sb_secret_ pa dwe ale nan Authorization
   if (prefer) headers.Prefer = prefer;

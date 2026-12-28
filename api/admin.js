@@ -34,7 +34,7 @@ const actions = {
   secInfo: async (_b, req) => ({ paypal: { ...await paypalInfo(), ok: await payReady() }, pw: await pwInfo(), recent: recent(req) }),
   async paypalSave({ secret }) {
     const s = String(secret || '').trim(); if (!/^[A-Za-z0-9_-]{40,200}$/.test(s)) throw new Error('Kle a pa gen bon fòma. Kopye tout Secret la nan PayPal.');
-    if (process.env.PAYPAL_CLIENT_SECRET) throw new Error('Gen yon kle sou Vercel deja. Chanje l oswa retire l sou Vercel.');
+    if (process.env.PAYPAL_CLIENT_SECRET) throw new Error('Gen yon kle nan paramèt sèvè a deja. Chanje l oswa retire l nan paramèt sèvè a.');
     const c = await ppTest(s); if (c === 401) throw new Error('PayPal refize kle a. Asire w ou nan Live, epi Secret la soti nan aplikasyon ki gen Client ID ki kòmanse ak AYHMI8sH.'); if (c !== 200) throw new Error('PayPal pa reponn kounye a. Eseye ankò.');
     await savePaypal(s); ppReset(); return { ok: true };
   },
@@ -155,10 +155,10 @@ const actions = {
   deletePage: async ({ slug }) => db(`pages?slug=eq.${enc(slug)}`, { method: 'DELETE' }),
   async health(_b, req) {
     const origin = `https://${req.headers.host}`; const checks = [];
-    const env = (n, label, need = true) => checks.push({ name: label, ok: !!process.env[n], level: need ? 'erè' : 'avètisman', detail: process.env[n] ? 'mete' : `${n} manke sou Vercel` });
+    const env = (n, label, need = true) => checks.push({ name: label, ok: !!process.env[n], level: need ? 'erè' : 'avètisman', detail: process.env[n] ? 'mete' : `${n} manke nan paramèt sèvè a` });
     env('SUPABASE_URL', 'Supabase URL'); env('SUPABASE_SERVICE_ROLE_KEY', 'Supabase service key'); env('ADMIN_PASSWORD', 'Modpas admin');
     env('RESEND_API_KEY', 'Resend (email)', false);
-    { const own = !!process.env.RESEND_API_KEY && !/resend\.dev/i.test(process.env.RESEND_FROM || ''); checks.push({ name: 'Email bay kliyan yo', ok: own, level: 'avètisman', detail: own ? 'info@kovaxacademy.com' : 'Yo pa ka pati: verifye kle Resend la sou Vercel' }); }
+    { const own = !!process.env.RESEND_API_KEY && !/resend\.dev/i.test(process.env.RESEND_FROM || ''); checks.push({ name: 'Email bay kliyan yo', ok: own, level: 'avètisman', detail: own ? 'info@kovaxacademy.com' : 'Yo pa ka pati: verifye kle Resend la nan paramèt sèvè a' }); }
     try { await live('/', { method: 'POST', ms: 12000, base: process.env.KOVAX_AI_URL || 'https://kovax-ai.kovaxacademy.workers.dev', body: { messages: [{ role: 'system', content: 'Reponn ak yon sèl mo: ok' }, { role: 'user', content: 'ok' }] } }); checks.push({ name: 'Chat AI (Shama)', ok: true, detail: 'aktif' }); } catch { checks.push({ name: 'Chat AI (Shama)', ok: false, level: 'avètisman', detail: 'AI a pa reponn kounye a: chat la sèvi ak repons prè yo' }); }
     { const ki = keyInfo(); checks.push({ name: 'Kle Supabase (ekri done)', ok: ki.ok, level: 'erè', detail: ki.detail }); }
     for (const t of ['settings', 'content', 'pages', 'visits', 'payments', 'errors', 'messages', 'market_products', 'market_orders', 'students']) { try { await db(`${t}?select=*&limit=1`); checks.push({ name: `Tab ${t}`, ok: true, detail: 'egziste' }); } catch (e) { checks.push({ name: `Tab ${t}`, ok: false, level: 'erè', detail: /PGRST205|42P01/.test(e.message) ? 'MANKE → egzekite supabase-fix.sql' : e.message.slice(0, 120) }); } }
@@ -213,7 +213,7 @@ export default async function handler(req, res) {
   let b = {}; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); } catch {}
   try {
     if (b.action === 'login') {
-      if (!process.env.ADMIN_PASSWORD) return res.status(500).json({ error: 'ADMIN_PASSWORD pa mete sou Vercel.' });
+      if (!process.env.ADMIN_PASSWORD) return res.status(500).json({ error: 'ADMIN_PASSWORD pa mete nan paramèt sèvè a.' });
       if (await hit(`login|${ip(req)}`, 900, 0) >= 8) return res.status(429).json({ error: 'Twòp esè. Tann 15 minit epi eseye ankò.' });
       if (!await login('admin', b.email, b.password)) { await hit(`login|${ip(req)}`, 900); await new Promise(r => setTimeout(r, 900)); return res.status(401).json({ error: 'Email oswa modpas pa bon.' }); }
       return res.status(200).json({ token: makeToken() });

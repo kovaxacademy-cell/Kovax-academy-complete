@@ -8,7 +8,7 @@ export const HIDDEN = ['_live', '_paypal', '_admin_pw', '_market_pw'];
 const C = {};
 async function read(key, ms = 30e3) { if (!dbReady()) return null; const c = C[key]; if (c && Date.now() - c.at < ms) return c.v; const v = (await db(`settings?key=eq.${key}&select=value`))[0]?.value || null; C[key] = { at: Date.now(), v }; return v; }
 async function write(key, value) { delete C[key]; if (value === null) await db(`settings?key=eq.${key}`, { method: 'DELETE' }); else await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key, value, updated_at: new Date().toISOString() } }); }
-// ---- PayPal: Vercel anvan, admin apre ----
+// ---- PayPal: paramèt sèvè a anvan, admin apre ----
 export async function paypalSecret() {
   const e = String(process.env.PAYPAL_CLIENT_SECRET || '').trim(); if (e) return e;
   try { const v = await read('_paypal'); return v?.s ? open(v.s) : ''; } catch { return ''; }
@@ -19,7 +19,7 @@ export const savePaypal = (secret) => write('_paypal', secret ? { s: seal(secret
 const eq = (a, b) => { const h = (x) => crypto.createHash('sha256').update(String(x)).digest(); return crypto.timingSafeEqual(h(a), h(b)); };
 const scr = (pw, salt) => new Promise((ok, no) => crypto.scrypt(String(pw).normalize('NFKC'), salt, 64, (e, k) => e ? no(e) : ok(k.toString('hex'))));
 const envMark = (k) => crypto.createHmac('sha256', K()).update(String(process.env[k === '_admin_pw' ? 'ADMIN_PASSWORD' : 'MARKET_ADMIN_PASSWORD'] || '')).digest('hex').slice(0, 24);
-// Si ou chanje modpas la sou Vercel apre sa, se li ki pase (se fason pou antre si ou bliye modpas la)
+// Si ou chanje modpas la nan paramèt sèvè a apre sa, se li ki pase (se fason pou antre si ou bliye modpas la)
 async function stored(k) { const v = await read(k, 5e3); return v?.h && v.env === envMark(k) ? v : null; }
 export async function login(kind, email, password) {
   const k = kind === 'market' ? '_market_pw' : '_admin_pw', mail = String(email || '').toLowerCase().trim(), v = await stored(k).catch(() => { throw new Error('Baz done a pa reponn. Eseye ankò.'); });

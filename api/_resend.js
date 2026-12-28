@@ -3,7 +3,7 @@ const DEFAULT_FROM = "Kovax Academy <info@kovaxacademy.com>";
 
 export function getConfig() {
   const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return { error: "RESEND_API_KEY pa mete sou Vercel Environment Variables." };
+  if (!apiKey) return { error: "RESEND_API_KEY pa mete nan paramèt sèvè a." };
   return {
     apiKey,
     adminEmail: process.env.ADMIN_EMAIL || DEFAULT_ADMIN_EMAIL,

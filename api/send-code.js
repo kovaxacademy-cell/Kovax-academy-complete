@@ -28,7 +28,7 @@ export default async function handler(req, res) {
       else emailSent = true;
     } catch (e) { warnings.push('Etidyan email error: ' + e.message); }
   } else {
-    warnings.push('RESEND_API_KEY pa mete sou Vercel. Kòd la retounen sou paj la sèlman.');
+    warnings.push('RESEND_API_KEY pa mete nan paramèt sèvè a. Kòd la retounen sou paj la sèlman.');
   }
 
   if (warnings.length) console.error('[send-code]', warnings.join(' ').slice(0, 300));

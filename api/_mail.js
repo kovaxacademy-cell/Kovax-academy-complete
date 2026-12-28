@@ -6,7 +6,7 @@ const WHY = 'Ou resevwa mesaj sa a paske ou enskri oswa achte sou sit Kovax Acad
 async function send(to, subject, text, html) {
   const out = { emailed: false, to, subject, message: text, reason: '' }, c = getConfig();
   if (!to) out.reason = 'Kliyan an pa bay email.';
-  else if (c.error) out.reason = 'Resend poko konfigire sou Vercel.';
+  else if (c.error) out.reason = 'Resend poko konfigire nan paramèt sèvè a.';
   else try { await sendResendEmail({ apiKey: c.apiKey, from: c.from, replyTo: c.replyTo, to, subject, html, text }); out.emailed = true; } catch (e) { out.reason = /own email|verify a domain|testing emails/i.test(e.message) ? 'Resend bezwen yon domèn verifye pou l voye bay kliyan yo.' : 'Email la pa pati: ' + String(e.message).slice(0, 140); }
   return out;
 }

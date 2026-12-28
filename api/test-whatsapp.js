@@ -11,9 +11,9 @@ export default async function handler(req, res){
     const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
     const to = cleanPhone(process.env.WHATSAPP_ADMIN_PHONE || process.env.WHATSAPP_TO);
 
-    if(!token) return res.status(400).json({ success:false, error:'WHATSAPP_TOKEN pa mete sou Vercel.' });
-    if(!phoneNumberId) return res.status(400).json({ success:false, error:'WHATSAPP_PHONE_NUMBER_ID pa mete sou Vercel.' });
-    if(!to) return res.status(400).json({ success:false, error:'Mete WHATSAPP_TO oswa WHATSAPP_ADMIN_PHONE sou Vercel.' });
+    if(!token) return res.status(400).json({ success:false, error:'WHATSAPP_TOKEN pa mete nan paramèt sèvè a.' });
+    if(!phoneNumberId) return res.status(400).json({ success:false, error:'WHATSAPP_PHONE_NUMBER_ID pa mete nan paramèt sèvè a.' });
+    if(!to) return res.status(400).json({ success:false, error:'Mete WHATSAPP_TO oswa WHATSAPP_ADMIN_PHONE nan paramèt sèvè a.' });
 
     const metaResp = await fetch(`https://graph.facebook.com/v20.0/${phoneNumberId}/messages`, {
       method:'POST',
