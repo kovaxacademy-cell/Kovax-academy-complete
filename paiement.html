@@ -740,7 +740,7 @@ function drawCard(){
   _cardOn = true; const st = _K.student;
   KovaxPay.card(document.getElementById("kpCard"), {
     amount: () => _K.getTotal(), sdk: () => _loadSDK("normal"),
-    who: { name: ((st.prenom||"")+" "+(st.nom||"")).trim(), email: st.email||"", phone: st.telephone||st.phone||"" },
+    who: { name: ((st.prenom||"")+" "+(st.nom||"")).trim(), email: st.email||"", phone: st.telephone||st.phone||"" }, reg: "/formulaire?kou=" + encodeURIComponent(_K.rawKou),
     agree: _K.isAng ? agreeText : null,
     body: () => ({ kind:"course", course:_K.rawKou, renew:_K.renew ? _K.renew.token : "", auto:_K.isAng, country:_K.rawPeyi }),
     done: j => setTimeout(() => { window.location.href = buildMerciURL({ mode:"kat", ref:j.ref }); }, 1200),
@@ -888,7 +888,7 @@ async function initPayPal(){
   updateSummary();
   window._kz = document.getElementById("kpZelle");
   const st = _K.student;
-  const zo = { amount: () => _K.getTotal(), note: () => "Kovax " + _K.kouName, who: { name: ((st.prenom||"")+" "+(st.nom||"")).trim(), email: st.email||"", phone: st.telephone||st.phone||"" },
+  const zo = { amount: () => _K.getTotal(), note: () => "Kovax " + _K.kouName, who: { name: ((st.prenom||"")+" "+(st.nom||"")).trim(), email: st.email||"", phone: st.telephone||st.phone||"" }, reg: "/formulaire?kou=" + encodeURIComponent(_K.rawKou),
     body: () => ({ kind:"course", course:_K.kouName, amount:_K.getTotal().toFixed(2), renew:_K.renew ? _K.renew.token : "", country:_K.rawPeyi }) };
   KovaxPay.ready().then(v => { _K.auto = !!v; updateSummary(); });
   KovaxPay.mount(document.getElementById("kpGrid"), "card", (m, quiet) => {

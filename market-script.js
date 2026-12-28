@@ -192,10 +192,12 @@ function paySdk(){
   if(window.paypal)return Promise.resolve();
   return sdkWait||(sdkWait=new Promise((y,n)=>{const s=document.createElement('script');s.src=PAYPAL_SDK;s.onload=y;s.onerror=()=>{sdkWait=null;s.remove();n(new Error('PayPal'));};document.body.appendChild(s);}));
 }
+// Si moun nan deja enskri sou aparèy sa a, nou pa mande email li ankò
+function knownBuyer(){try{const s=JSON.parse(localStorage.getItem('kovax_last_student')||'{}');return s.email?{email:s.email,name:((s.prenom||'')+' '+(s.nom||'')).trim(),phone:s.telephone||''}:{}}catch(e){return {}}}
 function drawCard(){
   const c=document.getElementById('kpCard');if(!c||selectedWallet!=='card'||!cart.length)return;
   if(c.firstChild){KovaxPay.amounts();return;}
-  KovaxPay.card(c,{amount:()=>grandTotal(),sdk:paySdk,who:{},body:()=>({kind:'market',items:cart}),
+  KovaxPay.card(c,{amount:()=>grandTotal(),sdk:paySdk,who:knownBuyer(),body:()=>({kind:'market',items:cart}),
     done:j=>setTimeout(()=>{c.innerHTML='';unlockDownloads({id:j.ref},j);},900),
     fallback:el=>window.paypal.Buttons({...payConfig(),fundingSource:window.paypal.FUNDING.CARD,style:{shape:'rect',color:'black',height:52,label:'pay'}}).render(el).catch(()=>{})});
 }
@@ -206,7 +208,7 @@ function mountPay(){
 function drawZelle(){
   const z=document.getElementById('kpZelle');if(!z||selectedWallet!=='zelle'||!cart.length)return;
   const a=z.querySelector('.kz-a');if(z._z&&a){a.textContent=money(grandTotal());return;}
-  KovaxPay.zelle(z,{amount:()=>grandTotal(),note:()=>'Kovax Market',who:{},body:()=>({kind:'market',items:cart,amount:grandTotal().toFixed(2)}),
+  KovaxPay.zelle(z,{amount:()=>grandTotal(),note:()=>'Kovax Market',who:knownBuyer(),body:()=>({kind:'market',items:cart,amount:grandTotal().toFixed(2)}),
     done:()=>{paidOut(cart);cart=[];save();document.getElementById('cartItems').innerHTML='';const g=document.getElementById('kpGrid');g.style.display='none';document.querySelectorAll('#checkoutBox .total,#cartFee').forEach(e=>e.style.display='none');}});
 }
 // Egzanp chanyo pou editè pèman an nan admin lan (li pa sove anyen)
