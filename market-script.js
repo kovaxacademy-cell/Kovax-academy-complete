@@ -29,10 +29,12 @@ async function loadProducts(){
     const r=await fetch('/api/site?a=market');const j=await r.json();
     if(j.fee)FEE=j.fee;
     if(!Array.isArray(j.products)||!j.products.length)return;
-    const b=j.products.find(p=>p.type==='bundle');bundleInfo=b?{title:b.title,price:b.price,oldPrice:b.oldPrice,active:true}:{...bundleInfo,active:false};
+    const b=j.products.find(p=>p.type==='bundle');bundleInfo=b?{title:b.title,price:b.price,oldPrice:b.oldPrice,ready:b.ready,active:true}:{...bundleInfo,active:false};
     products=j.products.filter(p=>p.type!=='bundle').map(p=>({...p,title:hx(p.title),cat:hx(p.cat),desc:hx(p.desc),badge:hx(p.badge),meta:(p.meta||[]).map(hx),customImg:!!p.img,img:hx(p.img||(BUILTIN[p.id]||{}).img||'')}));
     const n=cart.length;cart=cart.filter(i=>itemData(i.id));if(cart.length!==n)save();
     render();applyBundle();
+    // Pa pwomèt telechajman touswit si pa gen fichye ki monte
+    if(!j.products.some(p=>p.ready))document.querySelectorAll('.trust div,.benefit strong,.bundle-guarantee').forEach(e=>e.childNodes.forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace(/Telechajman imedya/i,'Pwodwi dijital')}));
     if(document.getElementById('drawer')?.classList.contains('show')){renderCart();paypalRendered=false;loadPaypal();}
   }catch(e){}
 }
@@ -40,10 +42,10 @@ let cart=(function(){try{return JSON.parse(localStorage.getItem('kovax_cart')||'
 // FIX CHARYO: ansyen ID yo te diferan (enfo/anglè/videyo AI/inshot/prompt). Sa te ka fè pwodwi pa monte nan charyo.
 const legacyIdMap={'enfo':'info','anglè':'english','videyo AI':'ai-video','inshot':'capcut','prompt':'prompts'};
 function normalizeId(id){return legacyIdMap[id]||id;}
-cart=cart.map(i=>({id:normalizeId(i.id),qty:Number(i.qty)||1})).filter(i=>i.id&&i.qty>0);
+cart=cart.map(i=>({id:normalizeId(i.id),qty:1})).filter((i,n,l)=>i.id&&l.findIndex(x=>x.id===i.id)===n);
 // BUG 2 FIX: money() toujou montre 2 desimal pou konsistans ($55.00 pa $55)
 function money(n){return '$'+Number(n).toFixed(2)}function productCard(p){
-if(p.type==='premium'){return `<article class="product premium-card" data-type="${p.type}"><div class="premium-shine"></div><div class="premium-orb orb1"></div><div class="premium-orb orb2"></div><div class="premium-orb orb3"></div><div class="premium-header"><div class="premium-crown">♛</div><div class="premium-badge-top"></div></div><div class="premium-body"><div class="premium-title-group"><div class="type" style="color:var(--gold);letter-spacing:.15em">${p.cat}</div><h3 class="premium-title">${p.title}</h3><p class="premium-desc">${p.desc}</p></div><div class="premium-perks"><div class="perk"><span>✦</span> Premiere Pro, Inshot</div><div class="perk"><span>✦</span> Tout videyo fòmasyon yo</div><div class="perk"><span>✦</span> Tout prompt pack yo</div><div class="perk"><span>✦</span> Metrize AI </div><div class="perk"><span>✦</span>TITO AI</div></div><div class="premium-price-row"><div class="premium-price-block"><div class="premium-price-label"></div><div class="premium-price-amount">${money(p.price)}<span></span></div></div><button class="premium-buy-btn" data-add-to-cart="${p.id}"><span class="btn-shimmer"></span>♛ Mete nan charyo</button></div></div></article>`;}
+if(p.type==='premium'){return `<article class="product premium-card" data-type="${p.type}" data-id="${p.id}"><div class="premium-shine"></div><div class="premium-orb orb1"></div><div class="premium-orb orb2"></div><div class="premium-orb orb3"></div><div class="premium-header"><div class="premium-crown">♛</div></div><div class="premium-body"><div class="premium-title-group"><div class="type" style="color:var(--gold);letter-spacing:.15em">${p.cat}</div><h3 class="premium-title">${p.title}</h3><p class="premium-desc">${p.desc}</p></div><div class="premium-perks"><div class="perk"><span>✦</span> Premiere Pro, Inshot</div><div class="perk"><span>✦</span> Tout videyo fòmasyon yo</div><div class="perk"><span>✦</span> Tout prompt pack yo</div><div class="perk"><span>✦</span> Metrize AI </div><div class="perk"><span>✦</span>TITO AI</div></div><div class="premium-price-row"><div class="premium-price-block"><div class="premium-price-label"></div><div class="premium-price-amount">${money(p.price)}<span></span></div></div><button class="premium-buy-btn" data-add-to-cart="${p.id}"><span class="btn-shimmer"></span>♛ Mete nan chanyo a</button></div></div></article>`;}
 const mediaPanels={
 'info':`<div class="rich-media rm-info">
   <div class="rm-bg"></div>
@@ -102,7 +104,7 @@ const hasRichMedia = !!mediaPanels[p.id] && !p.customImg;
 const mediaHtml = hasRichMedia
   ? `<div style="position:relative">${mediaPanels[p.id]}<span class="label pcard-label">${p.badge}</span></div>`
   : `<div class="media"><span class="label">${p.badge}</span><img class="cover" src="${p.img||cartImage(p)}" alt="${p.title}" onerror="this.style.visibility='hidden';this.parentElement.style.minHeight='80px'"><div class="img-glow"></div></div>`;
-return `<article class="product" data-type="${p.type}">${mediaHtml}<div class="body"><div class="type">${p.cat}</div><h3>${p.title}</h3><p>${p.desc}</p><div class="pills">${p.meta.map(m=>`<span>${m}</span>`).join('')}</div><div class="priceRow"><div class="price">${money(p.price)}</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="add" data-add-to-cart="${p.id}">🛒 Achte</button></div></div></div></article>`;}
+return `<article class="product" data-type="${p.type}" data-id="${p.id}">${mediaHtml}<div class="body"><div class="type">${p.cat}</div><h3>${p.title}</h3><p>${p.desc}</p><div class="pills">${p.meta.map(m=>`<span>${m}</span>`).join('')}</div><div class="priceRow"><div class="price">${money(p.price)}</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="km-more" data-more="${p.id}">Detay</button><button class="add" data-add-to-cart="${p.id}">🛒 Achte</button></div></div></div></article>`;}
 function render(){
   const q=(document.getElementById('search')?.value||'').toLowerCase();
   // Filtre selon rechèch sèlman (pa type) pou grids yo
@@ -160,10 +162,10 @@ function subtotal(){return cart.reduce((s,i)=>{const p=itemData(i.id);return p?s
 
 function save(){try{localStorage.setItem('kovax_cart',JSON.stringify(cart));}catch(e){}updateCartCount()}
 function updateCartCount(){const c=document.getElementById('cartCount');if(c)c.textContent=cart.reduce((a,i)=>a+(Number(i.qty)||0),0)}
-function addToCart(id){id=normalizeId(id);const p=products.find(x=>x.id===id);if(!p){console.warn('[Kovax cart] Produit pa jwenn:',id);return;}const item=cart.find(x=>x.id===id);if(item)item.qty++;else cart.push({id,qty:1});save();openCart()}
+function addToCart(id){id=normalizeId(id);const p=products.find(x=>x.id===id);if(!p){console.warn('[Kovax cart] Produit pa jwenn:',id);return;}const item=cart.find(x=>x.id===id);if(!item)cart.push({id,qty:1});save();openCart()}
 function addBundle(){if(!bundleInfo.active)return;cart=cart.filter(i=>!['info','english','enfo','anglè','bundle'].includes(i.id));cart.push({id:'bundle',qty:1});save();openCart()}
 // FIX: itemData retounen objè ki valid toujou — bundle pa gen download string 'bundle', li gen 2 fichye separe
-function itemData(id){if(id==='bundle')return !bundleInfo.active?null:{id:'bundle',title:hx(bundleInfo.title),price:bundleInfo.price,img:`data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB4Mj0iMSIgeTE9IjAiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjMjU2M2ViIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMjJkM2VlIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIHJ4PSIyMCIgZmlsbD0idXJsKCNnKSIvPjx0ZXh0IHg9IjUwJSIgeT0iNDAlIiBmb250LXNpemU9IjI4IiBmaWxsPSJ3aGl0ZSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXdlaWdodD0iYm9sZCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+UEFLRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgZm9udC1zaXplPSIxOCIgc3R5bGU9ImZpbGw6d2hpdGUiIGZvbnQtZmFtaWx5OkFyaWFsIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5FbmbDsm1hdGlrPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNzAlIiBmb250LXNpemU9IjE4IiBzdHlsZT0iZmlsbDp3aGl0ZSBmb250LWZhbWlseTpBcmlhbCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+KyBBbmdsw6g8L3RleHQ+PC9zdmc+`,download:null,bundlePack:true};id=normalizeId(id);const p=products.find(p=>p.id===id);return p||null;}
+function itemData(id){if(id==='bundle')return !bundleInfo.active?null:{id:'bundle',title:hx(bundleInfo.title),price:bundleInfo.price,ready:bundleInfo.ready,img:`data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB4Mj0iMSIgeTE9IjAiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjMjU2M2ViIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMjJkM2VlIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIHJ4PSIyMCIgZmlsbD0idXJsKCNnKSIvPjx0ZXh0IHg9IjUwJSIgeT0iNDAlIiBmb250LXNpemU9IjI4IiBmaWxsPSJ3aGl0ZSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXdlaWdodD0iYm9sZCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+UEFLRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgZm9udC1zaXplPSIxOCIgc3R5bGU9ImZpbGw6d2hpdGUiIGZvbnQtZmFtaWx5OkFyaWFsIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5FbmbDsm1hdGlrPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNzAlIiBmb250LXNpemU9IjE4IiBzdHlsZT0iZmlsbDp3aGl0ZSBmb250LWZhbWlseTpBcmlhbCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+KyBBbmdsw6g8L3RleHQ+PC9zdmc+`,download:null,bundlePack:true};id=normalizeId(id);const p=products.find(p=>p.id===id);return p||null;}
 
 // BUG 3 FIX: paypalRendered flag pou evite doublaj bouton PayPal
 let paypalRendered=false;
@@ -221,8 +223,8 @@ function showEmailLogin(){}
 function continueEmail(){}
 function logoutUser(){}
 loadUser();
-function openCart(){const d=document.getElementById('drawer');if(!d)return;const g=document.getElementById('kpGrid');if(g&&g.style.display==='none'&&cart.length){g.style.display='';document.querySelectorAll('#checkoutBox .total,#cartFee').forEach(e=>e.style.display='');const z=document.getElementById('kpZelle');z.innerHTML='';z._z=null;}d.classList.add('show');renderCart();loadPaypal()}
-function closeCart(){const d=document.getElementById('drawer');if(d)d.classList.remove('show');paypalRendered=false;}
+function openCart(){const d=document.getElementById('drawer');if(!d)return;const g=document.getElementById('kpGrid');if(g&&g.style.display==='none'&&cart.length){g.style.display='';document.querySelectorAll('#checkoutBox .total,#cartFee').forEach(e=>e.style.display='');const z=document.getElementById('kpZelle');z.innerHTML='';z._z=null;}d.classList.add('show');document.documentElement.classList.add('km-lock');renderCart();loadPaypal()}
+function closeCart(){const d=document.getElementById('drawer');if(d)d.classList.remove('show');document.documentElement.classList.remove('km-lock');paypalRendered=false;}
 
 // BUG 1 FIX: removeItem rele renderCart() ET rechaje PayPal
 // BUG 4 FIX: qty kontròl — bouton + ak - ajoute
@@ -248,6 +250,29 @@ function cartImage(p){
   return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
 }
 
+const COVER={info:['#0b2a55','#1c6fd6','💻'],english:['#0d3015','#2f8f46','📖'],'ai-video':['#24084a','#8b3df0','🤖'],capcut:['#3a1d05','#e07b1c','🎬'],prompts:['#1d1036','#b14be0','✨'],premium:['#3a2504','#f0b429','♛']},TYPEC={book:['#0b2a55','#1c6fd6','📘'],video:['#24084a','#8b3df0','🎬'],prompt:['#1d1036','#b14be0','✨'],premium:['#3a2504','#f0b429','♛']};
+function kindName(p){return p.id==='bundle'?'2 liv PDF':{book:'Liv PDF',video:'Fòmasyon videyo',prompt:'Pak prompt',premium:'Aksè konplè'}[p.type]||'Pwodwi dijital'}
+function oneCover(p){if(p.customImg)return `<img src="${p.img}" alt="">`;const c=COVER[p.id]||TYPEC[p.type]||TYPEC.book;return `<i style="background:linear-gradient(150deg,${c[1]},${c[0]} 72%)"><em>${c[2]}</em></i>`}
+function miniCover(p){const l=p.id==='bundle'?['info','english'].map(id=>products.find(x=>x.id===id)||{id,type:'book'}):[p];return `<span class="km-cv${l.length>1?' two':''}" aria-hidden="true">${l.map(oneCover).join('')}</span>`}
+// Si yon liv nan chanyo a, montre pake 2 liv la
+function upsell(){
+  const u=document.getElementById('kmUp');if(!u)return;const n=cart.filter(i=>i.id==='info'||i.id==='english').length,full=['info','english'].reduce((t,id)=>t+(products.find(p=>p.id===id)?.price||0),0),sv=full-bundleInfo.price;
+  u.innerHTML=bundleInfo.active&&n&&sv>0?`<button class="km-up" onclick="addBundle()"><span><b>Pran 2 liv yo pou ${money(bundleInfo.price)}</b><small>Ou ekonomize ${money(sv)}</small></span><span class="km-upb">Chanje</span></button>`:'';
+}
+// Detay yon pwodwi
+function openProduct(id){
+  const p=itemData(id),d=document.getElementById('kmDlg');if(!p||!d)return;
+  const inc=p.id==='bundle'?['info','english'].map(i=>products.find(x=>x.id===i)?.title).filter(Boolean):p.type==='premium'?products.filter(x=>x.type!=='premium').map(x=>x.title):(p.meta||[]).filter(m=>!/^(telechaje|achte|monthly)$/i.test(m)),old=p.id==='bundle'?bundleInfo.oldPrice:p.oldPrice,f=FEE.on?Math.ceil(((p.price+FEE.fix)/(1-FEE.pct/100)-p.price)*100-1e-6)/100:0;
+  d.innerHTML=`<button class="km-x" aria-label="Fèmen">×</button><div class="km-d">${miniCover(p)}<div><small>${kindName(p)}</small><h3 id="kmT">${p.title}</h3><p>${p.desc||(p.id==='bundle'?'Tou de liv yo ansanm pou yon pi bon pri.':'')}</p></div></div>${inc.length?`<h4>Sa ki ladan l</h4><ul>${inc.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}<h4>Kijan w ap resevwa l</h4><p>${p.ready===false?'Lyen an ap vini apre pèman an. Li p ap parèt touswit.':'Lyen telechajman an parèt sou paj la lè pèman an konfime.'}</p><div class="km-buy"><div><strong>${money(p.price)}</strong>${old>p.price?` <s>${money(old)}</s>`:''}${f?`<small>+ ${money(f)} frè sèvis</small>`:''}</div><button class="btn primary">Mete nan chanyo a</button></div>`;
+  d.querySelector('.km-x').onclick=()=>d.close();d.querySelector('.km-buy button').onclick=()=>{d.close();p.id==='bundle'?addBundle():addToCart(p.id)};d.onclick=e=>{if(e.target===d)d.close()};d.showModal();
+}
+document.addEventListener('click',e=>{const c=e.target.closest('.product[data-id]');if(c&&!e.target.closest('button,a'))openProduct(c.dataset.id);const b=e.target.closest('[data-more]');if(b)openProduct(b.dataset.more)});
+document.getElementById('kmFind')?.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target,o=document.getElementById('kmOut'),b=f.querySelector('button');b.disabled=true;o.textContent='N ap chèche…';
+  try{const j=await(await fetch('/api/site?a=myorder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:f.elements.ref.value.trim(),email:f.elements.email.value.trim()})})).json();
+    o.innerHTML=!j.ok?`<p>${hx(j.error||'Eseye ankò.')}</p>`:j.status==='wait'?'<p>Nou resevwa kòmand ou a. N ap verifye pèman an.</p>':j.status!=='paid'?'<p>Kòmand sa a pa aktif. Ekri kovaxacademy@gmail.com.</p>':j.downloads.map(d=>d.url?`<a href="${hx(d.url)}" target="_blank" rel="noopener">${hx(d.title)}</a>`:`<p>${hx(d.title)}: fichye a poko pare. Ekri kovaxacademy@gmail.com.</p>`).join('');
+  }catch(x){o.innerHTML='<p>Koneksyon an pa pase. Eseye ankò.</p>'}b.disabled=false;
+});
 function renderCart(){
   const box=document.getElementById('cartItems');
   const checkoutBox=document.getElementById('checkoutBox');
@@ -256,7 +281,7 @@ function renderCart(){
     box.innerHTML=`<div style="text-align:center;padding:32px 16px 24px">
       <div style="font-size:52px;margin-bottom:14px;opacity:.7">🛒</div>
       <p style="font-weight:900;font-size:17px;margin-bottom:8px">Chanyo ou a vid!</p>
-      <p class="small" style="margin-bottom:22px;line-height:1.6">Eksplore pwodwi yo epi klike sou<br><b style="color:var(--cyan)">🛒 Achte</b> pou ajoute yo.</p>
+      <p class="small" style="margin-bottom:22px;line-height:1.6">Eksplore pwodwi yo epi klike sou<br><b style="color:var(--cyan)">Achte</b> pou ajoute yo.</p>
       <button onclick="closeCart();document.getElementById('livres').scrollIntoView({behavior:'smooth'})" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--blue),var(--cyan),var(--purple));border:0;border-radius:14px;color:#fff;padding:13px 22px;font:900 14px Outfit;cursor:pointer;transition:.2s" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">🛒 Eksplore Market la</button>
     </div>`;
     paypalRendered=false;
@@ -266,21 +291,11 @@ function renderCart(){
     box.innerHTML=cart.map(i=>{
       const p=itemData(i.id);
       if(!p) return '';
-      return `<div class="cartItem">
-        <img src="${cartImage(p)}" alt="${p.title}" onerror="this.onerror=null;this.src=cartImage({id:'box',title:'Kovax'});">
-        <div style="flex:1">
-          <b>${p.title}</b><br>
-          <small>${money(p.price)} × ${i.qty} = ${money(p.price*i.qty)}</small>
-          <div style="display:flex;gap:6px;margin-top:6px;align-items:center">
-            <button onclick="changeQty('${i.id}',-1)" style="border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;border-radius:8px;width:28px;height:28px;cursor:pointer;font-size:16px;font-weight:900">−</button>
-            <span style="font-weight:900;min-width:18px;text-align:center">${i.qty}</span>
-            <button onclick="changeQty('${i.id}',1)" style="border:1px solid rgba(39,200,255,.3);background:rgba(39,200,255,.1);color:#27c8ff;border-radius:8px;width:28px;height:28px;cursor:pointer;font-size:16px;font-weight:900">+</button>
-          </div>
-        </div>
-        <button class="remove" onclick="removeItem('${i.id}')">Retire</button>
-      </div>`;
+      return `<div class="cartItem">${miniCover(p)}<div class="km-ci"><b>${p.title}</b><small>${kindName(p)}</small></div><div class="km-cp"><strong>${money(p.price)}</strong><button class="km-rm" onclick="removeItem('${i.id}')" aria-label="Retire ${p.title}">Retire</button></div></div>`;
     }).join('');
   }
+  upsell();
+  const lt=document.getElementById('kmLater');if(lt)lt.textContent=cart.some(i=>itemData(i.id)?.ready===false)?'Lyen telechajman an ap vini apre pèman an, li p ap parèt touswit. ':'';
   if(cart.length){mountPay();drawZelle();drawCard();}
   const sub=subtotal();
   const gt=grandTotal(),fee=serviceFee(),fl=document.getElementById('cartFee');
@@ -424,7 +439,7 @@ function unlockDownloads(details,known){
   paypalRendered = false;
 
   // Fèmen chanyo a
-  document.getElementById('drawer').classList.remove('show');
+  closeCart();
 
   // Kache tout pwodwi yo + seksyon ki pa nesesè
   document.querySelector('main').style.display = 'none';
