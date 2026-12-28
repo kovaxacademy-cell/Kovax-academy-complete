@@ -62,6 +62,22 @@
         {
           "key": "Referrer-Policy",
           "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), browsing-topics=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
         }
       ]
     },
@@ -101,5 +117,17 @@
     "api/admin.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/:f(ADMIN-SETUP\\.md|FIXES-FOUND\\.txt|PATCH-NOTES\\.md|schema\\.sql|supabase-fix\\.sql|package\\.json)",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/cloudflare/:p*",
+      "destination": "/",
+      "permanent": false
+    }
+  ]
 }

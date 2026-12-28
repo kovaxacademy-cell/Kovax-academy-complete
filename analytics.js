@@ -125,4 +125,6 @@
     document.dispatchEvent(new CustomEvent('kovax:ready', { detail: d }));
   }
   fetch(API + '?a=settings').then(function (r) { return r.json(); }).then(apply).catch(function () {});
+  /* ── Chat Shama ── */
+  if (/^\/(index(\.html)?|enskri|enskripsyon(\.html)?|formulaire(\.html)?|kou(\.html)?|regleman(\.html)?|market(\.html)?)?$/.test(location.pathname) && window.top === window) { var ch = document.createElement('script'); ch.src = '/kovax-chat.js'; ch.defer = true; document.head.appendChild(ch); }
 })();

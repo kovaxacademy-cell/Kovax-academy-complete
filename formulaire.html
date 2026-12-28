@@ -587,8 +587,8 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
     </form>
     <section id="oreStep" style="scroll-margin-top:96px" hidden aria-labelledby="oreT">
       <h2 id="oreT" tabindex="-1" style="font-size:clamp(26px,4vw,34px);line-height:1.2;margin:0 0 10px;outline:none">Enskripsyon ou anrejistre!</h2>
-      <p style="font-size:17px;line-height:1.55;color:var(--muted);margin:0 0 22px">Kounye a, chwazi orè ou pou kou Anglè a.<span data-session-on> Nouvo sesyon an kòmanse <b style="color:#fff" data-session>15 janvye 2027</b>.</span></p>
-      <div data-sched="pick" id="schedPick"></div>
+      <p style="font-size:17px;line-height:1.55;color:var(--muted);margin:0 0 22px">Chwazi jou ak lè ki bon pou ou. Ou pral wè kalandriye klas ou pou <span data-months>12</span> mwa yo.</p>
+      <div data-sched="plan" id="schedPick"></div>
       <p id="oreErr" role="alert" hidden style="color:#ffb4b4;font-size:16px;margin:16px 0 0"></p>
       <button class="btn-form" type="button" id="oreGo" style="margin-top:20px">Kontinye nan pèman an</button>
     </section>
@@ -599,13 +599,13 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
 /* ── KOVAX RESEND API (Vercel Serverless Functions) ───────────────────────── */
 
 /* ── KÒD EMAIL: li pati poukont li lè moun nan fin ekri email li ── */
-let emailOtp = "", emailVerified = false, emailSkip = false, emailFor = "", emailSends = 0, emailResendT = null, emailTypeT = null;
+let emailOtp = 0, emailTicket = "", emailProof = "", emailVerified = false, emailSkip = false, emailFor = "", emailSends = 0, emailResendT = null, emailTypeT = null;
 const emailInp = document.getElementById("email"), codeInp = document.getElementById("emailCode"), emailVStatus = document.getElementById("emailVStatus"), resendBtn = document.getElementById("resendEmailLink");
 const emailOk = v => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v);
 function setEmailStatus(type, msg){ emailVStatus.className = "ec-st " + type; emailVStatus.textContent = msg; }
 function clearEmailErr(){ emailInp.classList.remove("field-error"); const g = emailInp.closest(".form-group"); if(g) g.querySelectorAll(".inline-err").forEach(t => t.remove()); }
 function resetEmailVerify(){
-  emailVerified = false; emailSkip = false; emailOtp = ""; emailFor = ""; codeInp.value = ""; codeInp.className = "ec-in";
+  emailVerified = false; emailSkip = false; emailOtp++; emailTicket = emailProof = ""; emailFor = ""; codeInp.value = ""; codeInp.className = "ec-in";
   document.getElementById("hiddenEmailVerified").value = "Non";
   document.getElementById("emailVerifyGroup").style.display = "none"; document.getElementById("emailOtpSection").style.display = "none"; resendBtn.hidden = true; clearInterval(emailResendT);
 }
@@ -619,15 +619,16 @@ async function sendEmailCode(again){
   if(!emailOk(email) || emailVerified || (!again && emailFor === email)) return;
   if(emailSends >= 6) return setEmailStatus("error", "Ou mande twòp kòd. Rechaje paj la epi eseye ankò.");
   emailFor = email; emailSends++; emailSkip = false; clearEmailErr();
-  const code = emailOtp = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
+  const turn = ++emailOtp;
   codeInp.value = ""; codeInp.className = "ec-in"; resendBtn.hidden = true;
   document.getElementById("emailVerifyGroup").style.display = ""; setEmailStatus("", "Ap voye yon kòd bay " + email + "…");
   let sent = false, bad = false;
   try{
-    const resp = await fetch("/api/send-code", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ name: document.getElementById("prenom").value.trim() || "Etidyan", email, code, course: sel.name }) });
-    const d = await resp.json().catch(() => ({})); sent = resp.ok && d.success && d.emailSent; bad = resp.ok && d.success && !d.emailSent;
+    const resp = await fetch("/api/send-code", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ name: document.getElementById("prenom").value.trim() || "Etidyan", email, course: sel.name }) });
+    const d = await resp.json().catch(() => ({})); sent = resp.ok && d.success && d.emailSent; bad = resp.ok && d.success && !d.emailSent; if(emailOtp === turn) emailTicket = d.ticket || "";
+    if(resp.status === 429 && emailOtp === turn){ emailFor = ""; return setEmailStatus("error", d.error); }
   }catch(e){ console.error("[KOVAX kòd]", e); }
-  if(emailOtp !== code) return;                       // moun nan chanje email la pandan n ap voye
+  if(emailOtp !== turn) return;                       // moun nan chanje email la pandan n ap voye
   if(sent){
     document.getElementById("emailOtpSection").style.display = ""; setEmailStatus("", "Nou voye yon kòd bay " + email + ". Gade nan Spam tou.");
     startEmailTimer(45); if(document.activeElement === document.body || document.activeElement === emailInp) codeInp.focus();
@@ -639,12 +640,15 @@ emailInp.addEventListener("input", () => { if(emailInp.value.trim() !== emailFor
 emailInp.addEventListener("change", () => sendEmailCode());
 emailInp.addEventListener("blur", () => sendEmailCode());
 resendBtn.addEventListener("click", () => sendEmailCode(true));
-codeInp.addEventListener("input", () => {
-  codeInp.value = codeInp.value.replace(/\D/g, "").slice(0, 6); codeInp.classList.remove("fail"); if(codeInp.value.length < 6) return;
-  if(codeInp.value === emailOtp){
-    emailVerified = true; document.getElementById("hiddenEmailVerified").value = "Wi"; clearEmailErr(); clearInterval(emailResendT); resendBtn.hidden = true;
+codeInp.addEventListener("input", async () => {
+  const c = codeInp.value = codeInp.value.replace(/\D/g, "").slice(0, 6); codeInp.classList.remove("fail"); if(c.length < 6) return;
+  const turn = emailOtp; setEmailStatus("", "Ap verifye kòd la…"); let j;
+  try{ j = await fetch("/api/send-code", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ action:"verify", email: emailFor, code: c, ticket: emailTicket }) }).then(x => x.json()); }catch(e){ j = { error:"Verifye entènèt ou epi eseye ankò." }; }
+  if(emailOtp !== turn || codeInp.value !== c) return;
+  if(j.ok){
+    emailVerified = true; emailProof = j.proof; document.getElementById("hiddenEmailVerified").value = "Wi"; clearEmailErr(); clearInterval(emailResendT); resendBtn.hidden = true;
     document.getElementById("emailOtpSection").style.display = "none"; setEmailStatus("ok", "✓ Email ou verifye");
-  }else{ codeInp.classList.add("fail"); setEmailStatus("error", "Kòd la pa bon. Verifye l epi eseye ankò."); codeInp.select(); }
+  }else{ codeInp.classList.add("fail"); setEmailStatus("error", j.error || "Kòd la pa bon."); codeInp.select(); }
 });
 
 /* KOU */
@@ -1317,7 +1321,7 @@ document.getElementById("studentForm").addEventListener("submit",async function(
       body: JSON.stringify({
         ...tp,
         name: (tp.prenon + " " + tp.nom).trim(),
-        email_verified: emailVerified ? "Wi" : "Non",
+        proof: emailProof,
         pays_adresse: document.getElementById("pays_adresse").value.trim()
       })
     });
@@ -1434,7 +1438,7 @@ document.getElementById("studentForm").addEventListener("submit",async function(
 <footer>
   <div class="footer-logo">KOVAX <span data-k="frm.29">ACADEMY</span></div>
   <div class="footer-copy" data-k="frm.30">© 2026 Kovax Academy. Tout Dwa Rezève.</div>
-  <div class="footer-links"><a href="index.html" data-k="frm.31">Akèy</a><a href="enskripsyon.html" data-k="frm.32">Enskri</a></div>
+  <div class="footer-links"><a href="index.html" data-k="frm.31">Akèy</a><a href="enskripsyon.html" data-k="frm.32">Enskri</a><a href="/regleman">Règleman</a></div>
 </footer>
 
 

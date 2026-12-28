@@ -3,5 +3,7 @@ Allow: /
 Disallow: /merci
 Disallow: /merci-peman
 Disallow: /admin
+Disallow: /market-admin
+Disallow: /api/
 
-Sitemap: https://kovax-academy.vercel.app/sitemap.xml
+Sitemap: https://kovax-academy-complete.vercel.app/sitemap.xml
