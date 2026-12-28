@@ -2850,17 +2850,24 @@ html.km-lock{overflow:hidden}html.km-lock .kx-b,html.km-lock .kx{display:none!im
 .km-d small{color:#7fd0f0;font-size:14px}.km-d h3{font-size:25px;line-height:1.2;margin:4px 0 8px}.km-d p,#kmDlg>p{color:rgba(255,255,255,.8)}
 #kmDlg h4{font-size:16px;margin:20px 0 6px}#kmDlg ul{list-style:none;display:grid;gap:6px;padding:0}#kmDlg li{padding-left:24px;position:relative}#kmDlg li:before{content:"✓";position:absolute;left:0;color:#4ade80;font-weight:700}
 .km-buy{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:24px;padding-top:20px;border-top:1px solid rgba(255,255,255,.12)}.km-buy strong{font-size:28px}.km-buy s{color:rgba(255,255,255,.6)}.km-buy small{display:block;font-size:14px;color:rgba(255,255,255,.7)}
-#kmDlg .btn,.km-find .btn{cursor:pointer;border:0;min-height:50px;justify-content:center}
+#kmDlg .btn{cursor:pointer;border:0;min-height:50px;justify-content:center}
 .km-sec{padding:44px 0 8px}
 .km-steps{list-style:none;counter-reset:k;display:grid;grid-template-columns:repeat(3,1fr);gap:28px;padding:0;margin:20px 0 0}.km-steps li{counter-increment:k;border-top:2px solid rgba(39,200,255,.45);padding-top:16px}.km-steps b{display:block;font-size:20px}.km-steps b:before{content:counter(k) ". ";color:#27c8ff}.km-steps span{display:block;margin-top:6px;color:rgba(255,255,255,.76);font-size:16px;line-height:1.55}
-.km-two{display:grid;grid-template-columns:1.35fr 1fr;gap:44px;align-items:start;margin-bottom:40px}.km-two h2{font-size:32px;margin-bottom:14px}
 .km-faq details{border-bottom:1px solid rgba(255,255,255,.13)}.km-faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;padding:17px 2px;font-size:17px;font-weight:600}.km-faq summary::-webkit-details-marker{display:none}.km-faq summary:after{content:"+";color:#27c8ff;font-size:22px;line-height:1}.km-faq [open] summary:after{content:"−"}.km-faq p{padding:0 2px 18px;color:rgba(255,255,255,.78);font-size:16px;line-height:1.6}.km-faq a{color:#7fd0f0}
-.km-find{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:26px;scroll-margin-top:100px}.km-find h3{font-size:22px}.km-find>p{color:rgba(255,255,255,.75);margin:4px 0 18px;font-size:16px}.km-find label{display:block;font-size:15px;font-weight:600;margin-bottom:14px}.km-find input{display:block;width:100%;height:50px;margin-top:6px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#fff;color:#0b1330;padding:0 14px;font:16px Outfit,system-ui,sans-serif}.km-find .btn{width:100%}#kmOut{font-size:16px;line-height:1.5}#kmOut p{margin-top:14px}#kmOut a{display:block;margin-top:12px;padding:14px;border-radius:12px;background:rgba(74,222,128,.12);color:#86efac;font-weight:600}
-.km-more:focus-visible,.km-rm:focus-visible,.km-up:focus-visible,.km-x:focus-visible,.km-faq summary:focus-visible,.km-find input:focus-visible{outline:3px solid #29ABE2;outline-offset:2px}
+
+.km-more:focus-visible,.km-rm:focus-visible,.km-up:focus-visible,.km-x:focus-visible,.km-faq summary:focus-visible{outline:3px solid #29ABE2;outline-offset:2px}
 @media(min-width:901px){
   .gridProducts:has(>.product:nth-child(2):last-child){grid-template-columns:1fr 1fr}
   .gridProducts:has(>.product:only-child){grid-template-columns:1fr}
   .gridProducts>.product:only-child:not(.premium-card){display:grid;grid-template-columns:1fr 1fr;align-items:stretch}
   .gridProducts>.product:only-child:not(.premium-card){min-height:0!important;height:auto!important}.gridProducts>.product:only-child:not(.premium-card) .body{display:block;height:auto!important;min-height:0!important;padding:32px;align-self:center}.gridProducts>.product:only-child:not(.premium-card)>div:first-child,.gridProducts>.product:only-child .rich-media{height:100%!important;min-height:290px}
 }
-@media(max-width:900px){.km-steps{grid-template-columns:1fr;gap:20px}.km-two{grid-template-columns:1fr;gap:32px}.km-sec{padding:32px 4px 8px}.km-find{padding:20px}#kmDlg{padding:22px 18px}.km-d{gap:16px}.km-d .km-cv{width:72px;height:94px}.km-d .km-cv.two{width:92px}.km-d .km-cv.two i,.km-d .km-cv.two img{width:62px!important;height:80px!important}.km-buy .btn{width:100%}}
+@media(max-width:900px){.km-steps{grid-template-columns:1fr;gap:20px}.km-sec{padding:32px 4px 8px}#kmDlg{padding:22px 18px}.km-d{gap:16px}.km-d .km-cv{width:72px;height:94px}.km-d .km-cv.two{width:92px}.km-d .km-cv.two i,.km-d .km-cv.two img{width:62px!important;height:80px!important}.km-buy .btn{width:100%}}
+
+/* Achte dirèk oswa mete nan chanyo a */
+.km-cart{flex:none!important;width:46px;height:46px;border-radius:14px;border:1px solid rgba(39,200,255,.4);background:rgba(39,200,255,.08);color:#9fe4ff;cursor:pointer;display:grid;place-items:center}.km-cart:hover{background:rgba(39,200,255,.2)}.km-cart svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.km-ghost{min-height:50px;padding:0 20px;border-radius:16px;border:1px solid rgba(255,255,255,.26);background:rgba(255,255,255,.05);color:#fff;font:700 15px Outfit,system-ui,sans-serif;cursor:pointer}.km-ghost:hover{background:rgba(255,255,255,.12)}
+.bundle .km-ghost{width:100%;margin-top:10px}.km-pb,.km-bb{display:flex;gap:10px;flex-wrap:wrap}.km-steps b.km-in{display:inline;font-size:inherit}.km-steps b.km-in:before{content:none}
+#kmHelp{max-width:860px;padding-bottom:36px}#kmHelp h2{font-size:32px;margin-bottom:10px}
+.km-cart:focus-visible,.km-ghost:focus-visible{outline:3px solid #29ABE2;outline-offset:2px}
+@media(max-width:900px){.priceRow>div[style]{flex-wrap:nowrap!important}.priceRow .add{width:auto!important}.km-pb,.km-bb{width:100%;flex-direction:column-reverse}.km-pb .km-ghost,.km-bb .km-ghost{width:100%}}

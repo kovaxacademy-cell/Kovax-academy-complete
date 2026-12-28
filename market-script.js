@@ -3,7 +3,7 @@
 const PAYPAL_CLIENT_ID="AYHMI8sH7vnVlOa8WDRSyH85V31GK_z7x8_NjjW7Dt2umkAgu2MSSGgLap1KEVcdil3-roUfIqVhctrZ";
 let products=[
 {id:'info',type:'book',title:'Enfòmatik',cat:'LIV PDF',price:2,img:'assets/book-real-informatique.jpg',desc:'Liv konplè ki kouvri baz enfòmatik, rezo sekirite, ak konsèp AI. Referans esansyèl pou tout etidyan.',meta:['PDF','Enfòmatik','Telechaje'],Telechaje:'Telechaje/informatique-kovax-academy.pdf',badge:'Teknoloji',people:false},
-{id:'english',type:'book',title:'Anglè Teknik',cat:'LIV PDF',price:2,img:'assets/book-real-english.jpg',desc:'Anglè, Pratik pale & odyo vizyèl.',meta:['Pale','Ekri','Konprann'],Telechaje:'Telechaje/english-comic-book-kovax.pdf',badge:'Konpetans',people:false},
+{id:'english',type:'book',title:'Anglè Jeneral',cat:'LIV PDF',price:2,img:'assets/book-real-english.jpg',desc:'Anglè, Pratik pale & odyo vizyèl.',meta:['Pale','Ekri','Konprann'],Telechaje:'Telechaje/english-comic-book-kovax.pdf',badge:'Konpetans',people:false},
 {id:'ai-video',type:'video',title:'Videyo AI Viral',cat:'FÒMASYON VIDEYO',price:25,img:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDgwMCI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iZyIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMxZDRlZDgiLz48c3RvcCBvZmZzZXQ9Ii41NSIgc3RvcC1jb2xvcj0iIzA2YjZkNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzhiNWNmNiIvPjwvbGluZWFyR3JhZGllbnQ+PGZpbHRlciBpZD0iYmx1ciI+PGZlR2F1c3NpYW5CbHVyIHN0ZERldmlhdGlvbj0iNDUiLz48L2ZpbHRlcj48L2RlZnM+CjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgZmlsbD0iIzAzMDcxMiIvPjxjaXJjbGUgY3g9IjE4MCIgY3k9IjE0MCIgcj0iMjQwIiBmaWxsPSIjMDZiNmQ0IiBvcGFjaXR5PSIuMzUiIGZpbHRlcj0idXJsKCNibHVyKSIvPjxjaXJjbGUgY3g9Ijk4MCIgY3k9IjYyMCIgcj0iMjgwIiBmaWxsPSIjOGI1Y2Y2IiBvcGFjaXR5PSIuMjgiIGZpbHRlcj0idXJsKCNibHVyKSIvPgo8ZyBvcGFjaXR5PSIuMTUiIHN0cm9rZT0iI2ZmZiI+PHBhdGggZD0iTTAgMTEwSDEyMDBNMCAyMjBIMTIwME0wIDMzMEgxMjAwTTAgNDQwSDEyMDBNMCA1NTBIMTIwME0wIDY2MEgxMjAwTTEyMCAwVjgwME0yNDAgMFY4MDBNMzYwIDBWODAwTTQ4MCAwVjgwME02MDAgMFY4MDBNNzIwIDBWODAwTTg0MCAwVjgwME05NjAgMFY4MDBNMTA4MCAwVjgwMCIvPjwvZz4KPHJlY3QgeD0iOTUiIHk9Ijk1IiB3aWR0aD0iMTAxMCIgaGVpZ2h0PSI2MTAiIHJ4PSI1OCIgZmlsbD0idXJsKCNnKSIgb3BhY2l0eT0iLjE4IiBzdHJva2U9InJnYmEoMjU1LDI1NSwyNTUsLjM1KSIvPgo8Y2lyY2xlIGN4PSIyNzUiIGN5PSIzMjUiIHI9IjExMCIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuMTgpIi8+PHRleHQgeD0iMjc1IiB5PSIzNjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iMTE1Ij7wn46sPC90ZXh0Pgo8cmVjdCB4PSI0NzAiIHk9IjIyNSIgd2lkdGg9IjQ4MCIgaGVpZ2h0PSI0MiIgcng9IjIxIiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LC43MikiLz48cmVjdCB4PSI0NzAiIHk9IjMxMCIgd2lkdGg9IjM3MCIgaGVpZ2h0PSIzMCIgcng9IjE1IiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LC40OCkiLz48cmVjdCB4PSI0NzAiIHk9IjM3MCIgd2lkdGg9IjQzMCIgaGVpZ2h0PSIzMCIgcng9IjE1IiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LC4zMikiLz4KPHRleHQgeD0iMTEwIiB5PSI3MzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSI2MiIgZm9udC13ZWlnaHQ9IjkwMCIgZmlsbD0id2hpdGUiPkFJIFZpZGVvIFZpcmFsPC90ZXh0Pjx0ZXh0IHg9IjExMCIgeT0iNzc4IiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiM2N2U4ZjkiPktPVkFYIEFDQURFTVkg4oCiIDIwMjY8L3RleHQ+PC9zdmc+',desc:'Aprann kreye videyo AI viral pou TikTok, YouTube ak Facebook.',meta:['Videyo','AI','Kontni Pro'],badge:'PREMIUM',access:'#'},
 {id:'capcut',type:'video',title:'Adobe Premiere Pro, Inshot Editing',cat:'FÒMASYON VIDEYO',price:25,img:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDgwMCI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iZyIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMxMTE4MjciLz48c3RvcCBvZmZzZXQ9Ii41NSIgc3RvcC1jb2xvcj0iIzIyZDNlZSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2VjNDg5OSIvPjwvbGluZWFyR3JhZGllbnQ+PGZpbHRlciBpZD0iYmx1ciI+PGZlR2F1c3NpYW5CbHVyIHN0ZERldmlhdGlvbj0iNDUiLz48L2ZpbHRlcj48L2RlZnM+CjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgZmlsbD0iIzAzMDcxMiIvPjxjaXJjbGUgY3g9IjE4MCIgY3k9IjE0MCIgcj0iMjQwIiBmaWxsPSIjMjJkM2VlIiBvcGFjaXR5PSIuMzUiIGZpbHRlcj0idXJsKCNibHVyKSIvPjxjaXJjbGUgY3g9Ijk4MCIgY3k9IjYyMCIgcj0iMjgwIiBmaWxsPSIjZWM0ODk5IiBvcGFjaXR5PSIuMjgiIGZpbHRlcj0idXJsKCNibHVyKSIvPgo8ZyBvcGFjaXR5PSIuMTUiIHN0cm9rZT0iI2ZmZiI+PHBhdGggZD0iTTAgMTEwSDEyMDBNMCAyMjBIMTIwME0wIDMzMEgxMjAwTTAgNDQwSDEyMDBNMCA1NTBIMTIwME0wIDY2MEgxMjAwTTEyMCAwVjgwME0yNDAgMFY4MDBNMzYwIDBWODAwTTQ4MCAwVjgwME02MDAgMFY4MDBNNzIwIDBWODAwTTg0MCAwVjgwME05NjAgMFY4MDBNMTA4MCAwVjgwMCIvPjwvZz4KPHJlY3QgeD0iOTUiIHk9Ijk1IiB3aWR0aD0iMTAxMCIgaGVpZ2h0PSI2MTAiIHJ4PSI1OCIgZmlsbD0idXJsKCNnKSIgb3BhY2l0eT0iLjE4IiBzdHJva2U9InJnYmEoMjU1LDI1NSwyNTUsLjM1KSIvPgo8Y2lyY2xlIGN4PSIyNzUiIGN5PSIzMjUiIHI9IjExMCIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuMTgpIi8+PHRleHQgeD0iMjc1IiB5PSIzNjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iMTE1Ij7inILvuI88L3RleHQ+CjxyZWN0IHg9IjQ3MCIgeT0iMjI1IiB3aWR0aD0iNDgwIiBoZWlnaHQ9IjQyIiByeD0iMjEiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsLjcyKSIvPjxyZWN0IHg9IjQ3MCIgeT0iMzEwIiB3aWR0aD0iMzcwIiBoZWlnaHQ9IjMwIiByeD0iMTUiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsLjQ4KSIvPjxyZWN0IHg9IjQ3MCIgeT0iMzcwIiB3aWR0aD0iNDMwIiBoZWlnaHQ9IjMwIiByeD0iMTUiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsLjMyKSIvPgo8dGV4dCB4PSIxMTAiIHk9IjczNSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjYyIiBmb250LXdlaWdodD0iOTAwIiBmaWxsPSJ3aGl0ZSI+Q2FwQ3V0IFBybzwvdGV4dD48dGV4dCB4PSIxMTAiIHk9Ijc3OCIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjI0IiBmaWxsPSIjNjdlOGY5Ij5LT1ZBWCBBQ0FERU1ZIOKAoiAyMDI2PC90ZXh0Pjwvc3ZnPg==',desc:'Montaj videyo rapid, soutit, efè, tranzisyon elatriye.',meta:['Videyo','Montaj','Mobil'],badge:'EDIT PRO',access:'#'},
 {id:'prompts',type:'prompt',title:'Pack Prompt sinematik 3D',cat:'PROMPT STORE',price:15,img:'assets/prompt-real.jpg',desc:'Prompt AI premium pou imaj, videyo sinematik, TikTok viral, Tikomik 3D.',meta:['Prompt','AI','Telechaje'],Telechaje:'Telechaje/prompt-pack-sample.txt',badge:'PROMPT'},
@@ -22,7 +22,7 @@ function applyBundle(){
   const old=el.querySelector('.bundle-old-price');if(old){old.style.display=save>0?'':'none';const x=old.querySelector('s');if(x)x.textContent=d(full);}
   ['.bundle-save-badge','.bundle-save-line'].forEach(q=>{const e=el.querySelector(q);if(e)e.style.display=save>0?'':'none';});
   set('.bundle-save-badge','Ekonomize '+d(save)+' ✦');set('.bundle-save-line','✅ Ou ekonomize '+d(save)+' kounye a');
-  const btn=el.querySelector('.bundle-btn');if(btn&&btn.lastChild)btn.lastChild.textContent=' 🛒 Achte Pake a '+d(bundleInfo.price);
+  const btn=el.querySelector('.bundle-btn');if(btn&&btn.lastChild)btn.lastChild.textContent=' Achte pake a '+d(bundleInfo.price);
 }
 async function loadProducts(){
   try{
@@ -45,7 +45,7 @@ function normalizeId(id){return legacyIdMap[id]||id;}
 cart=cart.map(i=>({id:normalizeId(i.id),qty:1})).filter((i,n,l)=>i.id&&l.findIndex(x=>x.id===i.id)===n);
 // BUG 2 FIX: money() toujou montre 2 desimal pou konsistans ($55.00 pa $55)
 function money(n){return '$'+Number(n).toFixed(2)}function productCard(p){
-if(p.type==='premium'){return `<article class="product premium-card" data-type="${p.type}" data-id="${p.id}"><div class="premium-shine"></div><div class="premium-orb orb1"></div><div class="premium-orb orb2"></div><div class="premium-orb orb3"></div><div class="premium-header"><div class="premium-crown">♛</div></div><div class="premium-body"><div class="premium-title-group"><div class="type" style="color:var(--gold);letter-spacing:.15em">${p.cat}</div><h3 class="premium-title">${p.title}</h3><p class="premium-desc">${p.desc}</p></div><div class="premium-perks"><div class="perk"><span>✦</span> Premiere Pro, Inshot</div><div class="perk"><span>✦</span> Tout videyo fòmasyon yo</div><div class="perk"><span>✦</span> Tout prompt pack yo</div><div class="perk"><span>✦</span> Metrize AI </div><div class="perk"><span>✦</span>TITO AI</div></div><div class="premium-price-row"><div class="premium-price-block"><div class="premium-price-label"></div><div class="premium-price-amount">${money(p.price)}<span></span></div></div><button class="premium-buy-btn" data-add-to-cart="${p.id}"><span class="btn-shimmer"></span>♛ Mete nan chanyo a</button></div></div></article>`;}
+if(p.type==='premium'){return `<article class="product premium-card" data-type="${p.type}" data-id="${p.id}"><div class="premium-shine"></div><div class="premium-orb orb1"></div><div class="premium-orb orb2"></div><div class="premium-orb orb3"></div><div class="premium-header"><div class="premium-crown">♛</div></div><div class="premium-body"><div class="premium-title-group"><div class="type" style="color:var(--gold);letter-spacing:.15em">${p.cat}</div><h3 class="premium-title">${p.title}</h3><p class="premium-desc">${p.desc}</p></div><div class="premium-perks"><div class="perk"><span>✦</span> Premiere Pro, Inshot</div><div class="perk"><span>✦</span> Tout videyo fòmasyon yo</div><div class="perk"><span>✦</span> Tout prompt pack yo</div><div class="perk"><span>✦</span> Metrize AI </div><div class="perk"><span>✦</span>TITO AI</div></div><div class="premium-price-row"><div class="premium-price-block"><div class="premium-price-label"></div><div class="premium-price-amount">${money(p.price)}<span></span></div></div><div class="km-pb"><button class="km-ghost" data-add-to-cart="${p.id}">Mete nan chanyo a</button><button class="premium-buy-btn" data-buy="${p.id}"><span class="btn-shimmer"></span>♛ Achte kounye a</button></div></div></div></article>`;}
 const mediaPanels={
 'info':`<div class="rich-media rm-info">
   <div class="rm-bg"></div>
@@ -104,7 +104,7 @@ const hasRichMedia = !!mediaPanels[p.id] && !p.customImg;
 const mediaHtml = hasRichMedia
   ? `<div style="position:relative">${mediaPanels[p.id]}<span class="label pcard-label">${p.badge}</span></div>`
   : `<div class="media"><span class="label">${p.badge}</span><img class="cover" src="${p.img||cartImage(p)}" alt="${p.title}" onerror="this.style.visibility='hidden';this.parentElement.style.minHeight='80px'"><div class="img-glow"></div></div>`;
-return `<article class="product" data-type="${p.type}" data-id="${p.id}">${mediaHtml}<div class="body"><div class="type">${p.cat}</div><h3>${p.title}</h3><p>${p.desc}</p><div class="pills">${p.meta.map(m=>`<span>${m}</span>`).join('')}</div><div class="priceRow"><div class="price">${money(p.price)}</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="km-more" data-more="${p.id}">Detay</button><button class="add" data-add-to-cart="${p.id}">🛒 Achte</button></div></div></div></article>`;}
+return `<article class="product" data-type="${p.type}" data-id="${p.id}">${mediaHtml}<div class="body"><div class="type">${p.cat}</div><h3>${p.title}</h3><p>${p.desc}</p><div class="pills">${p.meta.map(m=>`<span>${m}</span>`).join('')}</div><div class="priceRow"><div class="price">${money(p.price)}</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="km-more" data-more="${p.id}">Detay</button><button class="km-cart" data-add-to-cart="${p.id}" aria-label="Mete ${p.title} nan chanyo a" title="Mete nan chanyo a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11h10.6L20 7H6M12 8v5M9.5 10.5h5"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/></svg></button><button class="add" data-buy="${p.id}">Achte</button></div></div></div></article>`;}
 function render(){
   const q=(document.getElementById('search')?.value||'').toLowerCase();
   // Filtre selon rechèch sèlman (pa type) pou grids yo
@@ -162,10 +162,15 @@ function subtotal(){return cart.reduce((s,i)=>{const p=itemData(i.id);return p?s
 
 // Pa janm fè moun peye yon bagay ki deja nan pake a oswa nan Royal
 function tidy(){const h=x=>cart.some(i=>i.id===x);if(h('premium'))cart=cart.filter(i=>i.id==='premium');else if(h('bundle'))cart=cart.filter(i=>i.id!=='info'&&i.id!=='english')}
-function save(){tidy();try{localStorage.setItem('kovax_cart',JSON.stringify(cart));}catch(e){}updateCartCount()}
-function updateCartCount(){const c=document.getElementById('cartCount');if(c)c.textContent=cart.reduce((a,i)=>a+(Number(i.qty)||0),0)}
+// Achte yon sèl pwodwi san chanyo a: nou mete chanyo a sou kote, epi nou remèt li lè moun nan fèmen
+let STASH=null;
+function buyNow(id){id=normalizeId(id);if(!itemData(id))return;if(!STASH)STASH=cart;cart=[{id,qty:1}];openCart()}
+function paidOut(l){if(STASH){const b=l.some(i=>i.id==='bundle');STASH=STASH.filter(i=>!l.some(x=>x.id===i.id)&&!(b&&(i.id==='info'||i.id==='english')))}}
+function endBuyNow(){if(!STASH)return;cart=STASH;STASH=null;save()}
+function save(){tidy();if(!STASH)try{localStorage.setItem('kovax_cart',JSON.stringify(cart));}catch(e){}updateCartCount()}
+function updateCartCount(){const c=document.getElementById('cartCount');if(c)c.textContent=(STASH||cart).reduce((a,i)=>a+(Number(i.qty)||0),0)}
 function addToCart(id){id=normalizeId(id);const p=products.find(x=>x.id===id);if(!p){console.warn('[Kovax cart] Produit pa jwenn:',id);return;}const item=cart.find(x=>x.id===id);if(!item)cart.push({id,qty:1});save();openCart()}
-function addBundle(){if(!bundleInfo.active)return;cart=cart.filter(i=>!['info','english','enfo','anglè','bundle'].includes(i.id));cart.push({id:'bundle',qty:1});save();openCart()}
+function addBundle(){if(!bundleInfo.active)return;if(STASH)return buyNow('bundle');cart=cart.filter(i=>!['info','english','enfo','anglè','bundle'].includes(i.id));cart.push({id:'bundle',qty:1});save();openCart()}
 // FIX: itemData retounen objè ki valid toujou — bundle pa gen download string 'bundle', li gen 2 fichye separe
 function itemData(id){if(id==='bundle')return !bundleInfo.active?null:{id:'bundle',title:hx(bundleInfo.title),price:bundleInfo.price,ready:bundleInfo.ready,img:`data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB4Mj0iMSIgeTE9IjAiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjMjU2M2ViIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMjJkM2VlIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIHJ4PSIyMCIgZmlsbD0idXJsKCNnKSIvPjx0ZXh0IHg9IjUwJSIgeT0iNDAlIiBmb250LXNpemU9IjI4IiBmaWxsPSJ3aGl0ZSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXdlaWdodD0iYm9sZCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+UEFLRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgZm9udC1zaXplPSIxOCIgc3R5bGU9ImZpbGw6d2hpdGUiIGZvbnQtZmFtaWx5OkFyaWFsIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5FbmbDsm1hdGlrPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNzAlIiBmb250LXNpemU9IjE4IiBzdHlsZT0iZmlsbDp3aGl0ZSBmb250LWZhbWlseTpBcmlhbCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+KyBBbmdsw6g8L3RleHQ+PC9zdmc+`,download:null,bundlePack:true};id=normalizeId(id);const p=products.find(p=>p.id===id);return p||null;}
 
@@ -202,7 +207,7 @@ function drawZelle(){
   const z=document.getElementById('kpZelle');if(!z||selectedWallet!=='zelle'||!cart.length)return;
   const a=z.querySelector('.kz-a');if(z._z&&a){a.textContent=money(grandTotal());return;}
   KovaxPay.zelle(z,{amount:()=>grandTotal(),note:()=>'Kovax Market',who:{},body:()=>({kind:'market',items:cart,amount:grandTotal().toFixed(2)}),
-    done:()=>{cart=[];save();document.getElementById('cartItems').innerHTML='';const g=document.getElementById('kpGrid');g.style.display='none';document.querySelectorAll('#checkoutBox .total,#cartFee').forEach(e=>e.style.display='none');}});
+    done:()=>{paidOut(cart);cart=[];save();document.getElementById('cartItems').innerHTML='';const g=document.getElementById('kpGrid');g.style.display='none';document.querySelectorAll('#checkoutBox .total,#cartFee').forEach(e=>e.style.display='none');}});
 }
 // Egzanp chanyo pou editè pèman an nan admin lan (li pa sove anyen)
 window.kovaxPreviewCart=function(){const p=products[0];if(!p)return;cart=[{id:p.id,qty:1}];document.getElementById('drawer').classList.add('show');renderCart();loadPaypal();};
@@ -226,11 +231,11 @@ function continueEmail(){}
 function logoutUser(){}
 loadUser();
 function openCart(){const d=document.getElementById('drawer');if(!d)return;const g=document.getElementById('kpGrid');if(g&&g.style.display==='none'&&cart.length){g.style.display='';document.querySelectorAll('#checkoutBox .total,#cartFee').forEach(e=>e.style.display='');const z=document.getElementById('kpZelle');z.innerHTML='';z._z=null;}d.classList.add('show');document.documentElement.classList.add('km-lock');renderCart();loadPaypal()}
-function closeCart(){const d=document.getElementById('drawer');if(d)d.classList.remove('show');document.documentElement.classList.remove('km-lock');paypalRendered=false;}
+function closeCart(){const d=document.getElementById('drawer');if(d)d.classList.remove('show');document.documentElement.classList.remove('km-lock');endBuyNow();paypalRendered=false;}
 
 // BUG 1 FIX: removeItem rele renderCart() ET rechaje PayPal
 // BUG 4 FIX: qty kontròl — bouton + ak - ajoute
-function removeItem(id){id=normalizeId(id);cart=cart.filter(i=>i.id!==id);save();renderCart();paypalRendered=false;loadPaypal()}
+function removeItem(id){if(STASH)return closeCart();id=normalizeId(id);cart=cart.filter(i=>i.id!==id);save();renderCart();paypalRendered=false;loadPaypal()}
 function changeQty(id,delta){id=normalizeId(id);const item=cart.find(i=>i.id===id);if(!item)return;item.qty+=delta;if(item.qty<=0){cart=cart.filter(i=>i.id!==id);}save();renderCart();paypalRendered=false;loadPaypal();}
 
 
@@ -265,17 +270,12 @@ function upsell(){
 function openProduct(id){
   const p=itemData(id),d=document.getElementById('kmDlg');if(!p||!d)return;
   const inc=p.id==='bundle'?['info','english'].map(i=>products.find(x=>x.id===i)?.title).filter(Boolean):p.type==='premium'?products.filter(x=>x.type!=='premium').map(x=>x.title):(p.meta||[]).filter(m=>!/^(telechaje|achte|monthly)$/i.test(m)),old=p.id==='bundle'?bundleInfo.oldPrice:p.oldPrice,f=FEE.on?Math.ceil(((p.price+FEE.fix)/(1-FEE.pct/100)-p.price)*100-1e-6)/100:0;
-  d.innerHTML=`<button class="km-x" aria-label="Fèmen">×</button><div class="km-d">${miniCover(p)}<div><small>${kindName(p)}</small><h3 id="kmT">${p.title}</h3><p>${p.desc||(p.id==='bundle'?'Tou de liv yo ansanm pou yon pi bon pri.':'')}</p></div></div>${inc.length?`<h4>Sa ki ladan l</h4><ul>${inc.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}<h4>Kijan w ap resevwa l</h4><p>${p.ready===false?'Lyen an ap vini apre pèman an. Li p ap parèt touswit.':'Lyen telechajman an parèt sou paj la lè pèman an konfime.'}</p><div class="km-buy"><div><strong>${money(p.price)}</strong>${old>p.price?` <s>${money(old)}</s>`:''}${f?`<small>+ ${money(f)} frè sèvis</small>`:''}</div><button class="btn primary">Mete nan chanyo a</button></div>`;
-  d.querySelector('.km-x').onclick=()=>d.close();d.querySelector('.km-buy button').onclick=()=>{d.close();p.id==='bundle'?addBundle():addToCart(p.id)};d.onclick=e=>{if(e.target===d)d.close()};d.showModal();
+  d.innerHTML=`<button class="km-x" aria-label="Fèmen">×</button><div class="km-d">${miniCover(p)}<div><small>${kindName(p)}</small><h3 id="kmT">${p.title}</h3><p>${p.desc||(p.id==='bundle'?'Tou de liv yo ansanm pou yon pi bon pri.':'')}</p></div></div>${inc.length?`<h4>Sa ki ladan l</h4><ul>${inc.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}<h4>Kijan w ap resevwa l</h4><p>${p.ready===false?'Lyen an ap vini apre pèman an. Li p ap parèt touswit.':'Lyen telechajman an parèt sou paj la lè pèman an konfime.'}</p><div class="km-buy"><div><strong>${money(p.price)}</strong>${old>p.price?` <s>${money(old)}</s>`:''}${f?`<small>+ ${money(f)} frè sèvis</small>`:''}</div><div class="km-bb"><button class="km-ghost" data-c>Mete nan chanyo a</button><button class="btn primary" data-b>Achte kounye a</button></div></div>`;
+  d.querySelector('.km-x').onclick=()=>d.close();d.querySelector('[data-c]').onclick=()=>{d.close();p.id==='bundle'?addBundle():addToCart(p.id)};d.querySelector('[data-b]').onclick=()=>{d.close();buyNow(p.id)};d.onclick=e=>{if(e.target===d)d.close()};d.showModal();
 }
-document.addEventListener('click',e=>{const c=e.target.closest('.product[data-id]');if(c&&!e.target.closest('button,a'))openProduct(c.dataset.id);const b=e.target.closest('[data-more]');if(b)openProduct(b.dataset.more)});
-document.getElementById('kmFind')?.addEventListener('submit',async e=>{
-  e.preventDefault();const f=e.target,o=document.getElementById('kmOut'),b=f.querySelector('button');b.disabled=true;o.textContent='N ap chèche…';
-  try{const j=await(await fetch('/api/site?a=myorder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:f.elements.ref.value.trim(),email:f.elements.email.value.trim()})})).json();
-    o.innerHTML=!j.ok?`<p>${hx(j.error||'Eseye ankò.')}</p>`:j.status==='wait'?'<p>Nou resevwa kòmand ou a. N ap verifye pèman an.</p>':j.status!=='paid'?'<p>Kòmand sa a pa aktif. Ekri kovaxacademy@gmail.com.</p>':j.downloads.map(d=>d.url?`<a href="${hx(d.url)}" target="_blank" rel="noopener">${hx(d.title)}</a>`:`<p>${hx(d.title)}: fichye a poko pare. Ekri kovaxacademy@gmail.com.</p>`).join('');
-  }catch(x){o.innerHTML='<p>Koneksyon an pa pase. Eseye ankò.</p>'}b.disabled=false;
-});
+document.addEventListener('click',e=>{const c=e.target.closest('.product[data-id]');if(c&&!e.target.closest('button,a'))openProduct(c.dataset.id);const b=e.target.closest('[data-more]');if(b)openProduct(b.dataset.more);const y=e.target.closest('[data-buy]');if(y)buyNow(y.dataset.buy)});
 function renderCart(){
+  const ct=document.getElementById('kmCT');if(ct)ct.textContent=STASH?'Peye kounye a':'Chanyo ou';
   const box=document.getElementById('cartItems');
   const checkoutBox=document.getElementById('checkoutBox');
   if(!cart.length){
@@ -283,7 +283,7 @@ function renderCart(){
     box.innerHTML=`<div style="text-align:center;padding:32px 16px 24px">
       <div style="font-size:52px;margin-bottom:14px;opacity:.7">🛒</div>
       <p style="font-weight:900;font-size:17px;margin-bottom:8px">Chanyo ou a vid!</p>
-      <p class="small" style="margin-bottom:22px;line-height:1.6">Eksplore pwodwi yo epi klike sou<br><b style="color:var(--cyan)">Achte</b> pou ajoute yo.</p>
+      <p class="small" style="margin-bottom:22px;line-height:1.6">Eksplore pwodwi yo epi klike sou<br><b style="color:var(--cyan)">ti chanyo a</b> pou ajoute yo.</p>
       <button onclick="closeCart();document.getElementById('livres').scrollIntoView({behavior:'smooth'})" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--blue),var(--cyan),var(--purple));border:0;border-radius:14px;color:#fff;padding:13px 22px;font:900 14px Outfit;cursor:pointer;transition:.2s" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">🛒 Eksplore Market la</button>
     </div>`;
     paypalRendered=false;
@@ -293,7 +293,7 @@ function renderCart(){
     box.innerHTML=cart.map(i=>{
       const p=itemData(i.id);
       if(!p) return '';
-      return `<div class="cartItem">${miniCover(p)}<div class="km-ci"><b>${p.title}</b><small>${kindName(p)}</small></div><div class="km-cp"><strong>${money(p.price)}</strong><button class="km-rm" onclick="removeItem('${i.id}')" aria-label="Retire ${p.title}">Retire</button></div></div>`;
+      return `<div class="cartItem">${miniCover(p)}<div class="km-ci"><b>${p.title}</b><small>${kindName(p)}</small></div><div class="km-cp"><strong>${money(p.price)}</strong><button class="km-rm" onclick="removeItem('${i.id}')" aria-label="Retire ${p.title}">${STASH?'Anile':'Retire'}</button></div></div>`;
     }).join('');
   }
   upsell();
@@ -431,6 +431,7 @@ function showDownloads(j,ref){
 }
 function unlockDownloads(details,known){
   // Sove kòpi chanyo avan nou vide l
+  paidOut(cart);
   const paidCart = [...cart], paidTotal = grandTotal();
   localStorage.setItem('kovax_paid_orders', JSON.stringify(paidCart));
   (known?Promise.resolve(known):recordOrder(details,paidCart,paidTotal)).then(j=>setTimeout(()=>showDownloads(j,details?.id),0));
@@ -527,7 +528,7 @@ document.addEventListener('click',function(e){
   e.preventDefault();
   addToCart(btn.getAttribute('data-add-to-cart'));
 });
-Object.assign(window,{addToCart,removeItem,changeQty,openCart,closeCart,addBundle,render,setFilter,selectWallet,toggleMobileNav,closeMobileNav,goMarketSection,toggleSection});
+Object.assign(window,{buyNow,addToCart,removeItem,changeQty,openCart,closeCart,addBundle,render,setFilter,selectWallet,toggleMobileNav,closeMobileNav,goMarketSection,toggleSection});
 
 function toggleSection(id){
   if(window.innerWidth>900) return;
