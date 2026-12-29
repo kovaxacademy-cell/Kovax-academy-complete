@@ -5,11 +5,12 @@ import { ppOn } from './_paypal.js';
 import { enough, marketFee, marketPage, publicProducts, placeOrder, zelleSubmit, paypalOrder, payReady, ppCreate, ppCapture, settle } from './_market.js';
 import { certView, daily, renewInfo, stopAuto, subRecord, setSchedule, subCreate, nice } from './_students.js';
 import { rates } from './_fx.js';
+import { temoSend, temoPublic } from './_temo.js';
 import { visitAlert } from './_push.js';
 import { readId } from './_auth.js';
 import { esc } from './_resend.js';
 import { hit, hitFast, ip, sameSite } from './_guard.js';
-const LIM = { track: 400, error: 40, payment: 30, zelle: 15, order: 40, ppcreate: 40, ppcapture: 40, sched: 30, sub: 20, subcreate: 20 };
+const LIM = { track: 400, error: 40, payment: 30, zelle: 15, order: 40, ppcreate: 40, ppcapture: 40, sched: 30, sub: 20, subcreate: 20, temo: 6 };
 const cut = (v, n = 300) => String(v ?? '').slice(0, n);
 const body = (req) => { try { return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); } catch { return {}; } };
 const device = (ua = '') => /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|android|iphone/i.test(ua) ? 'mobile' : 'desktop';
@@ -30,6 +31,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ payReady: ready, settings: Object.fromEntries(s.filter(x => !x.key.startsWith('_')).map(x => [x.key, x.value])), content: Object.fromEntries(c.map(x => [x.key, x.value])) });
     }
     if (a === 'fx') { res.setHeader('Cache-Control', 'private, max-age=21600'); const f = await rates(); return res.status(200).json({ country: cut(req.headers['x-vercel-ip-country'], 2), at: f.at, r: f.r }); }
+    if (a === 'temo' && req.method === 'GET') { res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=300'); return res.status(200).json({ list: dbReady() ? await temoPublic() : [] }); }
     if (a === 'cron') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json(await daily()); }      // sèvè a rele l chak jou
     if (a === 'cert') { res.setHeader('Cache-Control', 'no-store'); if (await hit(`cert|${ip(req)}`, 3600) > 60) return res.status(429).json({ ok: false, error: 'Twòp demann. Tann yon ti moman.' }); return res.status(200).json(await certView(req.query.n, req.query.k)); }
     if (a === 'renew') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json(await renewInfo(req.query.t)); }
@@ -56,6 +58,7 @@ export default async function handler(req, res) {
       await alert;
     } else if (a === 'zelle') {
       return res.status(200).json(await zelleSubmit(b, cut(req.headers['x-vercel-ip-country'], 4)));
+    } else if (a === 'temo') { return res.status(200).json(await temoSend(b, cut(req.headers['x-vercel-ip-country'], 4)));
     } else if (a === 'sched') { return res.status(200).json(await setSchedule(b));
     } else if (a === 'subcreate') { return res.status(200).json(await subCreate(b));
     } else if (a === 'sub') { return res.status(200).json(await saveSub(b, cut(req.headers['x-vercel-ip-country'], 4)));

@@ -38,7 +38,7 @@ export async function pushAll(msg, only) {
   return { sent: codes.filter(c => c >= 200 && c < 300).length, codes };
 }
 const CN = { HT: 'Ayiti', DO: 'Repiblik Dominikèn', US: 'Etazini', CA: 'Kanada', FR: 'Frans', BR: 'Brezil', CL: 'Chili', MX: 'Meksik', ES: 'Espay', GP: 'Gwadloup', MQ: 'Matinik', GF: 'Giyàn', BS: 'Bahamas', TC: 'Turks ak Caicos', PR: 'Pòtoriko', CU: 'Kiba', JM: 'Jamayik' };
-const PG = { '/': 'Akèy', '/market': 'Market', '/enskripsyon': 'Enskripsyon', '/formulaire': 'Fòm enskripsyon', '/paiement': 'Pèman', '/kou': 'Kou yo', '/regleman': 'Règleman', '/app': 'App la', '/setifika': 'Sètifika' };
+const PG = { '/': 'Akèy', '/market': 'Market', '/enskripsyon': 'Enskripsyon', '/formulaire': 'Fòm enskripsyon', '/paiement': 'Pèman', '/kou': 'Kou yo', '/regleman': 'Règleman', '/app': 'App la', '/setifika': 'Sètifika', '/temwayaj': 'Temwayaj', '/konfyans': 'Konfyans', '/en': 'Paj anglè' };
 const land = (c) => { if (CN[c]) return CN[c]; try { return /^[A-Z]{2}$/.test(c) ? new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) : ''; } catch { return ''; } };
 const src = (r) => !r || /kovaxacademy|vercel/.test(r) ? '' : /google/.test(r) ? 'Google' : /facebook|fb\./.test(r) ? 'Facebook' : /instagram/.test(r) ? 'Instagram' : /tiktok/.test(r) ? 'TikTok' : /whatsapp|wa\.me/.test(r) ? 'WhatsApp' : /youtu/.test(r) ? 'YouTube' : r.replace(/^www\./, '').slice(0, 40);
 export const BOT = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|externalhit|inspectiontool|monitor|python|curl|wget/i;
