@@ -55,6 +55,10 @@
       "destination": "/temwayaj.html"
     },
     {
+      "source": "/nouvel",
+      "destination": "/nouvel.html"
+    },
+    {
       "source": "/kont",
       "destination": "/kont.html"
     },
