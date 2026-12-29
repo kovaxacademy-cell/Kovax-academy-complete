@@ -240,6 +240,11 @@ export const admin = {
     for (const [k, v, n] of [['schedule', schedule, 120], ['note', note, 1000], ['name', name, 120], ['phone', phone, 40]]) if (v !== undefined) up[k] = cut(v, n) || null;
     if (Object.keys(up).length) await patch(id, up); return { how: 'ok' };
   },
+  async studentDelete({ ids }) {   // pèman ak sètifika yo rete nan dosye yo
+    const L = (Array.isArray(ids) ? ids : []).map(Number).filter(Number.isInteger).slice(0, 200); if (!L.length) throw new Error('Chwazi yon etidyan.');
+    const R = await db(`students?id=in.(${L.join(',')})&select=*`), stop = R.find(isAuto); if (stop) throw new Error(`${stop.name || stop.email} gen pèman otomatik. Mete l sou “Kite kou a” anvan, pou pèman yo kanpe, epi efase l.`);
+    if (R.length) await db(`students?id=in.(${R.map(x => x.id).join(',')})`, { method: 'DELETE' }); return { n: R.length };
+  },
   async studentMail({ ids, subject, body }) {   // admin lan voye 5 pa 5
     if (!String(subject || '').trim() || !String(body || '').trim()) throw new Error('Mete yon sijè ak yon mesaj.');
     const out = []; for (const id of (ids || []).slice(0, 5)) { const s = await one(id); if (!s) continue; const f = (x) => String(x).replace(/\{non\}/gi, (s.name || '').split(' ')[0] || 'zanmi').slice(0, 6000);
