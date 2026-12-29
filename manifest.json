@@ -50,16 +50,6 @@
           "sizes": "96x96"
         }
       ]
-    },
-    {
-      "name": "Verifye yon sètifika",
-      "url": "/setifika",
-      "icons": [
-        {
-          "src": "/fav-setifika.png",
-          "sizes": "96x96"
-        }
-      ]
     }
   ],
   "screenshots": [

@@ -9,13 +9,13 @@
 Current prices and dates are shown on the site and can change. Payments are in US dollars by card, PayPal or Zelle.
 
 ## Certificate
-Students who finish a course receive a Kovax Academy certificate of completion with a unique number and a QR code. Anyone can verify it at https://www.kovaxacademy.com/setifika. It is not a government diploma, a university degree or a professional license.
+Students who finish a course receive a Kovax Academy certificate of completion. It is not a government diploma, a university degree or a professional license.
 
 ## Pages
 - [English overview](https://www.kovaxacademy.com/en): courses, prices and questions in English
 - [Home page](https://www.kovaxacademy.com/): in Haitian Creole
 - [Enrollment](https://www.kovaxacademy.com/enskripsyon): choose a course and enroll
-- [Certificate and trust](https://www.kovaxacademy.com/konfyans): what the certificate proves and how to check it
+- [Trust and safety](https://www.kovaxacademy.com/konfyans): payments, privacy and contact
 - [Student reviews](https://www.kovaxacademy.com/temwayaj): reviews sent by students and approved by the school
 - [Market](https://www.kovaxacademy.com/market): PDF books and digital products
 - [Terms and privacy](https://www.kovaxacademy.com/regleman)
