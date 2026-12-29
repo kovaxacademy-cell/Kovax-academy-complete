@@ -134,6 +134,14 @@ function render(){
     if(filter==='all') sec.style.display='';
     else sec.style.display=(sections[filter]===id)?'':'none';
   });
+  // Yon seksyon ki pa gen okenn pwodwi vizib pa parèt (ni meni li, ni kategori li)
+  [['book','livres','nav-liv',2],['video','formations','nav-form',3],['prompt','prompts','nav-prompt',4],['premium','premium','nav-premium',5]].forEach(function(x){
+    var no=!products.some(function(p){return p.type===x[0]})&&!(x[0]==='book'&&bundleInfo.active);
+    [document.getElementById(x[1]),document.getElementById(x[2]),document.querySelector('.chip:nth-child('+x[3]+')'),document.querySelector('.catCard:nth-child('+(x[3]-1)+')')].concat(x[0]==='premium'?[document.querySelector('.premiumTop')]:[]).forEach(function(e){if(e)e.toggleAttribute('data-none',no)});
+  });
+  document.querySelector('.bundle')?.toggleAttribute('data-none',!bundleInfo.active);
+  document.getElementById('products')?.toggleAttribute('data-none',new Set(products.map(p=>p.type)).size<2);
+  document.querySelector('.heroBtns .ghost')?.toggleAttribute('data-none',!products.some(p=>p.type==='video'));
   updateCartCount();
   // Re-kalkile scroll spy apre chanjman
   if(window._navSpy) setTimeout(window._navSpy, 50);
@@ -620,7 +628,7 @@ function toggleCart(){
   const drawer = document.getElementById('drawer');
   if(drawer && drawer.classList.contains('show')){
     closeCart();
-    const products = document.getElementById('products') || document.querySelector('.bundle') || document.querySelector('.products, .product-grid, .grid-products');
+    const products = ['products','livres'].map(i => document.getElementById(i)).find(x => x && x.offsetParent !== null);
     if(products){ setTimeout(()=>products.scrollIntoView({behavior:'smooth', block:'start'}),80); }
   }else{
     openCart();
@@ -646,7 +654,7 @@ function syncMobileSearch(value){
 }
 
 function goProducts(){
-  const el = document.getElementById('products') || document.getElementById('livres') || document.querySelector('.gridProducts,.product,.bundle');
+  const el = ['products','livres','formations','prompts','premium'].map(i => document.getElementById(i)).find(x => x && x.offsetParent !== null);
   if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
