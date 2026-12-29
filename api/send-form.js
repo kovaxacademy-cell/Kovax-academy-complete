@@ -2,6 +2,7 @@ import { page, p, btn, facts, site } from './_tpl.js';
 import { guard, cleanName, cleanText, isEmail, jsonBody } from './_guard.js';
 import { emailProof } from './send-code.js';
 import { db, dbReady } from './_db.js';
+import { newsOn } from './_nouvel.js';
 import { registered } from './_students.js';
 export default async function handler(req, res) {
 
@@ -18,6 +19,8 @@ export default async function handler(req, res) {
   const warnings = [];
   try { if (dbReady()) await db('messages', { method: 'POST', body: { kind: 'enskripsyon', name: fullName, email: studentEmail, phone: String(d.telephone || ''), subject: String(d.kou || d.cours || ''), body: `Nouvo enskripsyon: ${d.kou || d.cours || ''} ${d.prix || ''} ${d.detail || ''}`.trim(), data: d } }); } catch (e) {}
   try { if (dbReady()) await registered(d); } catch (e) { console.error('[registered]', e.message); }
+
+  if (raw.nouvel === true && d.email_verified === 'Wi') await newsOn(d.email, d.name, 'enskripsyon').catch(e => console.error('[nouvel]', e.message));
 
   const kou = d.kou || d.cours || '', isAng = /^ang/i.test(kou), pay = site('/paiement?kou=' + encodeURIComponent(/^[a-z0-9-]{2,60}$/.test(d.kou_id || '') ? d.kou_id : isAng ? 'anglais' : 'informatique')), adr = [d.adresse1, d.adresse2, d.vil, d.eta, d.zip, d.pays_adresse].filter(Boolean).join(', ');
   const adminHtml = page('Nouvo enskripsyon', facts({ Non: fullName, Email: studentEmail, 'Email verifye': d.email_verified, Telefòn: d.telephone, Kou: kou, Pri: d.prix, Detay: d.detail, Peyi: d.peyi || d.pays, Sèks: d.sex, 'Dat nesans': d.birthdate, Adrès: adr }) + btn('Wè etidyan an', site('/admin#stu')), { pre: `${fullName}: ${kou}`, why: 'Mesaj otomatik pou administratè Kovax Academy.' });

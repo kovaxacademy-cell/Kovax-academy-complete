@@ -6,6 +6,7 @@ import { enough, marketFee, marketPage, publicProducts, placeOrder, zelleSubmit,
 import { certView, daily, renewInfo, stopAuto, subRecord, setSchedule, subCreate, nice } from './_students.js';
 import { rates } from './_fx.js';
 import { kont } from './_kont.js';
+import { nouvel } from './_nouvel.js';
 import { temoSend, temoPublic } from './_temo.js';
 import { visitAlert } from './_push.js';
 import { readId } from './_auth.js';
@@ -37,6 +38,7 @@ export default async function handler(req, res) {
     if (a === 'cert') { res.setHeader('Cache-Control', 'no-store'); if (await hit(`cert|${ip(req)}`, 3600) > 60) return res.status(429).json({ ok: false, error: 'Twòp demann. Tann yon ti moman.' }); return res.status(200).json(await certView(req.query.n, req.query.k)); }
     if (a === 'renew') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json(await renewInfo(req.query.t)); }
     if (a === 'stop') return stopPage(req, res);
+    if (a === 'nouvel') return await nouvel(req, res);
     if (a === 'page') {
       const rows = await db(`pages?slug=eq.${encodeURIComponent(cut(req.query.slug, 60))}&published=eq.true&select=title,html`);
       if (!rows?.length) return res.status(404).setHeader('Content-Type', 'text/html; charset=utf-8').send('<h1>404</h1><a href="/">Retounen</a>');

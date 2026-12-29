@@ -6,6 +6,7 @@ import { hit, ip, isEmail } from './_guard.js';
 import { getConfig, sendResendEmail } from './_resend.js';
 import { page, p, code as codeBox } from './_tpl.js';
 import { certOwn, courseName, isAuto, monthly, payLink, stopLink } from './_students.js';
+import { newsHas, newsOn, newsOff } from './_nouvel.js';
 import { downloadsFor } from './_market.js';
 const DAYS = 30, enc = encodeURIComponent, low = (v) => String(v || '').trim().toLowerCase();
 const sign = (kind, email, exp, x = '') => linkSig(`kont-${kind}:${email}:${exp}:${x}`);
@@ -42,7 +43,7 @@ async function view(email) {
   const certs = S.length ? (await db(`certificates?student_id=in.(${S.map(s => s.id).join(',')})&select=no,course,date,revoked`)).filter(c => !c.revoked) : [];
   const books = []; for (const o of ord.slice(0, 20)) for (const d of await downloadsFor(o.items || [], 24).catch(() => [])) if (!books.some(x => x.url && x.url === d.url)) books.push({ title: d.title, url: d.url, kind: d.kind });
   return {
-    ok: true, email, name: S.find(s => s.name)?.name || '', phone: S.find(s => s.phone)?.phone || '',
+    ok: true, email, news: await newsHas(email).catch(() => false), name: S.find(s => s.name)?.name || '', phone: S.find(s => s.phone)?.phone || '',
     courses: S.map(s => {
       const late = s.status === 'anreta', auto = isAuto(s), mon = monthly(s);
       return { id: s.id, course: s.course, name: courseName(s.course), status: s.status, schedule: s.schedule || '', start: s.data?.start || s.session || '', monthly: mon, paid: s.months_paid, total: s.months_total, due: s.next_due, price: +s.data?.price || 0, auto, last4: s.data?.card?.last || '',
@@ -59,6 +60,7 @@ export async function kont(req, res, b) {
   if (b.do === 'antre') return verify(req, res, b);
   if (b.do === 'soti') { res.setHeader('Set-Cookie', cookie('', 0)); return { ok: true }; }
   const email = whoami(req); if (!email) return { ok: false, login: true };
+  if (b.do === 'nouvel') { if (b.on === true) await newsOn(email, '', 'kont'); else await newsOff(email); return { ok: true, news: b.on === true }; }
   if (b.do === 'telefon') { const v = String(b.phone || '').replace(/[^\d+()\s-]/g, '').trim().slice(0, 40); if (v.replace(/\D/g, '').length < 7) return { ok: false, error: 'Nimewo telefòn nan pa konplè.' }; await db(`students?email=eq.${enc(email)}`, { method: 'PATCH', body: { phone: v } }); return { ok: true, phone: v }; }
   return view(email);
 }

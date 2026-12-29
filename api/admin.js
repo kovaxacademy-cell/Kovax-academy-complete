@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import { hit, ip } from './_guard.js';
 import { makeToken, verifyToken, tokenAt } from './_auth.js';
 import { login, setPassword, dropMarket, pwInfo, fresh, savePaypal, paypalInfo, HIDDEN } from './_secrets.js';
+import { newsAdmin } from './_nouvel.js';
 import { temoAdmin } from './_temo.js';
 import { pushActions } from './_push.js';
 import { ppTest, ppReset, ppOn, payReady } from './_paypal.js';
@@ -32,7 +33,7 @@ async function visitStats(days, since) {
 
 const recent = (req) => Date.now() - tokenAt(req.headers.authorization) < 10 * 60e3;
 const actions = {
-  ...stu, ...temoAdmin, ...pushActions,
+  ...stu, ...temoAdmin, ...newsAdmin, ...pushActions,
   secInfo: async (_b, req) => ({ paypal: { ...await paypalInfo(), ok: await payReady() }, pw: await pwInfo(), recent: recent(req) }),
   async paypalSave({ secret }) {
     const s = String(secret || '').trim(); if (!/^[A-Za-z0-9_-]{40,200}$/.test(s)) throw new Error('Kle a pa gen bon fòma. Kopye tout Secret la nan PayPal.');
@@ -163,7 +164,7 @@ const actions = {
     { const own = !!process.env.RESEND_API_KEY && !/resend\.dev/i.test(process.env.RESEND_FROM || ''); checks.push({ name: 'Email bay kliyan yo', ok: own, level: 'avètisman', detail: own ? 'info@kovaxacademy.com' : 'Yo pa ka pati: verifye kle Resend la nan paramèt sèvè a' }); }
     try { await live('/', { method: 'POST', ms: 12000, base: process.env.KOVAX_AI_URL || 'https://kovax-ai.kovaxacademy.workers.dev', body: { messages: [{ role: 'system', content: 'Reponn ak yon sèl mo: ok' }, { role: 'user', content: 'ok' }] } }); checks.push({ name: 'Chat AI (Shama)', ok: true, detail: 'aktif' }); } catch { checks.push({ name: 'Chat AI (Shama)', ok: false, level: 'avètisman', detail: 'AI a pa reponn kounye a: chat la sèvi ak repons prè yo' }); }
     { const ki = keyInfo(); checks.push({ name: 'Kle Supabase (ekri done)', ok: ki.ok, level: 'erè', detail: ki.detail }); }
-    for (const t of ['settings', 'content', 'pages', 'visits', 'payments', 'errors', 'messages', 'market_products', 'market_orders', 'students']) { try { await db(`${t}?select=*&limit=1`); checks.push({ name: `Tab ${t}`, ok: true, detail: 'egziste' }); } catch (e) { checks.push({ name: `Tab ${t}`, ok: false, level: 'erè', detail: /PGRST205|42P01/.test(e.message) ? 'MANKE → egzekite supabase-fix.sql' : e.message.slice(0, 120) }); } }
+    for (const t of ['settings', 'content', 'pages', 'visits', 'payments', 'errors', 'messages', 'market_products', 'market_orders', 'students', 'subscribers', 'news']) { try { await db(`${t}?select=*&limit=1`); checks.push({ name: `Tab ${t}`, ok: true, detail: 'egziste' }); } catch (e) { checks.push({ name: `Tab ${t}`, ok: false, level: 'erè', detail: /PGRST205|42P01/.test(e.message) ? 'MANKE → egzekite supabase-fix.sql' : e.message.slice(0, 120) }); } }
     try { await db('settings?select=key&limit=1'); checks.push({ name: 'Baz done Supabase', ok: true, detail: 'konekte' }); } catch (e) { checks.push({ name: 'Baz done Supabase', ok: false, level: 'erè', detail: e.message.slice(0, 160) }); }
     try { await live('/live'); const r2 = await r2On(); checks.push({ name: 'Cloudflare (an dirèk + vizit)', ok: true, detail: 'konekte' }, { name: 'Cloudflare R2 (fichye)', ok: r2, level: 'avètisman', detail: r2 ? 'aktif' : 'pa reponn: fichye yo ale nan Supabase' }); } catch (e) { checks.push({ name: 'Cloudflare (an dirèk + vizit)', ok: false, level: 'avètisman', detail: e.message.slice(0, 120) }); }
     { const p = await paypalInfo(), ok = p.on && await payReady(); checks.push({ name: 'Verifikasyon PayPal', ok, level: 'avètisman', fix: 'paypal', detail: ok ? 'aktif' : p.on ? 'PayPal pa aksepte kle a' : 'Mete kle sekrè PayPal la' }); }

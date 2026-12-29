@@ -16,7 +16,7 @@ export function rich(text) {
     return (t ? p(t) : '') + urls.map(u => btn(/zoom\.us\/rec/i.test(u) ? 'Gade videyo a' : label(u), u)).join('');
   }).join('');
 }
-export function page(title, body, { pre = '', why = 'Ou resevwa mesaj sa a paske ou sèvi ak sit Kovax Academy.' } = {}) {
+export function page(title, body, { pre = '', why = 'Ou resevwa mesaj sa a paske ou sèvi ak sit Kovax Academy.', foot = '' } = {}) {
   const a = (t, u) => `<a href="${u}" style="color:${MUT};text-decoration:underline">${t}</a>`;
   return `<!doctype html><html lang="ht"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(title)}</title></head><body style="margin:0;padding:0;background:#eef1f7">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(pre || title)}${'&#847;&zwnj;&nbsp;'.repeat(40)}</div>
@@ -24,7 +24,7 @@ export function page(title, body, { pre = '', why = 'Ou resevwa mesaj sa a paske
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px">
 <tr><td align="center" bgcolor="${NAVY}" style="background:${NAVY};border-radius:16px 16px 0 0;padding:28px 20px 26px"><a href="${SITE}" style="text-decoration:none;color:#ffffff;${F}font-size:22px;font-weight:700"><img src="${SITE}/email-logo.png" width="150" alt="Kovax Academy" style="display:block;width:150px;height:auto;border:0;color:#ffffff"></a></td></tr>
 <tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:0 0 16px 16px;padding:34px 30px 18px"><h1 style="${F}margin:0 0 18px;font-size:26px;line-height:1.25;font-weight:700;color:${INK}">${esc(title)}</h1>${body}</td></tr>
-<tr><td align="center" style="${F}padding:24px 20px 8px;font-size:14px;line-height:1.7;color:${MUT}"><b style="color:${INK}">Kovax Academy</b><br>${a('Sit la', SITE)} &nbsp; ${a('Instagram', 'https://www.instagram.com/kovaxacademy2026/')} &nbsp; ${a('Facebook', 'https://www.facebook.com/share/1EJXDv6Xn5/')} &nbsp; ${a('YouTube', 'https://www.youtube.com/@KovaxAcademy')}<br>${a('kovaxacademy@gmail.com', 'mailto:kovaxacademy@gmail.com')}<br><span style="font-size:13px">${esc(why)}</span></td></tr>
+<tr><td align="center" style="${F}padding:24px 20px 8px;font-size:14px;line-height:1.7;color:${MUT}"><b style="color:${INK}">Kovax Academy</b><br>${a('Sit la', SITE)} &nbsp; ${a('Instagram', 'https://www.instagram.com/kovaxacademy2026/')} &nbsp; ${a('Facebook', 'https://www.facebook.com/share/1EJXDv6Xn5/')} &nbsp; ${a('YouTube', 'https://www.youtube.com/@KovaxAcademy')}<br>${a('kovaxacademy@gmail.com', 'mailto:kovaxacademy@gmail.com')}<br><span style="font-size:13px">${esc(why)}${foot ? '<br>' + foot : ''}</span></td></tr>
 </table></td></tr></table></body></html>`;
 }
 export const site = (path) => SITE + path;
