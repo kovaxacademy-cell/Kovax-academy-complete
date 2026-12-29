@@ -1,7 +1,7 @@
 /* KOVAX CLASS: pri, orè ak dat sesyon an. Admin lan modifye yo nan "Kou ak Pri". */
 (function () {
   'use strict';
-  var DEF = { price_informatique: 200, fee_informatique: 8, price_anglais: 45, fee_anglais: 5, months_anglais: 12, session_date: '2027-01-15',
+  var DEF = { price_informatique: 200, fee_informatique: 8, price_anglais: 45, fee_anglais: 5, months_anglais: 12, session_date: '2027-01-15', sched_informatique: 'Samdi ak dimanch: 3 PM - 6 PM',
     sched_anglais: 'Lendi, mèkredi, vandredi: 10h AM - 12h PM | 2h PM - 4h PM | 4h PM - 6h PM | 8h PM - 10h PM\nMadi, jedi, vandredi: 10h AM - 12h PM | 2h PM - 4h PM | 4h PM - 6h PM | 8h PM - 10h PM\nSamdi: 8h AM - 12h PM | 1h PM - 5h PM\nDimanch: 8h AM - 12h PM | 1h PM - 5h PM' };
   var MO = ['janvye', 'fevriye', 'mas', 'avril', 'me', 'jen', 'jiyè', 'out', 'septanm', 'oktòb', 'novanm', 'desanm'], S = {};
   function get(k) { var v = S[k], d = DEF[k]; if (typeof d === 'number') { v = parseFloat(v); return isNaN(v) ? d : v; } return v ? String(v) : d; }
@@ -46,14 +46,17 @@
     el.innerHTML = h + '</div>'; if (fk) { var z = Array.prototype.find.call(el.querySelectorAll('input'), function (x) { return x.name + '|' + x.value === fk; }); if (z) z.focus({ preventScroll: true }); }
     if (!el._on) { el._on = 1; el.addEventListener('change', function (e) { if (e.target.name !== 'Ore') return; el._s.t = e.target.value; plan(el); var b = el.querySelector('.sum'); if (b) b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }); }
   }
+  // Enfòmatik: yon sèl orè, kidonk pa gen chwa pou fè
+  function infSched() { return get('sched_informatique').split('\n').map(function (l) { return l.trim().replace(/\s*:\s*/, ', ').replace(/\s*\|\s*/g, ', '); }).filter(Boolean).join('; '); }
   function draw() {
+    document.querySelectorAll('[data-sched-info]').forEach(function (e) { e.textContent = infSched(); });
     document.querySelectorAll('[data-price]').forEach(function (e) { var v = get(e.getAttribute('data-price')); e.textContent = '$' + (v % 1 ? v.toFixed(2) : v); });
     document.querySelectorAll('[data-months]').forEach(function (e) { e.textContent = get('months_anglais'); });
     document.querySelectorAll('[data-session]').forEach(function (e) { var d = get('session_date'), t = nice(d, e.getAttribute('data-session') !== 'short'); e.textContent = e.hasAttribute('data-up') ? t.toUpperCase() : t; });
     document.querySelectorAll('[data-session-on]').forEach(function (e) { e.style.display = get('session_date') < today() ? 'none' : ''; });
     document.querySelectorAll('[data-sched]').forEach(function (e) { var k = e.getAttribute('data-sched'); if (k === 'plan') plan(e); else sched(e, k === 'pick'); });
   }
-  window.KovaxClass = { get: get, defaults: DEF, slots: slots, nice: nice, addMonths: add, draw: draw,
+  window.KovaxClass = { get: get, infSched: infSched, defaults: DEF, slots: slots, nice: nice, addMonths: add, draw: draw,
     second: function () { var t = today(), s = get('session_date'); return add(s > t ? s : t, 1); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', draw); else draw();
   document.addEventListener('kovax:ready', function (e) { S = (e.detail || {}).settings || {}; draw(); document.dispatchEvent(new Event('kovax:class')); });

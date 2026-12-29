@@ -338,6 +338,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
       <strong data-k="frm.10"> Kou w la chwazi:</strong>
       <div id="courseName" style="font-size:22px;font-weight:800;margin-top:6px;color:var(--cyan);">...</div>
       <div id="coursePrice" style="color:var(--muted);margin-top:4px;">...</div>
+      <div id="courseOre" hidden style="margin-top:8px;font-size:17px;font-weight:600">Orè: <span data-sched-info>Samdi ak dimanch, 3 PM - 6 PM</span></div>
     </div>
     <form id="studentForm" action="#" method="POST">
       <input type="hidden" name="_subject" value="Nouvo Enskripsyon — Kovax Academy">
@@ -705,6 +706,7 @@ function syncCourse(){
   if(kou === "anglais"){ sel.price = m(C.get("price_anglais")) + " / mwa"; sel.detail = "Pèman chak mwa pandan " + C.get("months_anglais") + " mwa"; }
   else sel.price = m(C.get("price_informatique"));
   document.getElementById("coursePrice").textContent = sel.price + " • " + sel.detail;
+  document.getElementById("courseOre").hidden = kou !== "informatique";
   document.getElementById("hiddenPrice").value = sel.price; document.getElementById("hiddenDetail").value = sel.detail;
 }
 syncCourse(); document.addEventListener("kovax:class", syncCourse);
