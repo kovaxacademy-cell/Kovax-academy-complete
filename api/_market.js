@@ -74,7 +74,7 @@ export async function ppCapture(b, country) {
   const r = await pp(`/v2/checkout/orders/${id}/capture`, { method: 'POST', rid: 'cap-' + id, body: {} }); let o = r.j;
   if (!r.ok) { const issue = o.details?.[0]?.issue; if (issue === 'ORDER_ALREADY_CAPTURED') o = await paypalOrder(id); else { console.error('PayPal capture', r.status, issue, o.debug_id); return { ok: false, declined: true, error: 'Kat la pa pase. Verifye enfòmasyon yo oswa eseye yon lòt kat.' }; } }
   const u = o.purchase_units?.[0] || {}, cap = (u.payments?.captures || []).find(c => c.status === 'COMPLETED'), wait = (u.payments?.captures || []).find(c => c.status === 'PENDING');
-  if (!cap && !wait) return { ok: false, declined: true, error: 'Bank ou a refize kat la. Eseye yon lòt kat.' };
+  if (!cap && !wait) return { ok: false, declined: true, error: 'Bank ou a refize kat la. Mande l pèmèt acha entènasyonal an dola, oswa eseye yon lòt kat.' };
   const tag = String(u.custom_id || cap?.custom_id || wait?.custom_id || ''); let email = cut(b.email, 120).trim(), name = cut(b.name, 120).trim(), course = tag.slice(2);
   if (tag === 'm') return { ...await placeOrder({ ref: id, items: b.items, email, name, amount: (cap || wait).amount?.value }, country), kind: 'market' };
   if (tag.startsWith('r:')) { const s = (await db(`students?id=eq.${+tag.slice(2)}&select=*`))[0]; if (s) { email = s.email; name = s.name; course = s.course; } }
