@@ -98,6 +98,6 @@ $('ak').addEventListener('click',function(e){var tt=e.target.closest('.tb button
  if(a&&/^\/paiement/.test(a.getAttribute('href'))){try{var n=(D.name||'').split(' ');localStorage.setItem('kovax_last_student',JSON.stringify({prenom:n[0]||'',nom:n.slice(1).join(' '),email:D.email,telephone:D.phone}));localStorage.setItem('studentEmail',D.email);localStorage.setItem('studentName',D.name||'');localStorage.setItem('kovax_course',a.dataset.pay)}catch(x){}}
  if(r){var p=D.payments[+r.dataset.r],d=$('rs');d.innerHTML='<h2 id="rst">Resi pèman</h2><p>Kovax Academy</p><dl data-usd-keep><dt>Non</dt><dd>'+E(D.name||D.email)+'</dd><dt>Kou</dt><dd>'+E(p.course)+(p.note?', '+E(p.note.toLowerCase()):'')+'</dd><dt>Dat</dt><dd>'+nice(p.date)+'</dd><dt>Metòd</dt><dd>'+E(p.method)+'</dd><dt>Referans</dt><dd>'+E(p.ref)+'</dd><dt>Montan</dt><dd data-usd-keep>'+M(p.amount)+' USD</dd></dl><div class="rw"><button class="bt" id="pr">Enprime oswa sove PDF</button><button class="bt g" id="cl">Fèmen</button></div>';d.showModal();$('pr').onclick=function(){print()};$('cl').onclick=function(){d.close()}}});
 document.addEventListener('kovax:class',function(){if(D)draw(D)});
-api({do:'mwen'}).then(function(j){if(j.ok)draw(j);else{login();if(!j.login&&j.error)say(j.error,1)}});
+api({do:'mwen'}).then(function(j){if(j.ok)draw(j);else{if(j.gone){try{['kovax_last_student','studentEmail','studentName','kovax_course','kx_form'].forEach(function(k){localStorage.removeItem(k)})}catch(x){}api({do:'soti'})}login();if(!j.login&&j.error)say(j.error,1)}});
 })();
 </script></body></html>
