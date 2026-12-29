@@ -2,6 +2,8 @@
 
 > Kovax Academy is an online school that teaches live computer and English classes to Haitian Creole speakers in the United States, Canada, Haiti, the Dominican Republic, Brazil, Chile, Mexico and anywhere else with internet.
 
+Kovax Academy is spelled with an "x". It is not related to Kovacs Academy or Kovacs Institute (tennis).
+
 ## Courses
 - Computer Skills (Enfòmatik): 4 months, live online, Saturday and Sunday 3 PM to 6 PM (Dominican Republic time, UTC-4). $200 plus an $8 enrollment fee, paid once for the full course. Computers, office tools, networking basics, online security.
 - General English (Anglè Jeneral): 12 months, live online, weekday or weekend time slots. $45 a month plus a one-time $5 enrollment fee. Students can stop at any time.

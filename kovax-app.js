@@ -59,6 +59,7 @@
       });
       window.addEventListener('pageshow', off); window.addEventListener('pagehide', off);
     }
+    if (!admin && window.top === window && !window.KovaxSound && !document.querySelector('script[src*="kovax-sounds"]')) { var sn = document.createElement('script'); sn.src = '/kovax-sounds.js'; sn.async = true; document.head.appendChild(sn); }
     // Pare pwochen paj la depi moun nan pral klike sou yon lyen
     if (!admin && window.top === window && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) { var sr = document.createElement('script'); sr.type = 'speculationrules'; sr.textContent = JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/api/*' } }, { not: { href_matches: '/admin*' } }, { not: { href_matches: '/market-admin*' } }] }, eagerness: 'moderate' }] }); document.head.appendChild(sr); }
     if ('serviceWorker' in navigator && window.top === window) navigator.serviceWorker.register('/sw.js').catch(function () {});
