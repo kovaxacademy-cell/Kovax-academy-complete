@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ht">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><style>@media(max-width:768px){.orbs .orb{filter:none!important;animation:none!important;will-change:auto!important;-webkit-mask:radial-gradient(closest-side,#000,transparent);mask:radial-gradient(closest-side,#000,transparent);scale:1.25}}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kovax Academy | Kou Enfòmatik ak Anglè an kreyòl sou entènèt</title>
 <meta name="description" content="Kou Enfòmatik ak Anglè an kreyòl, an dirèk sou entènèt. Klas nan semèn ak nan wikenn, sètifika Kovax Academy, ak liv PDF. Enskri depi nenpòt peyi.">
@@ -979,7 +979,7 @@ html { scroll-padding-top: 80px; }
 
 <meta name="theme-color" content="#06091A">
 <link rel="manifest" href="manifest.json">
-<script src="/kovax-class.js"></script>
+<script defer src="/kovax-class.js"></script>
 <script defer src="analytics.js"></script>
 
 <style id="kovax-loading-style">
@@ -999,7 +999,7 @@ html { scroll-padding-top: 80px; }
 </head>
 <body>
 <div id="kovaxLoader"><div class="kovax-loader-box"><div class="kovax-spinner"></div><strong data-k="index:1">KOVAX ACADEMY</strong><span data-k="index:2">Chargement...</span></div></div>
-<script>(function(){var h=function(){var l=document.getElementById('kovaxLoader');if(l)l.classList.add('hide')};if(document.readyState!=='loading')h();else document.addEventListener('readystatechange',h,{once:true});setTimeout(h,2500)})();</script>
+<script>(function(){var l=document.getElementById('kovaxLoader'),t0=Date.now(),first=0;try{first=innerWidth<=768&&!sessionStorage.getItem('kx_b');sessionStorage.setItem('kx_b','1')}catch(e){}var h=function(){if(l)setTimeout(function(){l.classList.add('hide')},Math.max(0,(first?450:0)-(Date.now()-t0)))};if(document.readyState!=='loading')h();else document.addEventListener('readystatechange',h,{once:true});setTimeout(h,6000)})();</script>
 
 <div class="mobile-menu" id="mobileMenu">
   <a data-k="index:3" href="#klas" onclick="closeMobileMenu()">Klas</a>

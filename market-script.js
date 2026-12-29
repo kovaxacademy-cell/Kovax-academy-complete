@@ -15,6 +15,7 @@ let bundleInfo={title:'Pake 2 Liv: Enfòmatik + Anglè',price:55,oldPrice:60,act
 const hx=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function applyBundle(){
   const el=document.querySelector('.bundle');if(!el)return;
+  [['info','.bk-info'],['english','.bk-english']].forEach(([id,q])=>{const p=products.find(x=>x.id===id),c=el.querySelector(q);if(p&&c){c.querySelector('.bk-title').textContent=new DOMParser().parseFromString(p.title,'text/html').body.textContent;c.querySelector('.bk-price-tag').textContent='$'+(Number.isInteger(+p.price)?+p.price:(+p.price).toFixed(2));}});
   el.style.display=bundleInfo.active?'':'none';
   const b=products.filter(p=>p.id==='info'||p.id==='english'),full=Number(bundleInfo.oldPrice)||0,save=full-bundleInfo.price;
   const set=(q,t)=>{const e=el.querySelector(q);if(e)e.textContent=t;},d=n=>'$'+(Number.isInteger(+n)?+n:(+n).toFixed(2));
@@ -24,11 +25,13 @@ function applyBundle(){
   set('.bundle-save-badge','Ekonomize '+d(save)+' ✦');set('.bundle-save-line','✅ Ou ekonomize '+d(save)+' kounye a');
   const btn=el.querySelector('.bundle-btn');if(btn&&btn.lastChild)btn.lastChild.textContent=' Achte pake a '+d(bundleInfo.price);
 }
-async function loadProducts(){
-  try{
-    const r=await fetch('/api/site?a=market');const j=await r.json();
+// Dènye vèsyon ki te byen chaje a parèt touswit; vèsyon sèvè a ranplase l depi li rive.
+let MKOK=false;
+function applyMarket(j){
     if(j.fee)FEE=j.fee;
+    if(window.KovaxMarketPage&&!KovaxMarketPage.preview)KovaxMarketPage.apply(j.page);
     if(!Array.isArray(j.products)||!j.products.length)return;
+    MKOK=true;
     const b=j.products.find(p=>p.type==='bundle');bundleInfo=b?{title:b.title,price:b.price,oldPrice:b.oldPrice,ready:b.ready,active:true}:{...bundleInfo,active:false};
     products=j.products.filter(p=>p.type!=='bundle').map(p=>({...p,title:hx(p.title),cat:hx(p.cat),desc:hx(p.desc),badge:hx(p.badge),meta:(p.meta||[]).map(hx),customImg:!!p.img,img:hx(p.img||(BUILTIN[p.id]||{}).img||'')}));
     const n=cart.length;cart=cart.filter(i=>itemData(i.id));tidy();if(cart.length!==n)save();
@@ -36,7 +39,15 @@ async function loadProducts(){
     // Pa pwomèt telechajman touswit si pa gen fichye ki monte
     if(!j.products.some(p=>p.ready))document.querySelectorAll('.trust div,.benefit strong,.bundle-guarantee').forEach(e=>e.childNodes.forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace(/Telechajman imedya/i,'Pwodwi dijital')}));
     if(document.getElementById('drawer')?.classList.contains('show')){renderCart();paypalRendered=false;loadPaypal();}
-  }catch(e){}
+}
+window.kovaxMarketApply=applyMarket;
+async function loadProducts(){
+  if(window.KovaxMarketPage&&KovaxMarketPage.preview)return;
+  let had='';try{had=localStorage.getItem('kx_mk')||'';if(had)applyMarket(JSON.parse(had));}catch(e){}
+  for(let t=0;t<3;t++){
+    try{const r=await fetch('/api/site?a=market'),x=await r.text(),j=JSON.parse(x);if(!r.ok)throw 0;if(x!==had){applyMarket(j);try{localStorage.setItem('kx_mk',x)}catch(e){}}return;}catch(e){await new Promise(r=>setTimeout(r,1500));}
+  }
+  if(!MKOK)['productGrid','videoGrid','promptGrid','premiumGrid'].forEach((id,i)=>{document.getElementById(id).innerHTML=i?'':'<p class="small">Pwodwi yo pa ka chaje. Verifye entènèt ou, epi <a href="/market">rechaje paj la</a>.</p>'});
 }
 let cart=(function(){try{return JSON.parse(localStorage.getItem('kovax_cart')||'[]');}catch(e){return [];}})();let filter='all';
 // FIX CHARYO: ansyen ID yo te diferan (enfo/anglè/videyo AI/inshot/prompt). Sa te ka fè pwodwi pa monte nan charyo.
@@ -106,6 +117,7 @@ const mediaHtml = hasRichMedia
   : `<div class="media"><span class="label">${p.badge}</span><img class="cover" src="${p.img||cartImage(p)}" alt="${p.title}" onerror="this.style.visibility='hidden';this.parentElement.style.minHeight='80px'"><div class="img-glow"></div></div>`;
 return `<article class="product" data-type="${p.type}" data-id="${p.id}">${mediaHtml}<div class="body"><div class="type">${p.cat}</div><h3>${p.title}</h3><p>${p.desc}</p><div class="pills">${p.meta.map(m=>`<span>${m}</span>`).join('')}</div><div class="priceRow"><div class="price">${money(p.price)}</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="km-more" data-more="${p.id}">Detay</button><button class="km-cart" data-add-to-cart="${p.id}" aria-label="Mete ${p.title} nan chanyo a" title="Mete nan chanyo a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11h10.6L20 7H6M12 8v5M9.5 10.5h5"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/></svg></button><button class="add" data-buy="${p.id}">Achte</button></div></div></div></article>`;}
 function render(){
+  if(!MKOK){const k='<article class="product km-sk" aria-hidden="true"><div class="media"></div><div class="body"><i></i><i></i><i></i></div></article>';document.getElementById('productGrid').innerHTML=k+k;document.getElementById('videoGrid').innerHTML=k+k;document.getElementById('promptGrid').innerHTML=k;document.getElementById('premiumGrid').innerHTML=k;updateCartCount();return}
   const q=(document.getElementById('search')?.value||'').toLowerCase();
   // Filtre selon rechèch sèlman (pa type) pou grids yo
   const all=products.filter(p=>(`${p.title} ${p.cat} ${p.desc}`).toLowerCase().includes(q));
@@ -680,18 +692,6 @@ document.addEventListener('keydown', function(e){
   }
 });
 
-
-
-// ✅ Retire loading screen market la apre paj la fin pare
-document.addEventListener('DOMContentLoaded', function(){
-  const loader = document.getElementById('kovaxLoader');
-  if(loader){
-    setTimeout(function(){
-      loader.classList.add('hide');
-      setTimeout(function(){ loader.remove(); }, 650);
-    }, 0);
-  }
-});
 
 
 /* ✅ KOVAX MARKET — menm sound effects ak paj akèy la

@@ -47,6 +47,15 @@
     css(); if (alone()) { document.documentElement.classList.add('kx-app'); try { localStorage.setItem('kovax_app', '1'); } catch (x) {} nav(); }
     if (!admin && !document.querySelector('link[rel=manifest]')) { var l = document.createElement('link'); l.rel = 'manifest'; l.href = '/manifest.json'; document.head.appendChild(l); }
     var b = document.getElementById('apb'); if (b && !alone()) b.hidden = false; card();
+    // Boul la parèt touswit lè yon moun peze yon lyen, jiskaske lòt paj la louvri
+    if (!admin && window.top === window) {
+      var ball = null, wait = null, off = function () { clearTimeout(wait); if (ball) ball.style.display = 'none'; };
+      document.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank' || a.hasAttribute('download') || a.origin !== location.origin || (a.pathname === location.pathname && a.search === location.search)) return;
+        wait = setTimeout(function () { if (!ball) { ball = document.createElement('div'); ball.setAttribute('role', 'status'); ball.setAttribute('aria-label', 'Ap chaje'); ball.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgba(6,9,26,.72)'; ball.innerHTML = '<style>@keyframes kxBall{to{transform:rotate(360deg)}}</style><i style="width:58px;height:58px;box-sizing:border-box;border-radius:50%;border:4px solid rgba(255,255,255,.14);border-top-color:#29ABE2;animation:kxBall .8s linear infinite"></i>'; document.body.appendChild(ball); } ball.style.display = 'grid'; setTimeout(off, 8000); }, 120);
+      });
+      window.addEventListener('pageshow', off); window.addEventListener('pagehide', off);
+    }
     // Pare pwochen paj la depi moun nan pral klike sou yon lyen
     if (!admin && window.top === window && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) { var sr = document.createElement('script'); sr.type = 'speculationrules'; sr.textContent = JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/api/*' } }, { not: { href_matches: '/admin*' } }, { not: { href_matches: '/market-admin*' } }] }, eagerness: 'moderate' }] }); document.head.appendChild(sr); }
     if ('serviceWorker' in navigator && window.top === window) navigator.serviceWorker.register('/sw.js').catch(function () {});
