@@ -348,7 +348,7 @@ section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction
 <meta name="theme-color" content="#06091A">
 <link rel="manifest" href="manifest.json">
 <script src="/kovax-pay.js"></script>
-<script src="/kovax-class.js"></script><style>@media(max-width:768px){.orbs .orb{filter:none!important;animation:none!important;will-change:auto!important;-webkit-mask:radial-gradient(closest-side,#000,transparent);mask:radial-gradient(closest-side,#000,transparent);scale:1.25}}</style>
+<script src="/kovax-class.js"></script><script src="/kovax-steps.js"></script><style>@media(max-width:768px){.orbs .orb{filter:none!important;animation:none!important;will-change:auto!important;-webkit-mask:radial-gradient(closest-side,#000,transparent);mask:radial-gradient(closest-side,#000,transparent);scale:1.25}}</style>
 <script defer src="analytics.js"></script>
 
 <style id="kovax-loading-style">
@@ -384,8 +384,7 @@ section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction
 
 <section>
   <div class="pay-box">
-    <div class="pay-float-badge"><span class="pay-float-dot"></span>Etap 3 Pèman Sekirize</div>
-    <p class="section-label" data-k="pay.7">// Kovax Academy</p>
+    <div id="kstPay"></div>
     <h1 class="section-title" data-k="pay.8">Finalize Pèman Ou</h1>
     <p id="studentGreet" style="color:var(--muted);font-size:15px;margin-bottom:2px;"></p>
 
@@ -891,6 +890,7 @@ async function initPayPal(){
 }
 
 document.addEventListener("kovax:fx", updateSummary);
+if(!new URLSearchParams(location.search).get("r") && window.KovaxSteps) KovaxSteps(document.getElementById("kstPay"), "peman", _K.isAng ? "anglais" : _K.rawKou.replace(/[^a-z0-9-]/g, "") || "informatique");
 /* ══ DEMARE ══ */
 (async function _boot(){
   // Guard kont double-call

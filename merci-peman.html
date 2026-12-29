@@ -261,6 +261,7 @@ h1 .hi{background:linear-gradient(135deg,var(--green),var(--cyan));-webkit-backg
 ══════════════════════════════════════ */
 const params  = new URLSearchParams(window.location.search);
 const student = JSON.parse(localStorage.getItem("kovax_last_student") || "{}");
+try{ localStorage.removeItem("kx_form"); }catch(e){}
 
 const rawKou  = (params.get("kou") || localStorage.getItem("kovax_course") || "informatique").toLowerCase();
 const isAng   = rawKou.includes("ang");

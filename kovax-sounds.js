@@ -1,4 +1,4 @@
-/* KOVAX SON v7: ti son teknoloji, fèt pa navigatè a menm (pa gen fichye pou chaje).
+/* KOVAX SON v8: ti kou dous tankou yon vibrasyon, fèt pa navigatè a menm (pa gen fichye pou chaje).
    Yon son sèlman lè moun nan peze yon bagay. Admin lan ka koupe yo, chanje volim, oswa mete pwòp fichye l. */
 (function () {
   'use strict';
@@ -8,7 +8,7 @@
   // Yon ti eko kout bay son yo yon espas "teknoloji"; yon limitè anpeche yo vin fò
   function out(c) {
     if (OUT && OUT.c === c) return OUT.n; var n = c.createGain(), lim = c.createDynamicsCompressor(), dl = c.createDelay(.3), fb = c.createGain(), wet = c.createGain(), lp = c.createBiquadFilter();
-    lim.threshold.value = -10; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .12; dl.delayTime.value = .085; fb.gain.value = .22; wet.gain.value = .2; lp.type = 'lowpass'; lp.frequency.value = 3800;
+    lim.threshold.value = -10; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .12; dl.delayTime.value = .06; fb.gain.value = 0; wet.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 3800;
     n.connect(lim); n.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(lim); lim.connect(c.destination); OUT = { c: c, n: n }; return n;
   }
   // Yon nòt: soti nan f0 rive nan f1, pandan d segond
@@ -22,31 +22,30 @@
     var c = ac(); if (!c) return; d = d || .018; var t = c.currentTime + .005 + (at || 0), L = Math.max(8, Math.floor(c.sampleRate * d)), b = c.createBuffer(1, L, c.sampleRate), x = b.getChannelData(0); for (var i = 0; i < L; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 3);
     var s = c.createBufferSource(), p = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; p.type = 'bandpass'; p.frequency.value = f || 3000; p.Q.value = 1.1; g.gain.value = v * vol; s.connect(p); p.connect(g); g.connect(out(c)); s.start(t);
   }
+  // Ti kou dous, tankou yon vibrasyon: nòt ba, kout, preske san bri
+  function b(v, at, f) { n(f || 230, (f || 230) * .55, .034, v, at); k(v * .16, 1500, at, .008); }
+  // Vrè vibrasyon lè telefòn nan pèmèt li (Android; iPhone ki gen bouton "switch")
+  var IOS = /iP(hone|od)/.test(navigator.userAgent);
+  function buzz(p) {
+    try { if (navigator.vibrate) return void navigator.vibrate(p); } catch (e) {}
+    if (!IOS) return; var N = Array.isArray(p) ? Math.ceil(p.length / 2) : 1;
+    for (var i = 0; i < N; i++) setTimeout(function () { try { var l = document.createElement('label'), x = document.createElement('input'); x.type = 'checkbox'; x.setAttribute('switch', ''); l.style.display = 'none'; l.appendChild(x); document.head.appendChild(l); l.click(); l.remove(); } catch (e) {} }, i * 90);
+  }
+  function tap(v, f, p) { return function () { b(v, 0, f); buzz(p || 8); }; }
+  function two(v, f1, f2, gap, p) { return function () { b(v, 0, f1); b(v * .85, gap, f2); buzz(p || [7, 40, 7]); }; }
   var S = {
-    hover: noop, cardHover: noop, inputFocus: noop, keystroke: noop, welcome: noop, welcomeChoice: noop, welcomeForm: noop, welcomePayment: noop, shopBell: noop,
-    btnPrimary: function () { k(.5, 3400); n(520, 1040, .11, .2, 0, 'triangle'); n(1560, 1560, .16, .09, .055); },
-    btnSecondary: function () { k(.42, 2600); n(1250, 820, .055, .13); },
-    cardSelect: function () { k(.45, 2200); n(660, 660, .08, .15, 0, 'triangle'); k(.3, 4200, .07); n(990, 990, .14, .13, .07); },
-    step: function () { k(.35, 3000); n(740, 1110, .09, .13); },
-    fieldOK: function () { n(880, 880, .06, .08); n(1320, 1320, .1, .07, .05); },
-    error: function () { n(300, 230, .12, .16, 0, 'square'); n(230, 180, .16, .14, .13, 'square'); },
-    woosh: function () { k(.4, 1400, 0, .16); n(300, 900, .16, .07); },
-    faqOpen: function () { k(.3, 3000); n(600, 950, .1, .2); }, faqClose: function () { k(.3, 2400); n(900, 560, .1, .18); },
-    menuOpen: function () { k(.35, 1800, 0, .07); n(420, 1050, .13, .13, 0, 'triangle'); }, menuClose: function () { k(.3, 1600, 0, .06); n(1000, 420, .12, .11, 0, 'triangle'); },
-    backTop: function () { n(480, 1440, .2, .12); k(.25, 3600, .14); },
-    copy: function () { k(.4, 4000); n(1480, 1480, .07, .11, .03); }, toggleOn: function () { k(.45, 2800); n(700, 1050, .08, .14); }, toggleOff: function () { k(.4, 2200); n(900, 600, .08, .12); },
-    chatOpen: function () { n(660, 660, .09, .13); n(990, 990, .09, .12, .07); n(1320, 1320, .18, .11, .14); }, chatClose: function () { n(990, 990, .07, .1); n(660, 660, .12, .1, .06); },
-    msgSend: function () { k(.3, 3800); n(700, 1500, .1, .12); }, msgRecv: function () { n(1180, 1180, .08, .1); n(880, 880, .14, .1, .08); },
-    addCart: function () { k(.45, 2600); n(988, 988, .07, .15, 0, 'triangle'); n(1319, 1319, .24, .15, .07, 'triangle'); },
-    notify: function () { n(1047, 1047, .1, .11); n(1397, 1397, .2, .1, .1); }, payment: noop,
-    success: function () { [523, 659, 784, 1047].forEach(function (f, i) { n(f, f, .22, .1, i * .085, 'triangle'); }); n(2093, 2093, .5, .05, .34); },
-    triumph: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { n(f, f, .26, .1, i * .095, 'triangle'); }); n(1568, 1568, .6, .08, .48); n(2093, 2093, .7, .05, .52); }
+    hover: noop, cardHover: noop, inputFocus: noop, keystroke: noop, welcome: noop, welcomeChoice: noop, welcomeForm: noop, welcomePayment: noop, shopBell: noop, payment: noop,
+    btnPrimary: tap(.2, 240, 12), btnSecondary: tap(.12, 260, 6), cardSelect: two(.075, 220, 290, .055, 14), step: tap(.12, 280, 6), fieldOK: tap(.1, 320, 6), error: two(.085, 170, 150, .1, [18, 60, 18]), woosh: tap(.1, 200, 6),
+    faqOpen: tap(.13, 270, 7), faqClose: tap(.11, 210, 6), menuOpen: tap(.14, 260, 8), menuClose: tap(.11, 200, 6), backTop: tap(.13, 280, 8), copy: two(.06, 300, 300, .06), toggleOn: tap(.14, 300, 8), toggleOff: tap(.12, 210, 7),
+    chatOpen: tap(.14, 270, 8), chatClose: tap(.11, 200, 6), msgSend: tap(.13, 300, 7), msgRecv: two(.05, 260, 320, .07), addCart: two(.075, 240, 320, .06, 14), notify: two(.06, 280, 340, .08),
+    success: function () { b(.07, 0, 230); b(.065, .09, 290); b(.06, .18, 360); n(523, 523, .32, .012, .2); buzz([12, 60, 12, 60, 20]); },
+    triumph: function () { b(.07, 0, 230); b(.065, .1, 290); b(.06, .2, 360); n(523, 523, .4, .013, .22); n(784, 784, .5, .009, .34); }
   };
   // Volim, son pa ou, ak on/off soti nan admin lan (sound_on, sound_vol, snd_<non>)
   Object.keys(S).forEach(function (name) {
     var f = S[name]; S[name] = function () {
       var s = window.KOVAX_SETTINGS || {}, v = s.sound_vol == null || s.sound_vol === '' ? 50 : Math.max(0, Math.min(100, +s.sound_vol || 0)); if (!isOn || !v || s.sound_on === false || s.sound_on === 'false') return; var u = s['snd_' + name];
-      if (f === noop && !u) return; if (Date.now() - last < 70) return; last = Date.now(); vol = v / 100 * 2.8;
+      if (f === noop && !u) return; if (Date.now() - last < 70) return; last = Date.now(); vol = v / 100 * 1.1;
       if (u) { try { var a = new Audio(u); a.volume = Math.min(1, v / 100); a.play().catch(noop); } catch (e) {} return; }
       var c = ac(); if (!c) return; if (c.state === 'running') f(); else c.resume().then(f).catch(noop);
     };
