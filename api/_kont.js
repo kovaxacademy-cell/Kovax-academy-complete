@@ -41,6 +41,7 @@ async function verify(req, res, b) {
 async function view(email) {
   const [S, pays, ord, L] = await Promise.all([students(email), mine('payments', email, 'ref,created_at,method,status,amount,course,note'), orders(email), db('settings?key=eq._class_links&select=value').then(r => r[0]?.value || {})]);
   const certs = S.length ? (await db(`certificates?student_id=in.(${S.map(s => s.id).join(',')})&select=no,course,date,revoked,pending`)).filter(c => !c.revoked && !c.pending) : [];
+  if (!S.length && !ord.length && !pays.length) return { ok: false, login: true, gone: true };
   const books = []; for (const o of ord.slice(0, 20)) for (const d of await downloadsFor(o.items || [], 24).catch(() => [])) if (!books.some(x => x.url && x.url === d.url)) books.push({ title: d.title, url: d.url, kind: d.kind });
   return {
     ok: true, email, news: await newsHas(email).catch(() => false), name: S.find(s => s.name)?.name || '', phone: S.find(s => s.phone)?.phone || '',

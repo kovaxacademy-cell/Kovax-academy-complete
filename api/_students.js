@@ -5,6 +5,9 @@ import { signId, readId, linkSig, same } from './_auth.js';
 import { pp, ppOn } from './_paypal.js';
 import { sendStudent, sendCert, notifyAdmin } from './_mail.js';
 import { pushAll } from './_push.js';
+import { media } from './_live.js';
+import { certDef, cleanTx, freeze, fullTx } from './_certxt.js';
+const certTxt = async () => (await db('settings?key=eq._cert_txt&select=value'))[0]?.value || {};
 export const SITE = (process.env.SITE_URL || 'https://www.kovaxacademy.com').replace(/\/+$/, '');
 const cut = (v, n) => String(v ?? '').slice(0, n), num = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; }, enc = encodeURIComponent;
 const slug = (c) => String(c || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -57,7 +60,7 @@ export async function certView(n, k) {
   const no = String(n || '').trim().toUpperCase(); if (!/^KVX-\d{1,9}-[A-Z2-9]{8}$/.test(no)) return byName(n);
   const c = await oneCert(`no=eq.${no}`); if (!c || c.pending) return { ok: false }; if (c.revoked) return { ok: true, off: true, no };
   const full = !!k && same(String(k), certKey(no));
-  return { ok: true, full, no, name: c.name, course: c.course, lang: c.lang, date: c.date, signer: c.signer, texts: c.texts || {}, sign: full ? c.sign : '', url: certUrl(no) };
+  return { ok: true, full, no, name: c.name, course: c.course, lang: c.lang, date: c.date, signer: c.signer, texts: fullTx(c, await certTxt()), sign: full ? c.sign : '', url: certUrl(no) };
 }
 // ---- Sètifika ki pare poukont yo: lè dat kou a fini epi tout pèman yo fèt, nou prepare l. Li pa valab toutotan admin lan pa siyen l. ----
 const LAST = { informatique: 4 };
@@ -241,7 +244,7 @@ export const admin = {
     if (signer) await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_cert_signer', value: who, updated_at: new Date().toISOString() } });
     for (const id of (ids || []).slice(0, 10)) {
       const c = await oneCert(`id=eq.${+id}`); if (!c || !c.pending) continue; const g = c.sign || sign || S._cert_sign; if (!g) throw new Error('Siyen yon fwa anvan, epi eseye ankò.');
-      await db(`certificates?id=eq.${c.id}`, { method: 'PATCH', body: { sign: g, signer: c.signer || who, pending: false, updated_at: new Date().toISOString() } });
+      await db(`certificates?id=eq.${c.id}`, { method: 'PATCH', body: { sign: g, signer: c.signer || who, pending: false, texts: { ...(c.texts || {}), z: freeze(c, await certTxt()) }, updated_at: new Date().toISOString() } });
       const m = await mailCert({ ...c, signer: c.signer || who }); out.push({ id: c.id, name: c.name, ok: !!m.emailed, reason: m.reason || '' }); if (ids.length > 1) await new Promise(y => setTimeout(y, 550));
     }
     return out;
@@ -261,11 +264,30 @@ export const admin = {
     if (name.length < 3) throw new Error('Mete non konplè etidyan an.'); if (signer.length < 3) throw new Error('Mete non moun ki siyen sètifika a.');
     if (!/^\d{4}-\d\d-\d\d$/.test(b.date || '') || isNaN(Date.parse(b.date)) || b.date > today()) throw new Error('Mete dat etidyan an te fini kou a. Li pa ka yon dat ki poko rive.');
     const course = t(b.course, 70) || CERT[cid]?.[lang]; if (!course) throw new Error('Mete non kou a.'); if (!okSign(b.sign)) throw new Error('Siyati a pa bon. Eseye ankò.');
-    const texts = Object.fromEntries(['t', 'a', 'b', 'd', 'g'].map(k => [k, t(b.texts?.[k], 90)]).filter(([, v]) => v));
+    const texts = Object.fromEntries(['t', 'a', 'b', 'd', 'g'].map(k => [k, t(b.texts?.[k], 90)]).filter(([, v]) => v)); Object.assign(texts, cleanTx(b.texts)); if (!old?.pending) texts.z = freeze({ course_id: cid, lang, texts: old?.texts }, await certTxt());
     const row = { student_id: st?.id || null, name, phone: t(b.phone, 40) || null, country: t(b.country, 60) || null, course_id: cid, course, lang, date: b.date, signer, sign: b.sign || '', texts, updated_at: new Date().toISOString() };
     let no = old?.no; if (old) await db(`certificates?id=eq.${old.id}`, { method: 'PATCH', body: row }); else { no = certNo(); await db('certificates', { method: 'POST', body: { ...row, no, pending: false } }); }
     await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_cert_signer', value: signer, updated_at: new Date().toISOString() } });
     const c = await oneCert(`no=eq.${no}`); return { ...c, url: certOwn(no) };
+  },
+  async certTpl() { return { def: certDef, saved: await certTxt() }; },
+  async certTplSave({ course, lang, texts }) {   // modèl la, pa kou ak pa lang
+    if (!certDef[course]?.[lang]) throw new Error('Chwazi yon kou ak yon lang.'); const S = await certTxt(), v = cleanTx(texts); S[course] = { ...(S[course] || {}) }; if (Object.keys(v).length) S[course][lang] = v; else delete S[course][lang];
+    await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_cert_txt', value: S, updated_at: new Date().toISOString() } }); return { def: certDef, saved: S };
+  },
+  // Efase yon moun nèt: enskripsyon, pèman ak foto prèv, sètifika, kòmand, mesaj ak nouvèl. go=false montre konbyen sèlman.
+  async personPurge({ email, go, same: also }) {
+    const em = String(email || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+$/.test(em)) throw new Error('Moun sa a pa gen email. Efase chak bagay apa.');
+    const lk = enc(em.replace(/[\\%_*]/g, x => x === '*' ? '_' : '\\' + x)), mine = async (t, c) => (await db(`${t}?email=ilike.${lk}&select=email,${c}&limit=1000`)).filter(x => String(x.email || '').trim().toLowerCase() === em);
+    const [S, P, O, G, N] = await Promise.all([mine('students', '*'), mine('payments', 'id,name,proof'), mine('market_orders', 'id,name,proof'), mine('messages', 'id'), mine('subscribers', 'id')]);
+    const stop = S.find(isAuto); if (stop) throw new Error(`${stop.name || em} gen pèman otomatik. Mete l sou “Kite kou a” anvan, pou pèman yo kanpe, epi efase l.`);
+    // Sètifika: pa nimewo etidyan an, epi, si admin lan dakò, sa ki pa gen etidyan ankò men ki gen menm non egzat
+    const nm = new Set([...S, ...P].map(x => flat(x.name)).filter(Boolean)), ids = new Set(S.map(s => +s.id)), all = await db('certificates?select=id,student_id,name', { all: true }), live = new Set((await db('students?select=id', { all: true })).map(x => +x.id));
+    const own = all.filter(c => ids.has(+c.student_id)), twin = all.filter(c => (!c.student_id || !live.has(+c.student_id)) && nm.has(flat(c.name))), C = also === true ? [...own, ...twin] : own, n = { students: S.length, payments: P.length, certs: own.length, twin: twin.length, orders: O.length, messages: G.length, news: N.length };
+    if (go !== true) return { n, name: S[0]?.name || P[0]?.name || O[0]?.name || em };
+    for (const [t, L] of [['certificates', C], ['payments', P], ['market_orders', O], ['messages', G], ['subscribers', N], ['students', S]]) for (let i = 0; i < L.length; i += 100) await db(`${t}?id=in.(${L.slice(i, i + 100).map(x => x.id).join(',')})`, { method: 'DELETE' });
+    await Promise.all([...P, ...O].filter(x => String(x.proof || '').startsWith('r2:')).slice(0, 40).map(x => media('/files?key=' + enc(x.proof.slice(3)), { method: 'DELETE' }).catch(() => {})));
+    return { n, done: true };
   },
   async certOff({ id, off = true }) { await db(`certificates?id=eq.${+id}`, { method: 'PATCH', body: { revoked: !!off } }); return { ok: true }; },
   async certDelete({ id }) { const c = await oneCert(`id=eq.${+id}`); if (c && !c.revoked) throw new Error('Anile sètifika a anvan ou efase l.'); await db(`certificates?id=eq.${+id}`, { method: 'DELETE' }); return { ok: true }; },
