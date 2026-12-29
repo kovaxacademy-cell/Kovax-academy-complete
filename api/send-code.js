@@ -23,7 +23,7 @@ export default async function handler(req, res) {
   let emailSent = false;
   if (apiKey) {
     try {
-      const r = await sendResend(apiKey, { from, reply_to: replyTo, to:[email], subject:`${code} se kòd ou / verification code`, html, text:`Your Kovax Academy verification code is: ${code}\n\nBonjou ${name}, mete kòd sa a sou paj enskripsyon an. Si ou pa t mande l, inyore mesaj sa a.\n\n@kovaxacademy.com #${code}` });
+      const r = await sendResend(apiKey, { from, reply_to: replyTo, to:[email], subject:`Kòd verifikasyon Kovax / Your verification code: ${code}`, html, text:`Your Kovax Academy verification code is: ${code}\n\nBonjou ${name}, mete kòd sa a sou paj enskripsyon an. Si ou pa t mande l, inyore mesaj sa a.\n\n@kovaxacademy.com #${code}` });
       if (!r.ok) warnings.push('Etidyan email pa ale: ' + r.text);
       else emailSent = true;
     } catch (e) { warnings.push('Etidyan email error: ' + e.message); }
