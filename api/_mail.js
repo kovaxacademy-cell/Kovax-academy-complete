@@ -17,9 +17,10 @@ export async function sendStudent(s, subject, text, raw) {
 export async function sendCourseInfo(pay, plan = '') {
   const s = Object.fromEntries((await db('settings?key=in.(_course_info,courses)&select=key,value')).map(x => [x.key, x.value])), c = String(pay.course || ''), low = c.toLowerCase();
   const own = (s.courses || []).find(x => x.id === c || x.name === c), id = own?.id || (low.startsWith('ang') ? 'anglais' : /^(enf|inf)/.test(low) ? 'informatique' : c), title = own?.name || (id === 'anglais' ? 'Anglè' : id === 'informatique' ? 'Enfòmatik' : c || 'kou ou a');
-  const info = (s._course_info || {})[id] || 'Yon konseye ap kontakte ou nan 24 èdtan pou ba ou aksè ak orè kou a.', amt = '$' + (+pay.amount || 0).toFixed(2);
-  const text = `Bonjou ${pay.name || ''},\n\nPèman ou a konfime: ${amt} pou ${title}. Byenveni nan Kovax Academy!\n\n${info}${plan ? '\n\n' + plan : ''}\n\nKovax Academy`;
-  return { ...await send(pay.email, `Pèman ou konfime: ${title}`, text, page('Pèman ou konfime', p(`Bonjou ${esc(pay.name || '')},`) + p('Byenveni nan Kovax Academy! Men resi ou ak enfòmasyon kou a.') + facts({ Kou: title, Montan: amt, Referans: pay.ref }) + box(rich(info)) + (plan ? rich(plan) : '') + p('Si ou gen kesyon, reponn email sa a.'), { pre: `${amt} pou ${title}. Mèsi!`, why: WHY })), phone: pay.phone || '' };
+  const ore = await db(`students?email=eq.${encodeURIComponent(String(pay.email || '').trim().toLowerCase())}&course=eq.${encodeURIComponent(id)}&select=schedule`).then(r => r[0]?.schedule || '').catch(() => '');
+  const info = (s._course_info || {})[id] || `Yon konseye ap kontakte ou nan 24 èdtan pou ba ou aksè${ore ? ' nan kou a' : ' ak orè kou a'}.`, amt = '$' + (+pay.amount || 0).toFixed(2);
+  const text = `Bonjou ${pay.name || ''},\n\nPèman ou a konfime: ${amt} pou ${title}. Byenveni nan Kovax Academy!${ore ? `\n\nOrè ou: ${ore}` : ''}\n\n${info}${plan ? '\n\n' + plan : ''}\n\nKovax Academy`;
+  return { ...await send(pay.email, `Pèman ou konfime: ${title}`, text, page('Pèman ou konfime', p(`Bonjou ${esc(pay.name || '')},`) + p('Byenveni nan Kovax Academy! Men resi ou ak enfòmasyon kou a.') + facts({ Kou: title, ...(ore ? { Orè: ore } : {}), Montan: amt, Referans: pay.ref }) + box(rich(info)) + (plan ? rich(plan) : '') + p('Si ou gen kesyon, reponn email sa a.'), { pre: `${amt} pou ${title}. Mèsi!`, why: WHY })), phone: pay.phone || '' };
 }
 export async function sendOrderLinks(o, dl) {
   const ok = dl.filter(d => d.url), miss = dl.filter(d => !d.url).map(d => d.title);

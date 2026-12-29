@@ -48,7 +48,7 @@ export async function certView(n, k) {
 const okSign = (v) => !v || (/^data:image\/png;base64,iVBOR[A-Za-z0-9+/=]+$/.test(v) && v.length <= 220e3);
 export async function registered(d) {        // fòm enskripsyon an
   const email = cut(d.email || d.to_email, 120).trim().toLowerCase(), course = courseId(d.kou || d.cours); if (!/^[^\s@]+@[^\s@]+$/.test(email) || !course) return;
-  const v = { name: cut(d.name || `${d.prenon || ''} ${d.nom || ''}`, 120).trim(), phone: cut(d.telephone, 40), country: cut(d.peyi || d.pays, 60), session: (await terms()).session };
+  const v = { name: cut(d.name || `${d.prenon || ''} ${d.nom || ''}`, 120).trim(), phone: cut(d.telephone, 40), country: cut(d.peyi || d.pays, 60), session: (await terms()).session, ...(course === 'informatique' ? { schedule: await infSched() } : {}) };
   const row = await find(email, course);
   if (!row) await db('students?on_conflict=email,course', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { email, course, ...v, months_total: course === 'anglais' ? (await terms()).months : 1, status: 'enskri' } });
   else if (row.status === 'enskri') await patch(row.id, v);
@@ -57,11 +57,15 @@ export async function setSchedule(b) {        // orè a chwazi apre enskripsyon 
   const email = cut(b.email, 120).trim().toLowerCase(), v = cut(b.schedule, 120).trim(), s = email && await find(email, courseId(b.course)); if (!s || !v) return { ok: false, error: 'Enskripsyon an pa jwenn. Ranpli fòm nan ankò.' };
   if (s.status === 'enskri' || !s.schedule) await patch(s.id, { schedule: v }); return { ok: true };
 }
+// Enfòmatik gen yon sèl orè: sit la anrejistre l pou etidyan an san li pa bezwen chwazi
+export const INF_SCHED = 'Samdi ak dimanch: 3 PM - 6 PM';
+export const oneLine = (v) => String(v || INF_SCHED).split('\n').map(l => l.trim().replace(/\s*:\s*/, ', ').replace(/\s*\|\s*/g, ', ')).filter(Boolean).join('; ');
+const infSched = async () => cut(oneLine((await db('settings?key=eq.sched_informatique&select=value'))[0]?.value), 120);
 // Yon pèman konfime: konte l yon sèl fwa (pa referans)
 export async function studentPaid(p, x = {}) {
   const email = cut(p.email, 120).trim().toLowerCase(), course = courseId(p.course), ref = String(p.ref || 'P' + p.id); if (!email || !course) return null;
   const T = await terms(), ang = course === 'anglais'; let row = await find(email, course);
-  if (!row) { await db('students?on_conflict=email,course', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { email, course, name: cut(p.name, 120), phone: cut(p.phone, 40), country: cut(p.country, 60), session: T.session, months_total: ang ? T.months : 1, status: 'enskri' } }); row = await find(email, course); }
+  if (!row) { await db('students?on_conflict=email,course', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { email, course, name: cut(p.name, 120), phone: cut(p.phone, 40), country: cut(p.country, 60), session: T.session, months_total: ang ? T.months : 1, status: 'enskri', ...(course === 'informatique' ? { schedule: await infSched() } : {}) } }); row = await find(email, course); }
   const data = { ...(row.data || {}) }; data.refs = data.refs || []; if (data.refs.includes(ref)) return row; data.refs = data.refs.concat(ref).slice(-40);
   const paid = row.months_paid + 1, total = ang ? row.months_total : 1, t = today();
   if (!data.start) { data.start = T.session > t ? T.session : t; data.price = T.price; } else if (row.status === 'kite') data.start = addMonths(t, -(paid - 1));
