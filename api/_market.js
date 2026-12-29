@@ -3,6 +3,7 @@ import { db, signedPrivateLink, signedPrivateUpload } from './_db.js';
 import { r2Url, r2On } from './_live.js';
 import { sendOrderLinks, sendCourseInfo, notifyAdmin } from './_mail.js';
 import { pp, ppOn, payReady } from './_paypal.js';
+import { pushAll } from './_push.js';
 import { studentPaid, planText, terms, renewInfo, isPlan } from './_students.js';
 export { payReady };
 // Frè sèvis Market la: li kouvri frè PayPal la, pou ou resevwa tout pri ou mete a. Li swiv pri a poukont li.
@@ -135,13 +136,14 @@ export async function zelleSubmit(b, country) {
     const by = Object.fromEntries((await allProducts()).filter(p => p.active).map(p => [p.id, p]));
     const items = (Array.isArray(b.items) ? b.items : []).slice(0, 30).filter(i => by[i?.id]).map(i => ({ id: i.id, title: by[i.id].title, price: +by[i.id].price, qty: Math.min(99, Math.max(1, parseInt(i.qty, 10) || 1)) }));
     if (!items.length) return { ok: false, error: 'Chanyo a vid.' };
-    const sub = items.reduce((s, i) => s + i.price * i.qty, 0), amount = Math.round((sub + feeOn(sub, await marketFee())) * 100) / 100; title = items.map(i => i.title).join(', ');
+    const sub = items.reduce((s, i) => s + i.price * i.qty, 0); amount = Math.round((sub + feeOn(sub, await marketFee())) * 100) / 100; title = items.map(i => i.title).join(', ');
     await db('market_orders', { method: 'POST', body: { ref, method: 'zelle', email, name, phone, country, items, amount, status: 'unverified', note, proof: await saveProof(b.image) } });
   } else {
     const rn = b.renew ? await renewInfo(b.renew) : null, c = rn?.ok ? { name: rn.courseName, total: rn.total_due } : await coursePrice(b.course); if (!c) return { ok: false, error: 'Kou a pa jwenn.' };
     amount = c.total; title = c.name;
     await db('payments', { method: 'POST', body: { ref, method: 'zelle', status: 'pending', amount, email: rn?.ok ? rn.email : email, name: rn?.ok ? rn.name || name : name, phone: phone || rn?.phone || '', course: title, country: cut(b.country, 60) || country, note, proof: await saveProof(b.image) } });
   }
+  await pushAll({ title: `Nouvo prèv pèman: $${amount.toFixed(2)}`, body: `${name}, ${title}. Peze pou gade foto a.`, url: market ? '/admin/market#ord' : '/admin#pay', tag: ref }).catch(() => {});
   await notifyAdmin(`Nouvo Zelle pou verifye: ${name}`, `${name} (${email}, ${phone || 'san telefòn'}) di li voye $${amount.toFixed(2)} pou ${title}. ${note || ''} Verifye l nan bank ou, epi konfime l nan admin lan.`).catch(() => {});
   return { ok: true, ref };
 }

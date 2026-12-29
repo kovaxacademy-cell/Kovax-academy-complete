@@ -46,7 +46,7 @@ async function view(email) {
     ok: true, email, news: await newsHas(email).catch(() => false), name: S.find(s => s.name)?.name || '', phone: S.find(s => s.phone)?.phone || '',
     courses: S.map(s => {
       const late = s.status === 'anreta', auto = isAuto(s), mon = monthly(s);
-      return { id: s.id, course: s.course, name: courseName(s.course), status: s.status, schedule: s.schedule || '', start: s.data?.start || s.session || '', monthly: mon, paid: s.months_paid, total: s.months_total, due: s.next_due, price: +s.data?.price || 0, auto, last4: s.data?.card?.last || '',
+      return { id: s.id, no: `KA-${String(s.created_at || s.session || '').slice(2, 4) || '27'}-${String(s.id).padStart(4, '0')}`, session: s.session || '', course: s.course, name: courseName(s.course), status: s.status, schedule: s.schedule || '', start: s.data?.start || s.session || '', monthly: mon, paid: s.months_paid, total: s.months_total, due: s.next_due, price: +s.data?.price || 0, auto, last4: s.data?.card?.last || '',
         waiting: s.status === 'enskri' && pays.some(x => x.status === 'pending' && courseName(x.course) === courseName(s.course)),
         link: s.status === 'aktif' ? L[`${s.course}|${s.schedule}`] || L[s.course] || '' : '',
         pay: s.status === 'enskri' ? `/paiement?kou=${enc(s.course)}` : mon && s.status !== 'fini' && (late || s.status === 'kite' || (s.next_due && !auto && Date.parse(s.next_due) - Date.now() < 10 * 864e5)) ? payLink(s) : '', stop: auto && ['aktif', 'anreta'].includes(s.status) ? stopLink(s) : '' };

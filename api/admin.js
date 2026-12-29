@@ -137,11 +137,11 @@ const actions = {
   msgDelete: async ({ id }) => db(`messages?id=eq.${+id}`, { method: 'DELETE' }),
   async pulse({ since }) {
     const s = since || new Date(Date.now() - 864e5).toISOString();
-    const m = await db('messages?select=id,kind,name,body&read=eq.false&order=created_at.desc&limit=50').catch(() => []);
-    const pays = await db(`payments?select=id,amount,name,status&created_at=gt.${enc(s)}&order=created_at.desc&limit=5`).catch(() => []);
-    const mk = await db(`market_orders?select=id,amount,name,status&created_at=gt.${enc(s)}&order=created_at.desc&limit=5`).catch(() => []);
-    pays.push(...mk.map(x => ({ ...x, market: true })));
-    return { unread: m.length, latest: m.slice(0, 3), pays };
+    const m = await db('messages?select=id,kind,name,body,created_at&read=eq.false&order=created_at.desc&limit=50').catch(() => []);
+    const pays = await db(`payments?select=id,amount,name,status,course,method,proof,created_at&created_at=gt.${enc(s)}&order=created_at.desc&limit=5`).catch(() => []);
+    const mk = await db(`market_orders?select=id,amount,name,status,items,method,proof,created_at&created_at=gt.${enc(s)}&order=created_at.desc&limit=5`).catch(() => []);
+    pays.push(...mk.map(({ items, ...x }) => ({ ...x, course: (items || []).map(i => i.title).join(', '), market: true }))); for (const x of pays) x.proof = !!x.proof; pays.sort((a, b) => a.created_at < b.created_at ? 1 : -1);
+    return { unread: m.length, latest: m.slice(0, 3), pays, now: new Date().toISOString() };
   },
   async listMedia() {
     const r2 = (await r2On()) ? (await media('/files')).map(k => ({ name: k, url: `${MEDIA_URL}/m/${k}` })) : [];

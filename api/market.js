@@ -59,6 +59,10 @@ const actions = {
     return m;
   },
   async proofLink({ id }) { const o = (await db(`market_orders?id=eq.${+id}&select=proof`))[0]; if (!o?.proof) throw new Error('Pa gen prèv.'); return { url: await fileLink(o.proof, 1) }; },
+  async fileUrl({ id, n }) {                  // admin lan gade yon fichye li mete
+    const p = (await allProducts()).find(x => x.id === id), L = p ? ((p.files || []).length ? p.files : p.file_path ? [{ path: p.file_path }] : []) : [], f = L[+n]; if (!f) throw new Error('Fichye a pa jwenn.');
+    const url = await fileLink(f.path, 2); if (!url) throw new Error('Fichye a pa ka louvri.'); return { url };
+  },
   async addFile({ id, path, name }) {
     if (!/^(r2:prv\/|sb:)[\w.-]+$/.test(String(path))) throw new Error('Fichye a pa valid.');
     const p = (await allProducts()).find(x => x.id === id); if (!p || ['bundle', 'premium'].includes(p.type)) throw new Error('Pwodwi a pa jwenn.');
