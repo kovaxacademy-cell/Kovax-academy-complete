@@ -4,6 +4,7 @@ import { live, liveCheck } from './_live.js';
 import { ppOn } from './_paypal.js';
 import { marketFee, publicProducts, placeOrder, zelleSubmit, paypalOrder, payReady, ppCreate, ppCapture, settle } from './_market.js';
 import { certView, daily, renewInfo, stopAuto, subRecord, setSchedule, subCreate, nice } from './_students.js';
+import { visitAlert } from './_push.js';
 import { readId } from './_auth.js';
 import { esc } from './_resend.js';
 import { hit, hitFast, ip, sameSite } from './_guard.js';
@@ -47,8 +48,10 @@ export default async function handler(req, res) {
     const b = body(req), ua = cut(req.headers['user-agent'], 250);
     if (a === 'track') {
       const v = { path: cut(b.path, 200), vid: cut(b.vid, 40), sid: cut(b.sid, 40), ref: cut(b.ref, 200), country: cut(req.headers['x-vercel-ip-country'], 4), device: device(ua), ua };
+      const alert = visitAlert(v).catch(() => {});
       try { await live('/visits', { method: 'POST', body: { ...v, ts: Date.now() }, ms: 3000 }); }      // Cloudflare D1
       catch { await db('visits', { method: 'POST', body: { path: v.path, visitor_id: v.vid, session_id: v.sid, referrer: v.ref, country: v.country, device: v.device, ua } }); }   // sekou: Supabase
+      await alert;
     } else if (a === 'zelle') {
       return res.status(200).json(await zelleSubmit(b, cut(req.headers['x-vercel-ip-country'], 4)));
     } else if (a === 'sched') { return res.status(200).json(await setSchedule(b));

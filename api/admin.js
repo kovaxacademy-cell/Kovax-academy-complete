@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import { hit, ip } from './_guard.js';
 import { makeToken, verifyToken, tokenAt } from './_auth.js';
 import { login, setPassword, dropMarket, pwInfo, fresh, savePaypal, paypalInfo, HIDDEN } from './_secrets.js';
+import { pushActions } from './_push.js';
 import { ppTest, ppReset, ppOn, payReady } from './_paypal.js';
 
 const PAGES = ['index', 'paiement', 'enskripsyon', 'formulaire', 'merci', 'merci-peman', 'market', '404'];
@@ -30,7 +31,7 @@ async function visitStats(days, since) {
 
 const recent = (req) => Date.now() - tokenAt(req.headers.authorization) < 10 * 60e3;
 const actions = {
-  ...stu,
+  ...stu, ...pushActions,
   secInfo: async (_b, req) => ({ paypal: { ...await paypalInfo(), ok: await payReady() }, pw: await pwInfo(), recent: recent(req) }),
   async paypalSave({ secret }) {
     const s = String(secret || '').trim(); if (!/^[A-Za-z0-9_-]{40,200}$/.test(s)) throw new Error('Kle a pa gen bon fòma. Kopye tout Secret la nan PayPal.');
