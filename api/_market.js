@@ -11,6 +11,7 @@ export const feeOn = (sub, f) => f.on && sub > 0 ? Math.ceil(((sub + f.fix) / (1
 const cut = (v, n = 200) => String(v ?? '').slice(0, n);
 export const allProducts = () => db('market_products?select=*&order=sort.asc,created_at.asc');
 // Piblik: san chemen fichye ni lyen aksè
+export const marketPage = async () => (await db('settings?key=eq.market_page&select=value'))[0]?.value || {};
 export async function publicProducts() {
   const all = await allProducts(), own = (p) => !!((p.files || []).length || p.file_path || p.access_url);   // èske kliyan an ap jwenn yon bagay touswit
   const ready = (p) => p.type === 'bundle' ? ['info', 'english'].every(i => all.some(x => x.id === i && own(x))) : p.type === 'premium' ? own(p) || all.some(x => x.active && own(x)) : own(p);

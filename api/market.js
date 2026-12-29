@@ -6,7 +6,7 @@ import { makeToken, verifyToken, tokenAt } from './_auth.js';
 import { login, fresh } from './_secrets.js';
 import { ppOn } from './_paypal.js';
 import { live, media, r2On, r2Url, MEDIA_URL } from './_live.js';
-import { allProducts, downloadsFor, fileLink, marketFee } from './_market.js';
+import { allProducts, downloadsFor, fileLink, marketFee, marketPage } from './_market.js';
 import { sendOrderLinks } from './_mail.js';
 const cut = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const TYPES = ['book', 'video', 'prompt', 'premium', 'bundle'];
@@ -21,6 +21,18 @@ const actions = {
       sold: Object.values(sold).sort((a, b) => b.money - a.money), live: l ? l.people.filter(x => /^\/market/.test(x.path)).length : null, paypal: await ppOn(), mail: !!process.env.RESEND_API_KEY };
   },
   products: allProducts,
+  async page() { return { page: await marketPage(), prev: !!(await db('settings?key=eq._market_prev&select=updated_at'))[0], fee: await marketFee() }; },
+  async savePage({ page, back }) {
+    const put = (key, value) => db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key, value, updated_at: new Date().toISOString() } });
+    const now = await marketPage(); let v;
+    if (back) { v = (await db('settings?key=eq._market_prev&select=value'))[0]?.value; if (!v) throw new Error('Pa gen lòt vèsyon.'); }
+    else {
+      const p = page && typeof page === 'object' ? page : {}, id = /^[a-zA-Z0-9.]{1,20}$/, obj = (o) => o && typeof o === 'object' && !Array.isArray(o) ? Object.entries(o).filter(([k]) => id.test(k)).slice(0, 120) : [];
+      v = { t: Object.fromEntries(obj(p.t).map(([k, x]) => [k, cut(x, 600)]).filter(([, x]) => x)), hide: Object.fromEntries(obj(p.hide).filter(([, x]) => x).map(([k]) => [k, 1])), order: (Array.isArray(p.order) ? p.order : []).filter(x => id.test(x)).slice(0, 20), img: Object.fromEntries(obj(p.img).map(([k, x]) => [k, safeUrl(x, 1)]).filter(([, x]) => x)), theme: cut(p.theme, 20),
+        ...(Array.isArray(p.faq) ? { faq: p.faq.slice(0, 20).map(x => ({ q: cut(x?.q, 200), a: cut(x?.a, 1000) })).filter(x => x.q && x.a) } : {}) };
+    }
+    await put('_market_prev', now); await put('market_page', v); return v;
+  },
   fee: marketFee,
   async saveFee({ on, pct, fix }) { const p = parseFloat(pct), f = parseFloat(fix); if (!(p >= 0 && p <= 15 && f >= 0 && f <= 5)) throw new Error('Mete yon pousantaj ant 0 ak 15, ak yon montan ant 0 ak 5.'); await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: 'market_fee', value: { on: !!on, pct: p, fix: f }, updated_at: new Date().toISOString() } }); return marketFee(); },
   async saveProduct({ product: p, isNew }) {

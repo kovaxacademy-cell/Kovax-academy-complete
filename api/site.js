@@ -2,7 +2,7 @@
 import { db, dbReady } from './_db.js';
 import { live, liveCheck } from './_live.js';
 import { ppOn } from './_paypal.js';
-import { marketFee, publicProducts, placeOrder, zelleSubmit, paypalOrder, payReady, ppCreate, ppCapture, settle } from './_market.js';
+import { marketFee, marketPage, publicProducts, placeOrder, zelleSubmit, paypalOrder, payReady, ppCreate, ppCapture, settle } from './_market.js';
 import { certView, daily, renewInfo, stopAuto, subRecord, setSchedule, subCreate, nice } from './_students.js';
 import { visitAlert } from './_push.js';
 import { readId } from './_auth.js';
@@ -18,9 +18,9 @@ export default async function handler(req, res) {
   try {
     if (a === 'livecheck') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json({ ok: await liveCheck(req.query.h) }); }
     if (a === 'market') {
-      const [products, fee] = await Promise.all([publicProducts(), marketFee()]);
+      const [products, fee, page] = await Promise.all([publicProducts(), marketFee(), marketPage().catch(() => ({}))]);
       res.setHeader('Cache-Control', 's-maxage=20, stale-while-revalidate=60');
-      return res.status(200).json({ products, fee });
+      return res.status(200).json({ products, fee, page });
     }
     if (a === 'settings') {
       res.setHeader('Cache-Control', 's-maxage=20, stale-while-revalidate=60');
