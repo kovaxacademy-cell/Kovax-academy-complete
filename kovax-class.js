@@ -129,7 +129,9 @@
     }); });
     if (best) best.zone = ZN[z][0]; return best;
   }
-  window.KovaxClass = { next: next, card: card, get: get, inst: inst, infSched: infSched, defaults: DEF, slots: slots, nice: nice, addMonths: add, draw: draw,
+  // Semèn etidyan an: chak jou klas ak lè li yo
+  function week(sched) { var o = {}; String(sched || '').split(';').forEach(function (g) { var i = Math.max(g.lastIndexOf(','), g.lastIndexOf(': ')); if (i < 1) return; blk(g.slice(i + 1).trim()).forEach(function (t) { var k = tm(t); if (k.h) dows(g.slice(0, i)).forEach(function (d) { (o[d] = o[d] || []).push({ t: k.t, h: k.h, l: mine(t) }); }); }); }); return [1, 2, 3, 4, 5, 6, 0].map(function (d) { return { day: DN[d], on: o[d] || [] }; }); }
+  window.KovaxClass = { next: next, week: week, card: card, get: get, inst: inst, infSched: infSched, defaults: DEF, slots: slots, nice: nice, addMonths: add, draw: draw,
     second: function () { var t = today(), s = get('session_date'); return add(s > t ? s : t, 1); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', draw); else draw();
   document.addEventListener('kovax:ready', function (e) { S = (e.detail || {}).settings || {}; draw(); extras(); document.dispatchEvent(new Event('kovax:class')); });
