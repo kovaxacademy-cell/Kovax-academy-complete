@@ -899,6 +899,13 @@ if(!new URLSearchParams(location.search).get("r") && window.KovaxSteps) KovaxSte
   const tk = new URLSearchParams(location.search).get("r");
   if(tk){ try{ const j = await fetch("/api/site?a=renew&t=" + encodeURIComponent(tk)).then(r => r.json());
     if(j.ok){ const n = String(j.name||"").split(" "); _K.renew = Object.assign(j, { token: tk }); _K.student = { prenom: n.shift()||"", nom: n.join(" "), email: j.email, telephone: j.phone||"" }; if(j.course === "informatique"){ _K.isAng = false; _K.rawKou = "informatique"; _K.kouName = "Enfòmatik"; } } }catch(e){} }
+  // Enfòmasyon oswa orè ki manke: nou voye moun nan dirèk kote pou l ranpli l
+  if(!_K.renew && !tk && self === top && !new URLSearchParams(location.search).get("preview")){
+    let d = {}; try{ d = JSON.parse(localStorage.getItem("kx_form") || "{}") || {}; }catch(e){}
+    const f = "/formulaire?kou=" + encodeURIComponent(_K.isAng ? "anglais" : _K.rawKou || "informatique") + "&manke=1";
+    if(!_K.student.email) return location.replace(f);
+    if(_K.isAng && d.sent && !d.ore) return location.replace(f + "#ore");
+  }
   const pk = document.getElementById("planPick");
   if(!_K.isAng && !_K.renew && _K.inst && /inf|enf/.test(_K.rawKou)){
     const I = _K.inst, f = _K.informatiqueFee; pk.hidden = false;

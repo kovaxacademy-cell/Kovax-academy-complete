@@ -340,7 +340,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
       <style>.sb{padding:18px 20px!important;margin-bottom:26px!important}.sb-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 16px}.sb-h strong{font-size:20px;font-weight:700;color:#fff}.sb-h b{font-size:20px;font-weight:700;color:var(--cyan);font-variant-numeric:tabular-nums}.sb p{margin:2px 0 0;font-size:16px;line-height:1.45;color:rgba(255,255,255,.72)}.of{display:flex;gap:12px;margin:14px 0 0;padding:14px 0 0;border-top:1px solid rgba(255,255,255,.12);font-size:16px;line-height:1.45;font-weight:600;color:#fff}.of[hidden]{display:none}.of svg{flex:none;width:22px;height:22px;margin-top:1px;fill:none;stroke:var(--cyan);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.of small{display:block;font-size:15px;font-weight:400;color:rgba(255,255,255,.72)}</style>
     </div>
     <form id="otpForm" onsubmit="return false"></form>
-    <form id="studentForm" action="#" method="POST">
+    <form id="studentForm" novalidate action="#" method="POST">
       <input type="hidden" name="_subject" value="Nouvo Enskripsyon — Kovax Academy">
       <input type="hidden" name="Kou" id="hiddenCourse">
       <input type="hidden" name="Prix" id="hiddenPrice">
@@ -1201,6 +1201,13 @@ window.kovaxDobChange = function(){
 })();
 
 
+/* Mennen moun nan dirèk sou yon chan: klavye a louvri si se yon kote pou ekri */
+function goTo(el){
+  if(!el) return;
+  const code = document.getElementById("emailCode"), into = el.id === "email" && emailOk(el.value.trim()) && !emailVerified && code.offsetParent ? code : el;
+  try{ into.focus({ preventScroll:true }); }catch(e){}
+  into.scrollIntoView({ behavior:"smooth", block:"center" });
+}
 /* SUBMIT */
 document.getElementById("studentForm").addEventListener("submit",async function(e){
   e.preventDefault();
@@ -1313,10 +1320,10 @@ document.getElementById("studentForm").addEventListener("submit",async function(
   }
 
   if(errors.length > 0){
-    if(firstBad){
-      firstBad.scrollIntoView({ behavior:"smooth", block:"center" });
-      if(!TOUCH) setTimeout(() => { try{ firstBad.focus(); }catch(ex){} }, 400);
-    }
+    // Tounen sou premye kote ki manke a, nan lòd paj la
+    firstBad = [...form.querySelectorAll(".field-error,.dob-error")].find(x => x.offsetParent) || firstBad;
+    if(window.__validatePhone && !window.__validatePhone(false)){ const ph = document.getElementById("phoneNum"); if(!firstBad || (ph.compareDocumentPosition(firstBad) & 4)) firstBad = ph; }
+    goTo(firstBad);
     btn.classList.add("btn-shake");
     setTimeout(() => btn.classList.remove("btn-shake"), 600);
     return;
@@ -1483,7 +1490,7 @@ function showInfo(){ [...formWrap.children].forEach(x => { if(x !== oreStep && x
   document.getElementById("fmClear").onclick = () => KXF.clear(); document.getElementById("oreBack").onclick = () => document.querySelector('.kst [data-st="info"]').click();
   oreStep.addEventListener("change", e => { say(""); if(e.target.name === "Ore"){ KXF.ore = e.target.value; KXF.save(true); } });
   go.onclick = async () => {
-    const o = oreStep.querySelector('input[name="Ore"]:checked'); if(!o) return say("Chwazi yon lè pou kontinye.");
+    const o = oreStep.querySelector('input[name="Ore"]:checked'); if(!o){ say("Chwazi yon lè pou kontinye."); const k = oreStep.querySelector(".kp12"), b = k && k.querySelector(".tb:not([hidden])"); if(k) k.classList.add("bad"); if(b){ b.scrollIntoView({ behavior:"smooth", block:"center" }); const r = b.querySelector("input"); if(r) r.focus({ preventScroll:true }); } return; }
     go.disabled = true; go.textContent = "Ap sove…";
     try{
       const j = await fetch("/api/site?a=sched", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ email: document.getElementById("email").value.trim(), course: kou, schedule: o.value }) }).then(x => x.json());
@@ -1493,6 +1500,9 @@ function showInfo(){ [...formWrap.children].forEach(x => { if(x !== oreStep && x
     go.disabled = false; go.textContent = "Kontinye nan pèman an";
   };
   KXF.load(); if(location.hash === "#ore" && KXF.sent && kou === "anglais") showOre(); else drawSteps("info");
+  if(kou === "anglais") document.querySelector('[data-k="frm.9"]').textContent = "Apre sa, w ap chwazi orè ou.";
+  // Moun nan te rive nan pèman an san enfòmasyon li: nou mennen l kote ki manke a
+  if(new URLSearchParams(location.search).get("manke") && oreStep.hidden){ const m = ["prenom","nom","dobDay","dobMonth","dobYear","email","phoneNum","peyi","sex","adresse1","vil","eta","zip"].map(i => document.getElementById(i)).find(x => !x.value); const d = document.querySelector('[data-k="frm.9"]'); d.textContent = "Ranpli sa ki manke yo anvan ou peye."; d.setAttribute("role", "status"); if(m && m.id !== "prenom") setTimeout(() => goTo(m), 300); }
   window.addEventListener("popstate", () => { if(location.hash === "#ore" && KXF.sent && kou === "anglais") showOre(); else showInfo(); });
   window.addEventListener("pageshow", () => { const b = document.getElementById("submitBtn"); b.disabled = false; b.textContent = "Kontinye"; });
   document.addEventListener("kovax:class", () => { if(oreStep.hidden) drawSteps("info"); });
