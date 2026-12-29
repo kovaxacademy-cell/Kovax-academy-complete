@@ -86,7 +86,7 @@
   function node(n) {
     var t = n.nodeValue; if (!t || t.indexOf('$') < 0) return; var p = n.parentElement; if (!p || p.closest(SKIP)) return;
     var x = t.replace(RX, function (m, a, v) { var l = local(+v.replace(/,/g, '')); return l ? a + l : m; }); if (x === t) return; n.nodeValue = x;
-    var h = p.closest('.choice-price,.pri-price,.big-amount'); if (h) { h.classList.toggle('kx-l1', x.trim().length >= 9); h.classList.toggle('kx-l2', x.trim().length >= 12); }
+    var h = p.closest('.choice-price,.pri-price,.big-amount'); if (h) { h.classList.add('kx-l1'); if (x.trim().length >= 14) h.classList.add('kx-l2'); }
   }
   function walk(e) { if (e.nodeType === 3) return node(e); if (e.nodeType !== 1 && e.nodeType !== 9) return; var w = document.createTreeWalker(e, 4), L = [], n; while ((n = w.nextNode())) L.push(n); L.forEach(node); }
   var MO2 = null;
