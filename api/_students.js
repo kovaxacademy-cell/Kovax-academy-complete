@@ -44,8 +44,15 @@ const certNo = () => `KVX-${today().slice(2, 4)}-` + [...crypto.randomBytes(8)].
 // 2 lyen: lyen piblik la (kòd QR a) sèlman verifye; lyen etidyan an gen yon kle sekrè ki louvri orijinal la ak siyati a
 const certUrl = (no) => `${SITE}/setifika?n=${no}`, certKey = (no) => linkSig('cert:' + no).slice(0, 24), certOwn = (no) => `${certUrl(no)}&k=${certKey(no)}`;
 const oneCert = async (q) => (await db(`certificates?${q}&select=*`))[0];
+// Chèche ak non: fòk se tout non an, jan l ekri sou sètifika a (aksan, majiskil ak lòd mo yo pa konte)
+const flat = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).sort().join(' ');
+async function byName(n) {
+  const q = flat(cut(n, 120)); if (q.split(' ').length < 2 || /^kvx/i.test(String(n).trim())) return { ok: false };
+  const L = (await db('certificates?select=no,name,course,date,revoked&order=date.desc&limit=5000')).filter(c => !c.revoked && flat(c.name) === q);
+  return L.length === 1 ? certView(L[0].no) : L.length ? { ok: false, list: L.slice(0, 10).map(c => ({ no: c.no, name: c.name, course: c.course, date: c.date })) } : { ok: false };
+}
 export async function certView(n, k) {
-  const no = String(n || '').trim().toUpperCase(); if (!/^KVX-\d{1,9}-[A-Z2-9]{8}$/.test(no)) return { ok: false };
+  const no = String(n || '').trim().toUpperCase(); if (!/^KVX-\d{1,9}-[A-Z2-9]{8}$/.test(no)) return byName(n);
   const c = await oneCert(`no=eq.${no}`); if (!c) return { ok: false }; if (c.revoked) return { ok: true, off: true, no };
   const full = !!k && same(String(k), certKey(no));
   return { ok: true, full, no, name: c.name, course: c.course, lang: c.lang, date: c.date, signer: c.signer, texts: c.texts || {}, sign: full ? c.sign : '', url: certUrl(no) };
