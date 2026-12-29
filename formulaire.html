@@ -791,6 +791,8 @@ const COUNTRIES = [
   {code:"GB",flag:"🇬🇧",name:"Wayòm Ini",dial:"+44"}
 ];
 
+// +1-809 ak 10 chif: kòd rejyon an deja nan nimewo a, kidonk nou mete +1 sèlman
+const fullPhone = () => { const n = document.getElementById("phoneNum").value.replace(/\D/g,""); return (/^\+1-/.test(curC.dial) && n.length >= 10 ? "+1" : curC.dial) + n; };
 let curC = COUNTRIES.find(c => c.code === "US") || COUNTRIES[0];
 
 function buildList(q=""){
@@ -1321,7 +1323,7 @@ document.getElementById("studentForm").addEventListener("submit",async function(
   }
 
   /* ── TOUT BON — voye ── */
-  document.getElementById("hiddenPhone").value = curC.dial + document.getElementById("phoneNum").value.replace(/\D/g,"");
+  document.getElementById("hiddenPhone").value = fullPhone();
   btn.disabled=true; btn.textContent="Ap voye...";
 
   const tp={
@@ -1330,7 +1332,7 @@ document.getElementById("studentForm").addEventListener("submit",async function(
     to_name:document.getElementById("prenom").value.trim(),
     nom:document.getElementById("nom").value.trim(),
     prenon:document.getElementById("prenom").value.trim(),
-    telephone:curC.dial+document.getElementById("phoneNum").value.replace(/\D/g,""),
+    telephone:fullPhone(),
     email:document.getElementById("email").value.trim(),
     pays:document.getElementById("peyi").value, peyi:document.getElementById("peyi").value,
     sex:document.getElementById("sex").value,
@@ -1393,7 +1395,7 @@ document.getElementById("studentForm").addEventListener("submit",async function(
     prenom: document.getElementById("prenom").value.trim(),
     nom:    document.getElementById("nom").value.trim(),
     email:  document.getElementById("email").value.trim(),
-    telephone: curC.dial+document.getElementById("phoneNum").value.replace(/\D/g,""),
+    telephone: fullPhone(),
     pays: document.getElementById("peyi").value
   }));
   localStorage.setItem("studentEmail", document.getElementById("email").value.trim());
