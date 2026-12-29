@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://www.kovaxacademy.com/</loc><lastmod>2026-12-28</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url><loc>https://www.kovaxacademy.com/</loc><lastmod>2026-12-28</lastmod><xhtml:link rel="alternate" hreflang="ht" href="https://www.kovaxacademy.com/"/><xhtml:link rel="alternate" hreflang="en" href="https://www.kovaxacademy.com/en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://www.kovaxacademy.com/"/></url>
+  <url><loc>https://www.kovaxacademy.com/en</loc><lastmod>2026-12-28</lastmod><xhtml:link rel="alternate" hreflang="ht" href="https://www.kovaxacademy.com/"/><xhtml:link rel="alternate" hreflang="en" href="https://www.kovaxacademy.com/en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://www.kovaxacademy.com/"/></url>
   <url><loc>https://www.kovaxacademy.com/enskripsyon</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://www.kovaxacademy.com/kou</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://www.kovaxacademy.com/konfyans</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://www.kovaxacademy.com/market</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://www.kovaxacademy.com/app</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://www.kovaxacademy.com/regleman</loc><lastmod>2026-12-28</lastmod></url>
 </urlset>

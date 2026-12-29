@@ -51,6 +51,14 @@
       "destination": "/setifika.html"
     },
     {
+      "source": "/konfyans",
+      "destination": "/konfyans.html"
+    },
+    {
+      "source": "/en",
+      "destination": "/en.html"
+    },
+    {
       "source": "/merci",
       "destination": "/merci.html"
     },

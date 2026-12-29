@@ -1,0 +1,23 @@
+# Kovax Academy
+
+> Kovax Academy is an online school that teaches live computer and English classes to Haitian Creole speakers in the United States, Canada, Haiti, the Dominican Republic, Brazil, Chile, Mexico and anywhere else with internet.
+
+## Courses
+- Computer Skills (Enfòmatik): 4 months, live online, Saturday and Sunday 3 PM to 6 PM. $200 plus an $8 enrollment fee, or 4 monthly payments of $50 plus the fee. Computers, office tools, networking basics, online security.
+- General English (Anglè Jeneral): 12 months, live online, weekday or weekend time slots. $45 a month plus a one-time $5 enrollment fee. Students can stop at any time.
+
+Current prices and dates are shown on the site and can change. Payments are in US dollars by card, PayPal or Zelle.
+
+## Certificate
+Students who finish a course receive a Kovax Academy certificate of completion with a unique number and a QR code. Anyone can verify it at https://www.kovaxacademy.com/setifika. It is not a government diploma, a university degree or a professional license.
+
+## Pages
+- [English overview](https://www.kovaxacademy.com/en): courses, prices and questions in English
+- [Home page](https://www.kovaxacademy.com/): in Haitian Creole
+- [Enrollment](https://www.kovaxacademy.com/enskripsyon): choose a course and enroll
+- [Certificate and trust](https://www.kovaxacademy.com/konfyans): what the certificate proves and how to check it
+- [Market](https://www.kovaxacademy.com/market): PDF books and digital products
+- [Terms and privacy](https://www.kovaxacademy.com/regleman)
+
+## Contact
+kovaxacademy@gmail.com

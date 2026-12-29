@@ -21,6 +21,7 @@ html{scroll-behavior:smooth;}
 body{font-family:'Outfit',sans-serif;background:var(--navy);color:var(--white);overflow-x:hidden;}
 
 /* ORBS */
+.pl{border:0;padding:0;margin:22px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left;min-width:0}.pl[hidden]{display:none}.pl legend{font-size:17px;font-weight:600;padding:0;margin-bottom:10px}.pl label{position:relative;cursor:pointer}.pl input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}.pl span{display:block;height:100%;box-sizing:border-box;padding:14px 16px;border-radius:16px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.045)}.pl b{display:block;font-size:16px;line-height:1.3}.pl small{display:block;font-size:14px;line-height:1.4;color:rgba(255,255,255,.75);margin-top:4px}.pl input:checked+span{border-color:#29ABE2;background:rgba(41,171,226,.16)}.pl input:focus-visible+span{outline:3px solid #29ABE2;outline-offset:2px}@media(max-width:480px){.pl{grid-template-columns:1fr}}
 .orbs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
 .orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.6;animation:orbFloat 12s ease-in-out infinite alternate;}
 .orb1{width:500px;height:500px;background:rgba(14,30,110,.7);top:-150px;left:-100px;}
@@ -397,8 +398,14 @@ section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction
     </div>
 
     <div class="big-amount" id="bigAmount">—</div>
+    <p id="fxLine" style="margin:0 0 6px;font-size:16px;color:rgba(255,255,255,.78)" hidden></p>
     <p id="payDetail" style="color:rgba(255,255,255,.78);font-size:16px;line-height:1.55;margin-bottom:0;"></p>
 
+    <!-- Peye tout oswa pa mwa -->
+    <fieldset id="planPick" class="pl" hidden><legend>Kijan ou vle peye?</legend>
+      <label><input type="radio" name="plan" value="" checked><span><b>Tout yon sèl fwa</b><small id="plA"></small></span></label>
+      <label><input type="radio" name="plan" value="mwa"><span><b id="plB"></b><small id="plC"></small></span></label>
+    </fieldset>
     <!-- TABS -->
     <div id="kpGrid"></div>
     <div class="pay-tabs" style="display:none">
@@ -519,19 +526,22 @@ const _K = (function(){
     student: studentData,
     auto: false,                       // pèman otomatik: sèlman lè kle PayPal la aktif sou sèvè a
     renew: null,                       // lyen pèsonèl pou peye pwochen mwa a
+    plan: "",                          // Enfòmatik: "mwa" = peye an plizyè fwa
+    inst: C.inst(),
     informatiquePrice: C.get("price_informatique"),
     informatiqueFee:   C.get("fee_informatique"),
     anglaisBase:       C.get("price_anglais"),
     anglaisFee:        C.get("fee_anglais"),
     money(v){ return "$" + Number(v).toFixed(2); },
-    getPrice(){ return this.renew ? this.renew.price : this.isAng ? this.anglaisBase : this.informatiquePrice; },
+    getPrice(){ return this.renew ? this.renew.price : this.isAng ? this.anglaisBase : this.plan === "mwa" ? this.inst.price : this.informatiquePrice; },
     getFee(){ return this.renew && !this.renew.first ? 0 : this.isAng ? this.anglaisFee : this.informatiqueFee; },
+    months(){ return this.renew ? this.renew.total : this.isAng ? C.get("months_anglais") : this.inst ? this.inst.n : 1; },
     getTotal(){ return this.getPrice() + this.getFee(); },
     getDetail(){
-      if(!this.isAng) return "Yon sèl pèman. Pa gen tax.";
-      const m = this.money(this.getPrice()), n = this.renew ? this.renew.month : 1, all = this.renew ? this.renew.total : C.get("months_anglais");
+      if(!this.isMon) return "Yon sèl pèman. Pa gen tax.";
+      const m = this.money(this.getPrice()), n = this.renew ? this.renew.month : 1, all = this.months();
       if(n >= all) return "Se dènye pèman ou.";
-      return "Jodi a ou peye mwa " + n + " sou " + all + ". Apre sa, " + m + " chak mwa. Pwochen pèman: " + C.nice(this.nextDue()) + (this.auto && window._payM !== "zelle" ? ", otomatik. Pa gen tax." : ". N ap voye yon lyen pou peye l sou email ou. Pa gen tax.");
+      return "Jodi a ou peye mwa " + n + " sou " + all + ". Apre sa, " + m + " chak mwa. Pwochen pèman: " + C.nice(this.nextDue()) + (this.auto && window._payM !== "zelle" && (this.isAng || window._payM === "card") ? ", otomatik. Pa gen tax." : ". N ap voye yon lyen pou peye l sou email ou. Pa gen tax.");
     },
     nextDue(){ return this.renew && this.renew.due ? C.addMonths(this.renew.due, 1) : C.second(); }
   };
@@ -540,6 +550,8 @@ const _K = (function(){
   return data;
 })();
 
+Object.defineProperty(_K, "isMon", { get(){ return this.renew ? true : this.isAng || this.plan === "mwa"; } });
+Object.defineProperty(_K, "payKou", { get(){ return !this.isAng && this.plan === "mwa" && !this.renew ? "informatique pa mwa" : this.rawKou; } });
 window.KOVAX = _K;
 
 /* ── Afiche rezime ── */
@@ -548,12 +560,13 @@ function updateSummary(){
 
   $("sumKou").textContent = _K.kouName;
 
-  $("priLbl").textContent = _K.isAng ? "💵 " + (_K.renew ? "Mwa " + _K.renew.month : "Premye mwa") : "💵 Pri kou";
+  $("priLbl").textContent = _K.isMon ? "💵 " + (_K.renew ? "Mwa " + _K.renew.month : "Premye mwa") : "💵 Pri kou";
   $("sumPri").textContent = _K.money(_K.getPrice());
   $("sumFre").textContent = _K.money(_K.getFee());
   $("freRow").style.display = _K.getFee() ? "flex" : "none";
   ["sumTotal","bigAmount","cardBtnAmt","zelleAmt"].forEach(id => { $(id).textContent = _K.money(_K.getTotal()); });
 
+  const lx = window.KovaxFx && KovaxFx.local(_K.getTotal()); $("fxLine").hidden = !lx; $("fxLine").textContent = lx ? "Apeprè " + lx + ". Ou peye an dola ameriken (USD)." : "";
   $("payDetail").textContent = _K.getDetail();
   if(window.KovaxPay) KovaxPay.amounts();
   if(window._kz && window._kz._z && window._kz.querySelector(".kz-a")) window._kz.querySelector(".kz-a").textContent = _K.money(_K.getTotal());
@@ -588,7 +601,7 @@ function hideStatus(elId){
 
 function buildMerciURL(extra){
   const u = new URLSearchParams({
-    kou:    _K.rawKou,
+    kou:    _K.payKou,
     kounon: _K.kouName,
     peyi:   _K.rawPeyi,
     prenom: _K.student.prenom || "",
@@ -641,7 +654,7 @@ function _loadSDK(type){              // de SDK yo viv ansanm: paypal (yon sèl 
 }
 /* Anglè: premye mwa a jodi a, rès mwa yo otomatik */
 const isSubFlow = () => _K.isAng && !_K.renew && _K.auto;
-const agreeText = () => "Mwen dakò pou Kovax Academy pran " + _K.money(_K.getPrice()) + " sou kat mwen chak mwa, apati " + KovaxClass.nice(_K.nextDue()) + ", jiska mwa " + (_K.renew ? _K.renew.total : KovaxClass.get("months_anglais")) + ". Mwen ka kanpe nenpòt lè ak lyen ki nan email mwen.";
+const agreeText = () => "Mwen dakò pou Kovax Academy pran " + _K.money(_K.getPrice()) + " sou kat mwen chak mwa, apati " + KovaxClass.nice(_K.nextDue()) + ", jiska mwa " + _K.months() + ". Mwen ka kanpe nenpòt lè ak lyen ki nan email mwen.";
 function subButton(statusId){
   return {
     style:{ shape:"rect", color:"gold", layout:"vertical", label:"subscribe", height:50 },
@@ -741,8 +754,8 @@ function drawCard(){
   KovaxPay.card(document.getElementById("kpCard"), {
     amount: () => _K.getTotal(), sdk: () => _loadSDK("normal"),
     who: { name: ((st.prenom||"")+" "+(st.nom||"")).trim(), email: st.email||"", phone: st.telephone||st.phone||"" }, reg: "/formulaire?kou=" + encodeURIComponent(_K.rawKou),
-    agree: _K.isAng ? agreeText : null,
-    body: () => ({ kind:"course", course:_K.rawKou, renew:_K.renew ? _K.renew.token : "", auto:_K.isAng, country:_K.rawPeyi }),
+    agree: _K.isMon ? agreeText : null,
+    body: () => ({ kind:"course", course:_K.payKou, renew:_K.renew ? _K.renew.token : "", auto:_K.isMon, country:_K.rawPeyi }),
     done: j => setTimeout(() => { window.location.href = buildMerciURL({ mode:"kat", ref:j.ref }); }, 1200),
     fallback: el => {
       const st = document.createElement("div"); st.id = "cardMsg"; st.className = "status-box"; el.after(st);
@@ -877,6 +890,7 @@ async function initPayPal(){
   }
 }
 
+document.addEventListener("kovax:fx", updateSummary);
 /* ══ DEMARE ══ */
 (async function _boot(){
   // Guard kont double-call
@@ -884,12 +898,20 @@ async function initPayPal(){
   window._kovaxBooted = true;
   const tk = new URLSearchParams(location.search).get("r");
   if(tk){ try{ const j = await fetch("/api/site?a=renew&t=" + encodeURIComponent(tk)).then(r => r.json());
-    if(j.ok){ const n = String(j.name||"").split(" "); _K.renew = Object.assign(j, { token: tk }); _K.student = { prenom: n.shift()||"", nom: n.join(" "), email: j.email, telephone: j.phone||"" }; } }catch(e){} }
+    if(j.ok){ const n = String(j.name||"").split(" "); _K.renew = Object.assign(j, { token: tk }); _K.student = { prenom: n.shift()||"", nom: n.join(" "), email: j.email, telephone: j.phone||"" }; if(j.course === "informatique"){ _K.isAng = false; _K.rawKou = "informatique"; _K.kouName = "Enfòmatik"; } } }catch(e){} }
+  const pk = document.getElementById("planPick");
+  if(!_K.isAng && !_K.renew && _K.inst && /inf|enf/.test(_K.rawKou)){
+    const I = _K.inst, f = _K.informatiqueFee; pk.hidden = false;
+    document.getElementById("plA").textContent = _K.money(_K.informatiquePrice + f) + " jodi a";
+    document.getElementById("plB").textContent = I.n + " pèman, youn chak mwa";
+    document.getElementById("plC").textContent = _K.money(I.price + f) + " jodi a, epi " + _K.money(I.price) + " pa mwa";
+    pk.addEventListener("change", e => { _K.plan = e.target.value; const c = document.getElementById("kpCard"); if(c.firstChild){ c.innerHTML = ""; _cardOn = false; } if(window._kz){ window._kz.innerHTML = ""; window._kz._z = null; } updateSummary(); const m = document.querySelector("#kpGrid [aria-checked=true]"); if(m) m.click(); });
+  }
   updateSummary();
   window._kz = document.getElementById("kpZelle");
   const st = _K.student;
   const zo = { amount: () => _K.getTotal(), note: () => "Kovax " + _K.kouName, who: { name: ((st.prenom||"")+" "+(st.nom||"")).trim(), email: st.email||"", phone: st.telephone||st.phone||"" }, reg: "/formulaire?kou=" + encodeURIComponent(_K.rawKou),
-    body: () => ({ kind:"course", course:_K.kouName, amount:_K.getTotal().toFixed(2), renew:_K.renew ? _K.renew.token : "", country:_K.rawPeyi }) };
+    body: () => ({ kind:"course", course:_K.isAng || _K.payKou === _K.rawKou ? _K.kouName : "Enfòmatik, pa mwa", amount:_K.getTotal().toFixed(2), renew:_K.renew ? _K.renew.token : "", country:_K.rawPeyi }) };
   KovaxPay.ready().then(v => { _K.auto = !!v; updateSummary(); });
   KovaxPay.mount(document.getElementById("kpGrid"), "card", (m, quiet) => {
     window._payM = m; updateSummary();

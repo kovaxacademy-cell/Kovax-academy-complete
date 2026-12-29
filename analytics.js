@@ -128,5 +128,5 @@
   /* ── Aplikasyon an (enstale sou òdinatè ak telefòn) ── */
   if (window.top === window && !window.KovaxApp) { var ap = document.createElement('script'); ap.src = '/kovax-app.js'; document.head.appendChild(ap); }
   /* ── Chat Shama ── */
-  if (/^\/(index(\.html)?|enskri|enskripsyon(\.html)?|formulaire(\.html)?|kou(\.html)?|regleman(\.html)?|market(\.html)?)?$/.test(location.pathname) && window.top === window) { var ch = document.createElement('script'); ch.src = '/kovax-chat.js'; ch.defer = true; document.head.appendChild(ch); }
+  if (/^\/(index(\.html)?|en(\.html)?)?$/.test(location.pathname) && window.top === window) { var ch = document.createElement('script'); ch.id = 'kxcs'; ch.src = '/kovax-chat.js'; ch.defer = true; document.head.appendChild(ch); }
 })();

@@ -6,4 +6,19 @@ Disallow: /admin
 Disallow: /market-admin
 Disallow: /api/
 
+# Asistan AI yo ka li sit la
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /admin
+Disallow: /market-admin
+Disallow: /api/
+
 Sitemap: https://www.kovaxacademy.com/sitemap.xml
