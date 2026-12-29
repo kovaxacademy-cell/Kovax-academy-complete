@@ -16,7 +16,7 @@ dialog{border:0;border-radius:18px;padding:30px;width:min(480px,calc(100vw - 28p
 <header><div class="w"><a href="/">KOVAX <b>ACADEMY</b></a><button class="lk" id="out" hidden>Dekonekte</button></div></header>
 <main><section id="in" hidden><h1>Antre nan kont ou</h1><p>Mete email ou te sèvi pou enskri a. N ap voye yon kòd ba ou. Ou pa bezwen modpas.</p>
 <form id="fe" novalidate><label for="em">Email ou</label><input id="em" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="ou@email.com"><button class="bt" id="go">Voye kòd la</button></form>
-<form id="fk" novalidate hidden><label for="kd">Kòd 6 chif la</label><input id="kd" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" enterkeyhint="done" placeholder="000000"><div class="rw"><button type="button" class="lk" id="re" disabled>Voye kòd la ankò</button><button type="button" class="lk" id="ch">Chanje email la</button></div></form>
+<form id="fk" novalidate hidden><label for="kd">Kòd 6 chif la</label><input id="kd" name="one-time-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" enterkeyhint="done" placeholder="000000"><button type="button" class="bt g" id="pa" hidden>Kole kòd la</button><div class="rw"><button type="button" class="lk" id="re" disabled>Voye kòd la ankò</button><button type="button" class="lk" id="ch">Chanje email la</button></div></form>
 <p class="ms" id="ms" role="status" style="margin:16px 0 0"></p><p style="margin:26px 0 0;font-size:16px">Ou poko etidyan? <a class="lk" href="/enskripsyon" style="text-decoration:underline;text-underline-offset:4px">Chwazi yon kou</a></p></section>
 <section id="ak" class="w" hidden tabindex="-1" style="outline:0"></section>
 <section id="wt" class="w" style="padding-top:60px;color:#b8c5e6" role="status">Ap louvri kont ou…</section></main>
@@ -40,6 +40,7 @@ function back(){clearInterval(tm);$('fk').hidden=true;$('fe').hidden=false;em=''
 function check(){var c=$('kd').value;if(c.length<6||!tk||busy)return;busy=1;say('Ap verifye kòd la…');api({do:'antre',email:em,code:c,ticket:tk}).then(function(j){busy=0;if(j.ok){$('kd').blur();say('');$('fk').hidden=true;$('fe').hidden=false;$('kd').value='';draw(j);scrollTo(0,0);$('ak').focus()}else{$('kd').value='';say(j.error||'Kòd la pa bon.',1)}})}
 $('fe').onsubmit=function(e){e.preventDefault();send()};$('fk').onsubmit=function(e){e.preventDefault();check()};$('re').onclick=send;$('ch').onclick=function(){back();$('em').focus()};
 $('kd').oninput=function(){this.value=this.value.replace(/\D/g,'').slice(0,6);check()};
+if(matchMedia('(pointer:coarse)').matches&&navigator.clipboard&&navigator.clipboard.readText){$('pa').hidden=false;$('pa').onclick=function(){navigator.clipboard.readText().then(function(t){var m=t.match(/\b\d{6}\b/);if(m){$('kd').value=m[0];check()}else say('Ou poko kopye kòd la nan email la.',1)}).catch(function(){$('kd').focus()})}}
 $('out').onclick=function(){api({do:'soti'}).then(function(){D=null;$('ak').innerHTML='';$('em').value='';see('in')})};
 
 function klas(c){

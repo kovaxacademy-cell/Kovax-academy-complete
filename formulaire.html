@@ -339,6 +339,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
       <div id="courseOre" class="of" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div><span data-of="d">Samdi ak dimanch</span><small data-of="z">Lè Dominikani</small><small data-session-on>Premye klas <span data-of="s">16 janvye 2027</span></small></div></div>
       <style>.sb{padding:18px 20px!important;margin-bottom:26px!important}.sb-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 16px}.sb-h strong{font-size:20px;font-weight:700;color:#fff}.sb-h b{font-size:20px;font-weight:700;color:var(--cyan);font-variant-numeric:tabular-nums}.sb p{margin:2px 0 0;font-size:16px;line-height:1.45;color:rgba(255,255,255,.72)}.of{display:flex;gap:12px;margin:14px 0 0;padding:14px 0 0;border-top:1px solid rgba(255,255,255,.12);font-size:16px;line-height:1.45;font-weight:600;color:#fff}.of[hidden]{display:none}.of svg{flex:none;width:22px;height:22px;margin-top:1px;fill:none;stroke:var(--cyan);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.of small{display:block;font-size:15px;font-weight:400;color:rgba(255,255,255,.72)}</style>
     </div>
+    <form id="otpForm" onsubmit="return false"></form>
     <form id="studentForm" action="#" method="POST">
       <input type="hidden" name="_subject" value="Nouvo Enskripsyon — Kovax Academy">
       <input type="hidden" name="Kou" id="hiddenCourse">
@@ -425,9 +426,9 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
           <p id="emailVStatus" class="ec-st" role="status"></p>
           <div id="emailOtpSection" style="display:none">
             <label for="emailCode" style="display:block;margin:4px 0 10px;font-size:16px">Kòd 6 chif la</label>
-            <input id="emailCode" class="ec-in" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="000000" enterkeyhint="done">
+            <input id="emailCode" name="one-time-code" form="otpForm" class="ec-in" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="000000" enterkeyhint="done">
           </div>
-          <button type="button" class="ec-re" id="resendEmailLink" hidden>Voye kòd la ankò</button>
+          <button type="button" class="ec-re" id="codePaste" hidden style="margin-right:22px">Kole kòd la</button><button type="button" class="ec-re" id="resendEmailLink" hidden>Voye kòd la ankò</button>
         </div>
       </div>
 
@@ -646,12 +647,18 @@ async function sendEmailCode(again){
 const emailGo = document.getElementById("emailGo"), emailGoShow = () => { emailGo.hidden = !emailOk(emailInp.value.trim()) || emailVerified || emailFor === emailInp.value.trim(); };
 function goToCode(){
   if(!emailOk(emailInp.value.trim()) || emailVerified || emailSkip) return;
-  document.getElementById("emailVerifyGroup").style.display = ""; document.getElementById("emailOtpSection").style.display = ""; codeInp.focus(); sendEmailCode(); emailGo.hidden = true;
+  document.getElementById("emailVerifyGroup").style.display = ""; document.getElementById("emailOtpSection").style.display = ""; codeInp.focus({ preventScroll:true }); emailGo.hidden = true; sendEmailCode(); codeInp.scrollIntoView({ block:"center", behavior:"smooth" });
 }
 emailGo.addEventListener("pointerdown", e => e.preventDefault()); emailGo.addEventListener("click", goToCode);
 emailInp.addEventListener("keydown", e => { if(e.key === "Enter" && emailOk(emailInp.value.trim()) && !emailVerified){ e.preventDefault(); goToCode(); } });
 document.addEventListener("focusout", e => { if(e.target === emailInp) setTimeout(emailGoShow, 450); });
-emailInp.addEventListener("input", () => { setTimeout(emailGoShow); if(emailInp.value.trim() !== emailFor || !emailFor) resetEmailVerify(); clearTimeout(emailTypeT); emailTypeT = setTimeout(sendEmailCode, 2500); });
+emailInp.addEventListener("input", () => { setTimeout(emailGoShow); if(emailInp.value.trim() !== emailFor || !emailFor) resetEmailVerify(); clearTimeout(emailTypeT); 
+  // Kòd la pati poukont li: vit lè adrès la klèman fini, pi dousman lè nou pa sèten
+  const v = emailInp.value.trim(), big = /@(gmail|yahoo|hotmail|outlook|icloud|live|aol|msn|me)\./i.test(v); if(big && !/\.(com|fr|es|ca|net|co\.uk|com\.\w\w|br|it|de)$/i.test(v)) return;
+  emailTypeT = setTimeout(() => { if(document.activeElement === emailInp) goToCode(); else sendEmailCode(); }, /\.com$/i.test(v) ? 1100 : 2500); });
+// Kole kòd la: pou moun ki kopye l nan email la
+const codePaste = document.getElementById("codePaste"); if(TOUCH && navigator.clipboard && navigator.clipboard.readText) codePaste.addEventListener("click", async () => { try{ const m = (await navigator.clipboard.readText()).match(/\b\d{6}\b/); if(m){ codeInp.value = m[0]; codeInp.dispatchEvent(new Event("input")); } else setEmailStatus("error", "Ou poko kopye kòd la. Louvri email la, kopye 6 chif yo, epi tounen isit la."); }catch(e){ codeInp.focus(); } });
+new MutationObserver(() => { codePaste.hidden = !(TOUCH && navigator.clipboard && navigator.clipboard.readText) || document.getElementById("emailOtpSection").style.display === "none"; }).observe(document.getElementById("emailOtpSection"), { attributes:true, attributeFilter:["style"] });
 emailInp.addEventListener("change", () => sendEmailCode());
 emailInp.addEventListener("blur", () => sendEmailCode());
 resendBtn.addEventListener("click", () => sendEmailCode(true));
