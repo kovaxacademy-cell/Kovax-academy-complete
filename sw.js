@@ -6,3 +6,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.mode === 'navigate') e.respondWith(Promise.resolve(e.preloadResponse).then((r) => r || fetch(e.request)).catch(() => caches.match('/offline.html')));
   else if (F.includes(new URL(e.request.url).pathname)) e.respondWith(fetch(e.request).catch(() => caches.match(new URL(e.request.url).pathname)));
 });
+
+// Alèt pou admin lan: yon moun antre sou sit la
+self.addEventListener('push', (e) => { let m = {}; try { m = e.data.json(); } catch {} e.waitUntil(self.registration.showNotification(m.title || 'Kovax Admin', { body: m.body || '', icon: '/app-admin-192.png', badge: '/app-admin-192.png', tag: m.tag || 'kovax', data: { url: m.url || '/admin' } })); });
+self.addEventListener('notificationclick', (e) => { e.notification.close(); const u = new URL(e.notification.data.url, location.origin).href; e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((L) => { const w = L.find((x) => new URL(x.url).pathname.startsWith('/admin')); return w ? w.focus() : self.clients.openWindow(u); })); });

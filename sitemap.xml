@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://www.kovaxacademy.com/</loc></url>
-  <url><loc>https://www.kovaxacademy.com/enskripsyon</loc></url>
-  <url><loc>https://www.kovaxacademy.com/market</loc></url>
-  <url><loc>https://www.kovaxacademy.com/regleman</loc></url>
+  <url><loc>https://www.kovaxacademy.com/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://www.kovaxacademy.com/enskripsyon</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://www.kovaxacademy.com/kou</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://www.kovaxacademy.com/market</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://www.kovaxacademy.com/app</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://www.kovaxacademy.com/regleman</loc><lastmod>2026-12-28</lastmod></url>
 </urlset>
