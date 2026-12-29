@@ -115,7 +115,7 @@ const hasRichMedia = !!mediaPanels[p.id] && !p.customImg;
 const mediaHtml = hasRichMedia
   ? `<div style="position:relative">${mediaPanels[p.id]}<span class="label pcard-label">${p.badge}</span></div>`
   : `<div class="media"><span class="label">${p.badge}</span><img class="cover" src="${p.img||cartImage(p)}" alt="${p.title}" onerror="this.style.visibility='hidden';this.parentElement.style.minHeight='80px'"><div class="img-glow"></div></div>`;
-return `<article class="product" data-type="${p.type}" data-id="${p.id}">${mediaHtml}<div class="body"><div class="type">${p.cat}</div><h3>${p.title}</h3><p>${p.desc}</p><div class="pills">${p.meta.map(m=>`<span>${m}</span>`).join('')}</div><div class="priceRow"><div class="price">${money(p.price)}<small class="kx-fx" data-usd="${p.price}" hidden></small></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="km-more" data-more="${p.id}">Detay</button><button class="km-cart" data-add-to-cart="${p.id}" aria-label="Mete ${p.title} nan chanyo a" title="Mete nan chanyo a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11h10.6L20 7H6M12 8v5M9.5 10.5h5"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/></svg></button><button class="add" data-buy="${p.id}">Achte</button></div></div></div></article>`;}
+return `<article class="product" data-type="${p.type}" data-id="${p.id}">${mediaHtml}<div class="body"><div class="type">${p.cat}</div><h3>${p.title}</h3><p>${p.desc}</p><div class="pills">${p.meta.map(m=>`<span>${m}</span>`).join('')}</div><div class="priceRow"><div class="price">${money(p.price)}</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="km-more" data-more="${p.id}">Detay</button><button class="km-cart" data-add-to-cart="${p.id}" aria-label="Mete ${p.title} nan chanyo a" title="Mete nan chanyo a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11h10.6L20 7H6M12 8v5M9.5 10.5h5"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/></svg></button><button class="add" data-buy="${p.id}">Achte</button></div></div></div></article>`;}
 function render(){
   if(!MKOK){const k='<article class="product km-sk" aria-hidden="true"><div class="media"></div><div class="body"><i></i><i></i><i></i></div></article>';document.getElementById('productGrid').innerHTML=k+k;document.getElementById('videoGrid').innerHTML=k+k;document.getElementById('promptGrid').innerHTML=k;document.getElementById('premiumGrid').innerHTML=k;updateCartCount();return}
   const q=(document.getElementById('search')?.value||'').toLowerCase();
@@ -142,7 +142,6 @@ function render(){
   document.querySelector('.bundle')?.toggleAttribute('data-none',!bundleInfo.active);
   document.getElementById('products')?.toggleAttribute('data-none',new Set(products.map(p=>p.type)).size<2);
   document.querySelector('.heroBtns .ghost')?.toggleAttribute('data-none',!products.some(p=>p.type==='video'));
-  if(window.KovaxFx)KovaxFx.paint();
   updateCartCount();
   // Re-kalkile scroll spy apre chanjman
   if(window._navSpy) setTimeout(window._navSpy, 50);

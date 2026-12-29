@@ -62,7 +62,10 @@
   function infSched() { return get('sched_informatique').split('\n').map(function (l) { return l.trim().replace(/\s*:\s*/, ', ').replace(/\s*\|\s*/g, ', '); }).filter(Boolean).join('; '); }
   function draw() {
     var I = inst(); document.querySelectorAll('[data-inst]').forEach(function (e) { if (I) e.textContent = e.getAttribute('data-inst').replace('N', I.n).replace('P', '$' + (I.price % 1 ? I.price.toFixed(2) : I.price)); e.style.display = I ? '' : 'none'; }); if (F) money();
-    document.querySelectorAll('[data-sched-info]').forEach(function (e) { var i = infSched(), l = i.indexOf(';') < 0 ? mine(i) : ''; if (e.hasAttribute('data-en')) i = 'Saturday and Sunday, 3 to 6 PM'; e.textContent = i + ' (' + ZN[zone()][EL ? 1 : 0] + ')' + (l ? (EL ? '. Your time: ' : '. Lakay ou: ') + l : ''); });
+    // Etap enskripsyon an: jou, lè ak premye klas Enfòmatik la, chak nan plas li
+    (function () { var o = document.querySelector('.of'); if (!o) return; var P = infSched().split(/;\s*/).map(function (x) { var i = x.indexOf(','); return i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i + 1).trim()]; }), one = P.length === 1, set = function (k, v) { var e = o.querySelector('[data-of=' + k + ']'); if (e) { e.textContent = v; e.style.whiteSpace = 'pre-line'; } }, l = one ? mine(P[0][1]) : '', z = ZN[zone()][0];
+      set('d', P.map(function (x) { return x[0]; }).join('\n')); set('t', P.map(function (x) { return x[1]; }).join('\n')); set('z', z.charAt(0).toUpperCase() + z.slice(1) + (l ? '\n' + l + ' lakay ou' : ''));
+      var w = dows(P.map(function (x) { return x[0]; }).join(' ')), c = w.length ? classes(w).list[0] : ''; set('s', nice(c || get('session_date'))); })();
     document.querySelectorAll('[data-tz]').forEach(function (e) { e.textContent = ZN[zone()][EL ? 1 : 0]; });
     document.querySelectorAll('[data-price]').forEach(function (e) { var v = get(e.getAttribute('data-price')); e.textContent = '$' + (v % 1 ? v.toFixed(2) : v); });
     document.querySelectorAll('[data-months]').forEach(function (e) { e.textContent = get('months_anglais'); });
@@ -76,13 +79,11 @@
   'FR DE ES IT PT BE NL IE AT FI GR LU GP MQ GF RE MF BL'.split(' ').forEach(function (c) { CC[c] = 'EUR'; }); 'SN CI ML BF NE TG BJ'.split(' ').forEach(function (c) { CC[c] = 'XOF'; }); 'CM GA CG TD CF'.split(' ').forEach(function (c) { CC[c] = 'XAF'; }); 'AG DM GD KN LC VC'.split(' ').forEach(function (c) { CC[c] = 'XCD'; });
   function local(usd) { var r = F && F.r && F.r[cur]; if (!r || cur === 'USD' || !(usd > 0)) return ''; var v = usd * r, big = v >= 1000; if (big) v = Math.round(v / 10) * 10; try { return new Intl.NumberFormat(EN ? 'en-US' : 'fr-FR', { maximumFractionDigits: v < 100 ? 2 : 0, minimumFractionDigits: 0 }).format(v) + ' ' + cur; } catch (e) { return Math.round(v) + ' ' + cur; } }
   function money() {
-    document.querySelectorAll('.pri-price [data-price],.choice-price [data-price],[data-fx-after]').forEach(function (e) { var h = e.closest('.pri-price,.choice-price') || e, n = h.nextElementSibling; if (!n || !n.classList.contains('kx-fx')) { n = document.createElement('div'); n.className = 'kx-fx'; h.insertAdjacentElement('afterend', n); } n.setAttribute('data-usd', e.hasAttribute('data-price') ? get(e.getAttribute('data-price')) : e.getAttribute('data-fx-after')); });
-    document.querySelectorAll('[data-usd]').forEach(function (e) { var t = local(+e.getAttribute('data-usd')); e.textContent = t ? '≈ ' + t : ''; e.hidden = !t; });
     document.dispatchEvent(new Event('kovax:fx'));
   }
-  function setCur(c, keep) { cur = c && (c === 'USD' || (F && F.r[c])) ? c : 'USD'; if (keep) try { localStorage.setItem('kx_cur', cur); } catch (e) {} money(); }
+  function setCur(c, keep) { cur = c && (c === 'USD' || (F && F.r[c])) ? c : 'USD'; money(); }
   window.KovaxFx = { local: local, paint: money, set: function (c) { setCur(c, true); }, get cur() { return cur; }, list: function () { return ['USD'].concat(Object.keys(F && F.r || {})); } };
-  function fx(j) { F = j; var k = ''; try { k = localStorage.getItem('kx_cur') || ''; } catch (e) {} setCur(k || CC[j.country] || 'USD'); }
+  function fx(j) { F = j; setCur(CC[j.country] || 'USD'); }
   (function () { var st = document.createElement('style'); st.textContent = '.kx-fx{font:500 15px/1.4 Outfit,system-ui,sans-serif;color:rgba(255,255,255,.72);-webkit-text-fill-color:currentColor;margin:2px 0 8px}.kx-fx[hidden]{display:none}'; document.head.appendChild(st); var o = null; try { o = JSON.parse(localStorage.getItem('kx_fx') || 'null'); } catch (e) {} if (o && Date.now() - o.t < 6 * 36e5) return setTimeout(function () { fx(o.j); }, 0); fetch('/api/site?a=fx').then(function (r) { return r.json(); }).then(function (j) { if (!j.r) return; try { localStorage.setItem('kx_fx', JSON.stringify({ t: Date.now(), j: j })); } catch (e) {} fx(j); }).catch(function () {}); })();
   window.KovaxClass = { get: get, inst: inst, infSched: infSched, defaults: DEF, slots: slots, nice: nice, addMonths: add, draw: draw,
     second: function () { var t = today(), s = get('session_date'); return add(s > t ? s : t, 1); } };
