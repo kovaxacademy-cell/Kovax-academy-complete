@@ -4,6 +4,7 @@ import { db } from './_db.js';
 import { signId, readId, linkSig, same } from './_auth.js';
 import { pp, ppOn } from './_paypal.js';
 import { sendStudent, notifyAdmin } from './_mail.js';
+import { pushAll } from './_push.js';
 export const SITE = (process.env.SITE_URL || 'https://www.kovaxacademy.com').replace(/\/+$/, '');
 const cut = (v, n) => String(v ?? '').slice(0, n), num = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; }, enc = encodeURIComponent;
 export const courseId = (c) => { const l = String(c || '').toLowerCase().trim(); return l.startsWith('ang') ? 'anglais' : /^(inf|enf)/.test(l) ? 'informatique' : l.slice(0, 60); };
@@ -13,10 +14,14 @@ export function addMonths(d, n) { const [y, m, a] = d.split('-').map(Number), la
 const addDays = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 const MO = ['janvye', 'fevriye', 'mas', 'avril', 'me', 'jen', 'jiyè', 'out', 'septanm', 'oktòb', 'novanm', 'desanm'];
 export const nice = (d) => { const [y, m, a] = d.split('-').map(Number); return `${a} ${MO[m - 1]} ${y}`; };
+// Enfòmatik ka peye an plizyè fwa. n = kantite pèman (0 oswa 1 = pa disponib). Chak pèman awondi anlè a de santim.
+export const instOf = (price, fee, n) => { n = Math.round(n); return n >= 2 && n <= 12 ? { n, price: Math.ceil(price / n * 100 - 1e-6) / 100, fee } : null; };
+export const isPlan = (course) => /pa mwa/i.test(String(course || ''));
+export const monthly = (s) => !!s && (s.course === 'anglais' || s.data?.plan === 'mwa');
 export async function terms() {
-  const S = Object.fromEntries((await db('settings?key=in.(price_anglais,fee_anglais,months_anglais,session_date)&select=key,value')).map(x => [x.key, x.value]));
+  const S = Object.fromEntries((await db('settings?key=in.(price_anglais,fee_anglais,months_anglais,session_date,price_informatique,fee_informatique,inst_informatique)&select=key,value')).map(x => [x.key, x.value]));
   const session = /^\d{4}-\d\d-\d\d$/.test(S.session_date || '') ? S.session_date : '2027-01-15';
-  return { price: num(S.price_anglais, 45), fee: num(S.fee_anglais, 5), months: Math.max(1, Math.round(num(S.months_anglais, 12))), session };
+  return { price: num(S.price_anglais, 45), fee: num(S.fee_anglais, 5), months: Math.max(1, Math.round(num(S.months_anglais, 12))), session, inf: instOf(num(S.price_informatique, 200), num(S.fee_informatique, 8), num(S.inst_informatique, 4)) };
 }
 const one = async (id) => (await db(`students?id=eq.${+id}&select=*`))[0];
 const patch = (id, body) => db(`students?id=eq.${+id}`, { method: 'PATCH', body });
@@ -64,14 +69,15 @@ const infSched = async () => cut(oneLine((await db('settings?key=eq.sched_inform
 // Yon pèman konfime: konte l yon sèl fwa (pa referans)
 export async function studentPaid(p, x = {}) {
   const email = cut(p.email, 120).trim().toLowerCase(), course = courseId(p.course), ref = String(p.ref || 'P' + p.id); if (!email || !course) return null;
-  const T = await terms(), ang = course === 'anglais'; let row = await find(email, course);
-  if (!row) { await db('students?on_conflict=email,course', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { email, course, name: cut(p.name, 120), phone: cut(p.phone, 40), country: cut(p.country, 60), session: T.session, months_total: ang ? T.months : 1, status: 'enskri', ...(course === 'informatique' ? { schedule: await infSched() } : {}) } }); row = await find(email, course); }
+  const T = await terms(); let row = await find(email, course);
+  if (!row) { await db('students?on_conflict=email,course', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { email, course, name: cut(p.name, 120), phone: cut(p.phone, 40), country: cut(p.country, 60), session: T.session, months_total: course === 'anglais' ? T.months : 1, status: 'enskri', ...(course === 'informatique' ? { schedule: await infSched() } : {}) } }); row = await find(email, course); }
   const data = { ...(row.data || {}) }; data.refs = data.refs || []; if (data.refs.includes(ref)) return row; data.refs = data.refs.concat(ref).slice(-40);
-  const paid = row.months_paid + 1, total = ang ? row.months_total : 1, t = today();
-  if (!data.start) { data.start = T.session > t ? T.session : t; data.price = T.price; } else if (row.status === 'kite') data.start = addMonths(t, -(paid - 1));
+  if (isPlan(p.course) && T.inf && !row.months_paid) { data.plan = 'mwa'; data.price = T.inf.price; row.months_total = T.inf.n; }
+  const ang = course === 'anglais', mon = ang || data.plan === 'mwa', paid = row.months_paid + 1, total = mon ? row.months_total : 1, t = today();
+  if (!data.start) { data.start = T.session > t ? T.session : t; if (ang) data.price = T.price; } else if (row.status === 'kite') data.start = addMonths(t, -(paid - 1));
   delete data.tries; delete data.retry; if (x.card) data.card = x.card;
-  const done = ang && paid >= total;
-  const up = { months_paid: paid, status: done ? 'fini' : 'aktif', method: x.method || p.method || row.method, last_paid_at: new Date().toISOString(), next_due: ang && !done ? addMonths(data.start, paid) : null, data };
+  delete data.told; const all = mon && paid >= total, done = ang && all;      // peye tout vèsman yo pa vle di kou Enfòmatik la fini
+  const up = { months_paid: paid, status: done ? 'fini' : 'aktif', method: x.method || p.method || row.method, last_paid_at: new Date().toISOString(), next_due: mon && !all ? addMonths(data.start, paid) : null, data, ...(row.months_total !== 1 ? { months_total: row.months_total } : {}) };
   if (x.sub) up.sub_id = x.sub; if (!row.phone && p.phone) up.phone = cut(p.phone, 40);
   await patch(row.id, up); return { ...row, ...up };
 }
@@ -79,14 +85,15 @@ export const isAuto = (s) => !!(s && (s.sub_id || s.data?.card));
 export const stopLink = (s) => `${SITE}/api/site?a=stop&t=${signId(s.id)}`;
 export const payLink = (s) => `${SITE}/paiement?kou=${enc(s.course)}&r=${signId(s.id)}`;
 export function planText(s) {                // fraz ki ale nan email yo
-  if (!s || s.course !== 'anglais') return '';
+  if (!monthly(s)) return '';
   if (!s.next_due) return `Ou peye tout ${s.months_total} mwa yo. Mèsi!`;
   const a = '$' + (+s.data?.price || 45).toFixed(2);
   return `Ou peye ${s.months_paid} sou ${s.months_total} mwa. Pwochen pèman: ${a}, ${nice(s.next_due)}. ` + (isAuto(s) ? `L ap fèt otomatikman. Pou kanpe pèman otomatik yo: ${stopLink(s)}` : `Peye l isit la: ${payLink(s)}`);
 }
 export async function renewInfo(t) {
-  const id = readId(t), s = id && await one(id); if (!s || s.course !== 'anglais' || s.status === 'fini') return { ok: false, error: 'Lyen sa a pa bon ankò.' };
-  return { ok: true, id: s.id, name: s.name, email: s.email, phone: s.phone, price: +s.data?.price || (await terms()).price, month: s.months_paid + 1, total: s.months_total, due: s.next_due, auto: isAuto(s), first: !s.months_paid };
+  const id = readId(t), s = id && await one(id); if (!s || s.status === 'fini' || !monthly(s) || (s.months_paid && !s.next_due && s.status !== 'kite')) return { ok: false, error: 'Lyen sa a pa bon ankò.' };
+  const T = await terms(), price = +s.data?.price || T.price;
+  return { ok: true, id: s.id, course: s.course, courseName: courseName(s.course), name: s.name, email: s.email, phone: s.phone, price, total_due: s.months_paid ? price : price + T.fee, month: s.months_paid + 1, total: s.months_total, due: s.next_due, auto: isAuto(s), first: !s.months_paid };
 }
 export async function stopAuto(s, by) {
   let how = 'manual';
@@ -133,7 +140,7 @@ async function chargeCard(s) {
   if (!vid && s.data.card.customer) { const r = await pp('/v3/vault/payment-tokens?customer_id=' + enc(s.data.card.customer)); vid = (r.j.payment_tokens || [])[0]?.id; if (vid) s.data.card.id = vid; }
   if (!vid) return { declined: true };
   const rid = `kx-${s.id}-${n}-${tries}`;   // menm nimewo = PayPal pa janm chaje de fwa
-  let r = await pp('/v2/checkout/orders', { method: 'POST', rid, body: { intent: 'CAPTURE', purchase_units: [{ description: `Kovax Academy: Anglè, mwa ${n}`, custom_id: 'r:' + s.id, amount: { currency_code: 'USD', value: amt } }], payment_source: { card: { vault_id: vid, stored_credential: { payment_initiator: 'MERCHANT', payment_type: 'RECURRING', usage: 'SUBSEQUENT' } } } } });
+  let r = await pp('/v2/checkout/orders', { method: 'POST', rid, body: { intent: 'CAPTURE', purchase_units: [{ description: `Kovax Academy: ${courseName(s.course)}, mwa ${n}`, custom_id: 'r:' + s.id, amount: { currency_code: 'USD', value: amt } }], payment_source: { card: { vault_id: vid, stored_credential: { payment_initiator: 'MERCHANT', payment_type: 'RECURRING', usage: 'SUBSEQUENT' } } } } });
   if (r.ok && r.j.status !== 'COMPLETED' && r.j.id) r = await pp(`/v2/checkout/orders/${r.j.id}/capture`, { method: 'POST', rid: rid + 'c', body: {} });
   const cap = (r.j.purchase_units?.[0]?.payments?.captures || [])[0];
   if (r.ok && cap?.status === 'COMPLETED') return { paid: true, ref: r.j.id, amount: +cap.amount.value };
@@ -147,8 +154,8 @@ async function mail(s, key, subject, text) {
 export async function daily() {
   const k = (await db('settings?key=eq._cron&select=value'))[0]?.value; if (k && Date.now() - k.at < 1800e3) return { ok: true, skipped: true };
   await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_cron', value: { at: Date.now() } } });
-  const t = today(), end = Date.now() + 45e3, out = { checked: 0, paid: 0, late: 0, left: 0, errors: 0 };
-  const rows = await db('students?status=in.(aktif,anreta)&course=eq.anglais&select=*&order=next_due.asc', { all: true });
+  const t = today(), end = Date.now() + 45e3, out = { checked: 0, paid: 0, late: 0, left: 0, errors: 0 }, unpaid = [];
+  const rows = await db('students?status=in.(aktif,anreta)&next_due=not.is.null&select=*&order=next_due.asc', { all: true });
   for (let s of rows) {
     if (Date.now() > end) break; if (!s.next_due) continue; out.checked++;
     try {
@@ -163,17 +170,26 @@ export async function daily() {
       }
       const a = '$' + (+s.data?.price || 45).toFixed(2);
       if (s.data?.card && await ppOn()) {
-        if (t < s.next_due) { if (t >= addDays(s.next_due, -3)) await mail(s, s.next_due + ':pre', `Pwochen pèman ou: ${nice(s.next_due)}`, `Nou pral pran ${a} sou kat ou${s.data.card.last ? ' ki fini ak ' + s.data.card.last : ''} jou ki ${nice(s.next_due)}, pou mwa ${s.months_paid + 1} kou Anglè a.\n\nSi ou pa vle kontinye, kanpe l isit la: ${stopLink(s)}`); continue; }
+        if (t < s.next_due) { if (t >= addDays(s.next_due, -3)) await mail(s, s.next_due + ':pre', `Pwochen pèman ou: ${nice(s.next_due)}`, `Nou pral pran ${a} sou kat ou${s.data.card.last ? ' ki fini ak ' + s.data.card.last : ''} jou ki ${nice(s.next_due)}, pou mwa ${s.months_paid + 1} kou ${courseName(s.course)} a.\n\nSi ou pa vle kontinye, kanpe l isit la: ${stopLink(s)}`); continue; }
         if (s.data.retry && t < s.data.retry) continue;
         const c = await chargeCard(s);
         if (c.paid) { s = await record(s, c.ref, c.amount, 'kat-otomatik'); out.paid++; await mail(s, s.months_paid + ':ok', 'Pèman ou pase', `Nou resevwa ${a}. ${planText(s)}`); }
         else if (c.declined) { const tries = (s.data.tries || 0) + 1, data = { ...s.data, tries, retry: addDays(t, 3) }; if (tries >= 3) delete data.card; s = { ...s, data }; await patch(s.id, { status: 'anreta', data }); out.late++;
-          await mail(s, `${s.next_due}:no${tries}`, 'Kat ou a pa pase', `Nou pa t ka pran ${a} pou mwa ${s.months_paid + 1} kou Anglè a.${tries < 3 ? ' N ap eseye ankò nan 3 jou.' : ''} Ou ka peye ak yon lòt kat isit la: ${payLink(s)}`); await notifyAdmin(`Kat la pa pase: ${s.name || s.email}`, `${s.name} (${s.email}): kat la refize ${a} (esè ${tries} sou 3).`).catch(() => {}); }
+          await mail(s, `${s.next_due}:no${tries}`, 'Kat ou a pa pase', `Nou pa t ka pran ${a} pou mwa ${s.months_paid + 1} kou ${courseName(s.course)} a.${tries < 3 ? ' N ap eseye ankò nan 3 jou.' : ''} Ou ka peye ak yon lòt kat isit la: ${payLink(s)}`); await notifyAdmin(`Kat la pa pase: ${s.name || s.email}`, `${s.name} (${s.email}): kat la refize ${a} (esè ${tries} sou 3).`).catch(() => {}); }
         continue;
       }
-      if (t >= addDays(s.next_due, 3)) { if (s.status !== 'anreta') { await patch(s.id, { status: 'anreta' }); out.late++; } await mail(s, s.next_due + ':late', 'Pèman ou an reta', `Pèman ${a} pou mwa ${s.months_paid + 1} kou Anglè a te dwe fèt ${nice(s.next_due)}. Peye l isit la: ${payLink(s)}\n\nSi ou deja peye, reponn email sa a.`); }
-      else if (t >= addDays(s.next_due, -3)) await mail(s, s.next_due + ':pre', `Pwochen pèman ou: ${nice(s.next_due)}`, `Pèman ${a} pou mwa ${s.months_paid + 1} kou Anglè a dwe fèt ${nice(s.next_due)}. Peye l isit la: ${payLink(s)}`);
+      if (t >= addDays(s.next_due, 1)) {
+        if (s.status !== 'anreta') { await patch(s.id, { status: 'anreta' }); out.late++; }
+        if (s.data?.told !== s.next_due) { s.data = { ...(s.data || {}), told: s.next_due }; await patch(s.id, { data: s.data }); unpaid.push(s); }
+        await mail(s, s.next_due + ':late', 'Pèman ou an reta', `Pèman ${a} pou mwa ${s.months_paid + 1} kou ${courseName(s.course)} a te dwe fèt ${nice(s.next_due)}. Peye l isit la: ${payLink(s)}\n\nSi ou deja peye, reponn email sa a.`); }
+      else if (t >= addDays(s.next_due, -3)) await mail(s, s.next_due + ':pre', `Pwochen pèman ou: ${nice(s.next_due)}`, `Pèman ${a} pou mwa ${s.months_paid + 1} kou ${courseName(s.course)} a dwe fèt ${nice(s.next_due)}. Peye l isit la: ${payLink(s)}`);
     } catch (e) { out.errors++; console.error('[daily]', s.id, e.message); }
+  }
+  // Admin lan konnen touswit ki etidyan ki pa peye mwa a
+  if (unpaid.length) {
+    const L = unpaid.map(s => `${s.name || s.email} (${courseName(s.course)}): $${(+s.data?.price || 45).toFixed(2)}, mwa ${s.months_paid + 1}, te dwe peye ${nice(s.next_due)}${s.phone ? ', ' + s.phone : ''}`), one = unpaid.length === 1;
+    await notifyAdmin(one ? `${unpaid[0].name || unpaid[0].email} poko peye mwa a` : `${unpaid.length} etidyan poko peye mwa a`, L.join('\n') + '\n\nNou voye yon email ak lyen pèman an ba yo.').catch(() => {});
+    await pushAll({ title: one ? 'Yon etidyan poko peye' : `${unpaid.length} etidyan poko peye`, body: unpaid.slice(0, 3).map(s => s.name || s.email).join(', '), url: '/admin#stu', tag: 'poko-peye' }).catch(() => {});
   }
   return { ok: true, ...out };
 }
@@ -183,7 +199,7 @@ async function record(s, ref, amount, method) {
 }
 // ---- Admin ----
 export const admin = {
-  students: async () => (await db('students?select=*&order=created_at.desc', { all: true })).map(({ data, ...s }) => ({ ...s, auto: s.sub_id ? 'PayPal' : data?.card ? 'Kat' : '', last4: data?.card?.last || '', price: data?.price || null, payLink: s.course === 'anglais' && s.months_paid && s.status !== 'fini' ? payLink(s) : '', lang: certLang(s.country) })),
+  students: async () => (await db('students?select=*&order=created_at.desc', { all: true })).map(({ data, ...s }) => ({ ...s, auto: s.sub_id ? 'PayPal' : data?.card ? 'Kat' : '', last4: data?.card?.last || '', price: data?.price || null, plan: monthly({ ...s, data }), payLink: monthly({ ...s, data }) && s.months_paid && (s.next_due || s.status === 'kite') && s.status !== 'fini' ? payLink(s) : '', lang: certLang(s.country) })),
   certs: async () => (await db('certificates?select=*&order=created_at.desc', { all: true })).map(({ sign, ...c }) => ({ ...c, signed: !!sign, url: certOwn(c.no) })),
   async certGet({ id }) { const c = await oneCert(`id=eq.${+id}`); if (!c) throw new Error('Sètifika a pa jwenn.'); return { ...c, url: certOwn(c.no) }; },
   async certSave(b) {
@@ -207,7 +223,7 @@ export const admin = {
   },
   async studentSave({ id, status, schedule, note, name, phone }) {
     const s = await one(id); if (!s) throw new Error('Etidyan an pa jwenn.'); const up = {};
-    if (status && status !== s.status) { if (!['enskri', 'aktif', 'anreta', 'kite', 'fini'].includes(status)) throw new Error('Estati pa bon.'); if (status === 'kite') { const how = await stopAuto(s); return { how, sub: s.sub_id }; } up.status = status; if (status === 'aktif' && s.course === 'anglais' && !s.next_due && s.months_paid && s.months_paid < s.months_total) up.next_due = addMonths(today(), 1); }
+    if (status && status !== s.status) { if (!['enskri', 'aktif', 'anreta', 'kite', 'fini'].includes(status)) throw new Error('Estati pa bon.'); if (status === 'kite') { const how = await stopAuto(s); return { how, sub: s.sub_id }; } up.status = status; if (status === 'aktif' && monthly(s) && !s.next_due && s.months_paid && s.months_paid < s.months_total) up.next_due = addMonths(today(), 1); }
     for (const [k, v, n] of [['schedule', schedule, 120], ['note', note, 1000], ['name', name, 120], ['phone', phone, 40]]) if (v !== undefined) up[k] = cut(v, n) || null;
     if (Object.keys(up).length) await patch(id, up); return { how: 'ok' };
   },

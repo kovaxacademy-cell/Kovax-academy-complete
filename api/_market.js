@@ -3,7 +3,7 @@ import { db, signedPrivateLink, signedPrivateUpload } from './_db.js';
 import { r2Url, r2On } from './_live.js';
 import { sendOrderLinks, sendCourseInfo, notifyAdmin } from './_mail.js';
 import { pp, ppOn, payReady } from './_paypal.js';
-import { studentPaid, planText, terms, renewInfo } from './_students.js';
+import { studentPaid, planText, terms, renewInfo, isPlan } from './_students.js';
 export { payReady };
 // Frè sèvis Market la: li kouvri frè PayPal la, pou ou resevwa tout pri ou mete a. Li swiv pri a poukont li.
 export async function marketFee() { const v = (await db('settings?key=eq.market_fee&select=value'))[0]?.value || {}; return { on: v.on !== false, pct: Math.min(15, Math.max(0, num(v.pct, 3.49))), fix: Math.min(5, Math.max(0, num(v.fix, .49))) }; }
@@ -32,11 +32,18 @@ export async function downloadsFor(items, hours) {
   return out;
 }
 const num = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
+// Montan minimòm nou aksepte pou yon pèman kou ki soti nan bouton PayPal la
+export async function enough(course, email, got) {
+  const c = await coursePrice(course); if (!c) return true; const T = await terms(); let need = c.total;
+  if (c.id === 'anglais') need = T.price; else if (T.inf && c.id.startsWith('informatique')) { const s = (await db(`students?email=eq.${encodeURIComponent(String(email || '').trim().toLowerCase())}&course=eq.informatique&select=months_paid,data`))[0]; if (s?.data?.plan === 'mwa' && s.months_paid) need = +s.data.price || T.inf.price; }
+  return got + .011 >= need;
+}
 async function coursePrice(id) {              // menm frè pou tout metòd; pa gen tax
   const S = Object.fromEntries((await db('settings?select=key,value')).filter(x => !x.key.startsWith('_')).map(x => [x.key, x.value])), low = String(id || '').toLowerCase();
   const c = (S.courses || []).find(x => x.active !== false && x.id === low);
   if (c) return { id: c.id, name: c.name, total: num(c.price, 0) + num(c.fee, 0) };
   if (low.includes('ang')) { const T = await terms(); return { id: 'anglais', name: 'Anglè', total: T.price + T.fee }; }
+  if (/^(inf|enf)/.test(low) && isPlan(low)) { const T = await terms(); return T.inf ? { id: 'informatique pa mwa', name: 'Enfòmatik, pa mwa', total: T.inf.price + T.inf.fee, plan: 1 } : null; }
   if (/^(inf|enf)/.test(low)) return { id: 'informatique', name: 'Enfòmatik', total: num(S.price_informatique, 200) + num(S.fee_informatique, 8) };
   return null;
 }
@@ -46,8 +53,8 @@ export async function ppCreate(b) {          // sèvè a kalkile pri a, pa navig
     const by = Object.fromEntries((await allProducts()).filter(p => p.active).map(p => [p.id, p])), items = (Array.isArray(b.items) ? b.items : []).slice(0, 30);
     if (!items.length || items.some(i => !by[i?.id])) return { ok: false, error: 'Yon pwodwi pa disponib ankò. Rechaje paj la.' };
     total = items.reduce((s, i) => s + +by[i.id].price * Math.min(99, Math.max(1, parseInt(i.qty, 10) || 1)), 0); total += feeOn(total, await marketFee()); desc = 'Kovax Market'; tag = 'm';
-  } else if (b.renew) { const r = await renewInfo(b.renew); if (!r.ok) return r; const T = await terms(); total = r.first ? T.price + T.fee : r.price; desc = `Kovax Academy: Anglè, mwa ${r.month}`; tag = 'r:' + r.id; auto = !!b.auto;
-  } else { const c = await coursePrice(b.course); if (!c) return { ok: false, error: 'Kou a pa jwenn.' }; total = c.total; desc = 'Kovax Academy: ' + c.name; tag = 'c:' + c.id; auto = !!b.auto && c.id === 'anglais'; }
+  } else if (b.renew) { const r = await renewInfo(b.renew); if (!r.ok) return r; total = r.total_due; desc = `Kovax Academy: ${r.courseName}, mwa ${r.month}`; tag = 'r:' + r.id; auto = !!b.auto;
+  } else { const c = await coursePrice(b.course); if (!c) return { ok: false, error: 'Kou a pa jwenn.' }; total = c.total; desc = 'Kovax Academy: ' + c.name; tag = 'c:' + c.id; auto = !!b.auto && (c.id === 'anglais' || !!c.plan); }
   total = Math.round(total * 100) / 100; if (!(total > 0)) return { ok: false, error: 'Pri a pa bon.' };
   if (Math.abs(total - parseFloat(b.amount)) > 0.011) return { ok: false, error: 'Pri a chanje. Rechaje paj la anvan ou peye.' };
   const base = { intent: 'CAPTURE', purchase_units: [{ description: desc.slice(0, 120), custom_id: tag.slice(0, 120), amount: { currency_code: 'USD', value: total.toFixed(2) } }] };
@@ -131,7 +138,7 @@ export async function zelleSubmit(b, country) {
     const sub = items.reduce((s, i) => s + i.price * i.qty, 0), amount = Math.round((sub + feeOn(sub, await marketFee())) * 100) / 100; title = items.map(i => i.title).join(', ');
     await db('market_orders', { method: 'POST', body: { ref, method: 'zelle', email, name, phone, country, items, amount, status: 'unverified', note, proof: await saveProof(b.image) } });
   } else {
-    const rn = b.renew ? await renewInfo(b.renew) : null, T = await terms(), c = rn?.ok ? { name: 'Anglè', total: rn.first ? T.price + T.fee : rn.price } : await coursePrice(b.course); if (!c) return { ok: false, error: 'Kou a pa jwenn.' };
+    const rn = b.renew ? await renewInfo(b.renew) : null, c = rn?.ok ? { name: rn.courseName, total: rn.total_due } : await coursePrice(b.course); if (!c) return { ok: false, error: 'Kou a pa jwenn.' };
     amount = c.total; title = c.name;
     await db('payments', { method: 'POST', body: { ref, method: 'zelle', status: 'pending', amount, email: rn?.ok ? rn.email : email, name: rn?.ok ? rn.name || name : name, phone: phone || rn?.phone || '', course: title, country: cut(b.country, 60) || country, note, proof: await saveProof(b.image) } });
   }

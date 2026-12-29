@@ -2,8 +2,9 @@
 import { db, dbReady } from './_db.js';
 import { live, liveCheck } from './_live.js';
 import { ppOn } from './_paypal.js';
-import { marketFee, marketPage, publicProducts, placeOrder, zelleSubmit, paypalOrder, payReady, ppCreate, ppCapture, settle } from './_market.js';
+import { enough, marketFee, marketPage, publicProducts, placeOrder, zelleSubmit, paypalOrder, payReady, ppCreate, ppCapture, settle } from './_market.js';
 import { certView, daily, renewInfo, stopAuto, subRecord, setSchedule, subCreate, nice } from './_students.js';
+import { rates } from './_fx.js';
 import { visitAlert } from './_push.js';
 import { readId } from './_auth.js';
 import { esc } from './_resend.js';
@@ -28,6 +29,7 @@ export default async function handler(req, res) {
       const [s, c, ready] = await Promise.all([db('settings?select=key,value'), db('content?select=key,value'), payReady()]);
       return res.status(200).json({ payReady: ready, settings: Object.fromEntries(s.filter(x => !x.key.startsWith('_')).map(x => [x.key, x.value])), content: Object.fromEntries(c.map(x => [x.key, x.value])) });
     }
+    if (a === 'fx') { res.setHeader('Cache-Control', 'private, max-age=21600'); const f = await rates(); return res.status(200).json({ country: cut(req.headers['x-vercel-ip-country'], 2), at: f.at, r: f.r }); }
     if (a === 'cron') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json(await daily()); }      // sèvè a rele l chak jou
     if (a === 'cert') { res.setHeader('Cache-Control', 'no-store'); if (await hit(`cert|${ip(req)}`, 3600) > 60) return res.status(429).json({ ok: false, error: 'Twòp demann. Tann yon ti moman.' }); return res.status(200).json(await certView(req.query.n, req.query.k)); }
     if (a === 'renew') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json(await renewInfo(req.query.t)); }
@@ -67,12 +69,12 @@ export default async function handler(req, res) {
       if (/^I-/.test(b.ref || '')) return res.status(200).json(await saveSub(b, cut(req.headers['x-vercel-ip-country'], 4)));
       const amount = parseFloat(b.amount); const ref = cut(b.ref, 80) || null;
       const method = cut(b.method, 40) || 'paypal';
-      let status = (/zelle/i.test(method) || b.status === 'pending') ? 'pending' : (b.status === 'failed' ? 'failed' : 'paid'), verified = false, paidAmount = isNaN(amount) ? null : amount;
+      let status = (/zelle/i.test(method) || b.status === 'pending') ? 'pending' : (b.status === 'failed' ? 'failed' : 'paid'), verified = false, short = '', paidAmount = isNaN(amount) ? null : amount;
       if (status === 'paid' && /^[A-Z0-9]{10,30}$/.test(ref || '') && await ppOn()) {      // PayPal verifye sou sèvè a
-        try { const o = await paypalOrder(ref), got = (o.purchase_units || []).flatMap(u => u.payments?.captures || []).filter(c => c.status === 'COMPLETED').reduce((s, c) => s + +c.amount.value, 0); verified = o.status === 'COMPLETED' && got > 0; if (verified) paidAmount = got; else status = 'pending'; } catch { status = 'pending'; }
+        try { const o = await paypalOrder(ref), got = (o.purchase_units || []).flatMap(u => u.payments?.captures || []).filter(c => c.status === 'COMPLETED').reduce((s, c) => s + +c.amount.value, 0); verified = o.status === 'COMPLETED' && got > 0; if (verified) paidAmount = got; else status = 'pending'; if (verified && !await enough(b.course, b.email, got)) { verified = false; status = 'pending'; short = 'Montan an pi piti pase pri kou a. Verifye l anvan ou konfime.'; } } catch { status = 'pending'; }
       } else if (status === 'paid') status = 'pending';      // san kle sekrè a, admin lan verifye l nan PayPal
       const before = ref ? await db(`payments?ref=eq.${encodeURIComponent(ref)}&select=id`) : [];
-      await db('payments?on_conflict=ref', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { method, status, amount: paidAmount, ref, email: cut(b.email, 120), name: cut(b.name, 120), course: cut(b.course, 60), country: cut(b.country, 60) || cut(req.headers['x-vercel-ip-country'], 4) } });
+      await db('payments?on_conflict=ref', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { method, status, amount: paidAmount, ref, email: cut(b.email, 120), name: cut(b.name, 120), course: cut(b.course, 60), country: cut(b.country, 60) || cut(req.headers['x-vercel-ip-country'], 4), ...(short ? { note: short } : {}) } });
       if (verified && !before.length) { const r = (await db(`payments?ref=eq.${encodeURIComponent(ref)}&select=*`))[0]; await settle(r); }
     } else return res.status(400).json({ ok: false });
     return res.status(200).json({ ok: true });
