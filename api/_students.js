@@ -44,6 +44,7 @@ export function certLang(country) {
 const certNo = () => `KVX-${today().slice(2, 4)}-` + [...crypto.randomBytes(8)].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b & 31]).join('');
 // 2 lyen: lyen piblik la (kòd QR a) sèlman verifye; lyen etidyan an gen yon kle sekrè ki louvri orijinal la ak siyati a
 const certUrl = (no) => `${SITE}/setifika?n=${no}`, certKey = (no) => linkSig('cert:' + no).slice(0, 24), certOwn = (no) => `${certUrl(no)}&k=${certKey(no)}`;
+export { certOwn };
 const oneCert = async (q) => (await db(`certificates?${q}&select=*`))[0];
 // Chèche ak non: fòk se tout non an, jan l ekri sou sètifika a (aksan, majiskil ak lòd mo yo pa konte)
 const flat = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).sort().join(' ');
@@ -228,6 +229,10 @@ export const admin = {
     const v = String(image || ''); if (!okSign(v)) throw new Error('Siyati a pa bon. Eseye ankò.');
     if (v) await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_cert_sign', value: v, updated_at: new Date().toISOString() } }); else await db('settings?key=eq._cert_sign', { method: 'DELETE' });
     return { ok: true };
+  },
+  async classLinksSave({ links }) {   // lyen klas an dirèk: pa kou, oswa pa orè ("kou|orè")
+    const out = {}; for (const [k, v] of Object.entries(links || {}).slice(0, 200)) { const u = String(v || '').trim(); if (!u) continue; let ok = false; try { ok = new URL(u).protocol === 'https:'; } catch {} if (!ok || u.length > 600) throw new Error('Lyen sa a pa bon: ' + u.slice(0, 60) + '. Li dwe kòmanse ak https://'); out[cut(k, 200)] = u; }
+    await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_class_links', value: out, updated_at: new Date().toISOString() } }); return out;
   },
   async studentSave({ id, status, schedule, note, name, phone }) {
     const s = await one(id); if (!s) throw new Error('Etidyan an pa jwenn.'); const up = {};

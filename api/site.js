@@ -5,12 +5,13 @@ import { ppOn } from './_paypal.js';
 import { enough, marketFee, marketPage, publicProducts, placeOrder, zelleSubmit, paypalOrder, payReady, ppCreate, ppCapture, settle } from './_market.js';
 import { certView, daily, renewInfo, stopAuto, subRecord, setSchedule, subCreate, nice } from './_students.js';
 import { rates } from './_fx.js';
+import { kont } from './_kont.js';
 import { temoSend, temoPublic } from './_temo.js';
 import { visitAlert } from './_push.js';
 import { readId } from './_auth.js';
 import { esc } from './_resend.js';
 import { hit, hitFast, ip, sameSite } from './_guard.js';
-const LIM = { track: 400, error: 40, payment: 30, zelle: 15, order: 40, ppcreate: 40, ppcapture: 40, sched: 30, sub: 20, subcreate: 20, temo: 6 };
+const LIM = { track: 400, error: 40, payment: 30, zelle: 15, order: 40, ppcreate: 40, ppcapture: 40, sched: 30, sub: 20, subcreate: 20, temo: 6, kont: 150 };
 const cut = (v, n = 300) => String(v ?? '').slice(0, n);
 const body = (req) => { try { return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); } catch { return {}; } };
 const device = (ua = '') => /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|android|iphone/i.test(ua) ? 'mobile' : 'desktop';
@@ -59,6 +60,7 @@ export default async function handler(req, res) {
     } else if (a === 'zelle') {
       return res.status(200).json(await zelleSubmit(b, cut(req.headers['x-vercel-ip-country'], 4)));
     } else if (a === 'temo') { return res.status(200).json(await temoSend(b, cut(req.headers['x-vercel-ip-country'], 4)));
+    } else if (a === 'kont') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json(await kont(req, res, b));
     } else if (a === 'sched') { return res.status(200).json(await setSchedule(b));
     } else if (a === 'subcreate') { return res.status(200).json(await subCreate(b));
     } else if (a === 'sub') { return res.status(200).json(await saveSub(b, cut(req.headers['x-vercel-ip-country'], 4)));

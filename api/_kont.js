@@ -1,0 +1,64 @@
+// Kont etidyan an: li egziste depi gen yon enskripsyon oswa yon acha sou email la. Pa gen modpas: yon kòd nan email la louvri l.
+import crypto from 'node:crypto';
+import { db } from './_db.js';
+import { linkSig, same } from './_auth.js';
+import { hit, ip, isEmail } from './_guard.js';
+import { getConfig, sendResendEmail } from './_resend.js';
+import { page, p, code as codeBox } from './_tpl.js';
+import { certOwn, courseName, isAuto, monthly, payLink, stopLink } from './_students.js';
+import { downloadsFor } from './_market.js';
+const DAYS = 30, enc = encodeURIComponent, low = (v) => String(v || '').trim().toLowerCase();
+const sign = (kind, email, exp, x = '') => linkSig(`kont-${kind}:${email}:${exp}:${x}`);
+const like = (email) => enc(email.replace(/([\\%_*])/g, '\\$1'));
+// Kèk pèman ak kòmand sove email la jan moun nan te ekri l (majiskil): nou konpare san majiskil
+const mine = async (table, email, cols) => (await db(`${table}?email=ilike.${like(email)}&select=email,${cols}&order=created_at.desc&limit=200`)).filter(x => low(x.email) === email);
+const students = (email) => db(`students?email=eq.${enc(email)}&select=*&order=created_at.desc`);
+const orders = async (email) => (await mine('market_orders', email, 'ref,items,amount,status,created_at')).filter(o => o.status === 'paid');
+
+const cookie = (v, age) => `kx_kont=${v}; Path=/api; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`;
+export function whoami(req) {
+  const m = String(req.headers.cookie || '').match(/(?:^|;\s*)kx_kont=([\w-]+)\.(\d+)\.([\w-]+)/); if (!m || +m[2] < Date.now()) return '';
+  const email = Buffer.from(m[1], 'base64url').toString(); return same(m[3], sign('sesyon', email, m[2])) ? email : '';
+}
+async function sendCode(req, b) {
+  const email = low(b.email); if (!isEmail(email)) return { ok: false, error: 'Verifye email ou.' };
+  if (await hit(`kontip|${ip(req)}`, 3600) > 15 || await hit(`kontm|${email}`, 3600) > 6) return { ok: false, error: 'Ou mande twòp kòd. Tann inèdtan epi eseye ankò.' };
+  const c = String(crypto.randomInt(100000, 1000000)), exp = Date.now() + 15 * 60e3, cfg = getConfig(); if (cfg.error) return { ok: false, error: 'Nou pa ka voye kòd la kounye a. Ekri nou sou kovaxacademy@gmail.com.' };
+  // Repons lan toujou menm jan, pou pèsonn pa ka konnen ki email ki gen yon kont
+  const job = (async () => { if (!(await students(email)).length && !(await orders(email)).length) return; await sendResendEmail({ apiKey: cfg.apiKey, from: cfg.from, replyTo: cfg.replyTo, to: email, subject: `${c} se kòd pou antre nan kont ou`, text: `Kòd ou se: ${c}\nLi bon pou 15 minit. Pa bay pèsonn kòd la.`, html: page('Antre nan kont ou', p('Mete kòd sa a sou paj la pou louvri kont ou:') + codeBox(c) + p('Li bon pou 15 minit. Si se pa ou ki mande l, inyore mesaj sa a. Pa bay pèsonn kòd la.'), { pre: `Kòd ou se ${c}` }) }); })();
+  await Promise.all([job, new Promise(r => setTimeout(r, 1200))]);
+  return { ok: true, ticket: `${exp}.${sign('kod', email, exp, c)}` };
+}
+async function verify(req, res, b) {
+  const email = low(b.email), t = String(b.ticket || ''), exp = t.split('.')[0];
+  if (await hit(`kontt|${t}`, 1200) > 6 || await hit(`kontv|${email}`, 3600) > 25) return { ok: false, error: 'Twòp esè. Mande yon nouvo kòd.' };
+  if (!(+exp > Date.now())) return { ok: false, error: 'Kòd la ekspire. Mande yon nouvo kòd.' };
+  if (!same(t, `${exp}.${sign('kod', email, exp, String(b.code || '').slice(0, 6))}`)) return { ok: false, error: 'Kòd la pa bon. Verifye l epi eseye ankò.' };
+  const end = Date.now() + DAYS * 864e5; res.setHeader('Set-Cookie', cookie(`${Buffer.from(email).toString('base64url')}.${end}.${sign('sesyon', email, end)}`, DAYS * 86400));
+  return view(email);
+}
+async function view(email) {
+  const [S, pays, ord, L] = await Promise.all([students(email), mine('payments', email, 'ref,created_at,method,status,amount,course,note'), orders(email), db('settings?key=eq._class_links&select=value').then(r => r[0]?.value || {})]);
+  const certs = S.length ? (await db(`certificates?student_id=in.(${S.map(s => s.id).join(',')})&select=no,course,date,revoked`)).filter(c => !c.revoked) : [];
+  const books = []; for (const o of ord.slice(0, 20)) for (const d of await downloadsFor(o.items || [], 24).catch(() => [])) if (!books.some(x => x.url && x.url === d.url)) books.push({ title: d.title, url: d.url, kind: d.kind });
+  return {
+    ok: true, email, name: S.find(s => s.name)?.name || '', phone: S.find(s => s.phone)?.phone || '',
+    courses: S.map(s => {
+      const late = s.status === 'anreta', auto = isAuto(s), mon = monthly(s);
+      return { id: s.id, course: s.course, name: courseName(s.course), status: s.status, schedule: s.schedule || '', start: s.data?.start || s.session || '', monthly: mon, paid: s.months_paid, total: s.months_total, due: s.next_due, price: +s.data?.price || 0, auto, last4: s.data?.card?.last || '',
+        waiting: s.status === 'enskri' && pays.some(x => x.status === 'pending' && courseName(x.course) === courseName(s.course)),
+        link: s.status === 'aktif' ? L[`${s.course}|${s.schedule}`] || L[s.course] || '' : '',
+        pay: s.status === 'enskri' ? `/paiement?kou=${enc(s.course)}` : mon && s.status !== 'fini' && (late || s.status === 'kite' || (s.next_due && !auto && Date.parse(s.next_due) - Date.now() < 10 * 864e5)) ? payLink(s) : '', stop: auto && ['aktif', 'anreta'].includes(s.status) ? stopLink(s) : '' };
+    }),
+    payments: pays.filter(x => ['paid', 'pending'].includes(x.status)).map(x => ({ ref: x.ref, date: x.created_at, amount: +x.amount || 0, status: x.status, method: /zelle/i.test(x.method) ? 'Zelle' : /paypal/i.test(x.method) ? 'PayPal' : /kat/i.test(x.method) ? 'Kat' : x.method || '', course: courseName(x.course), note: /^Mwa \d+$/.test(x.note || '') ? x.note : '' })),
+    certs: certs.map(c => ({ no: c.no, course: c.course, date: c.date, url: certOwn(c.no) })), books
+  };
+}
+export async function kont(req, res, b) {
+  if (b.do === 'kod') return sendCode(req, b);
+  if (b.do === 'antre') return verify(req, res, b);
+  if (b.do === 'soti') { res.setHeader('Set-Cookie', cookie('', 0)); return { ok: true }; }
+  const email = whoami(req); if (!email) return { ok: false, login: true };
+  if (b.do === 'telefon') { const v = String(b.phone || '').replace(/[^\d+()\s-]/g, '').trim().slice(0, 40); if (v.replace(/\D/g, '').length < 7) return { ok: false, error: 'Nimewo telefòn nan pa konplè.' }; await db(`students?email=eq.${enc(email)}`, { method: 'PATCH', body: { phone: v } }); return { ok: true, phone: v }; }
+  return view(email);
+}
