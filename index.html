@@ -1173,7 +1173,7 @@ body {
       <div class="video-thumb" id="kvVidThumb1" style="padding-bottom:56.25%;background:#04060F;">
 
         <video id="kvVid1a" autoplay playsinline muted loop
-          style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:1;transition:opacity 1.2s;z-index:2;" preload="none" poster="/k-vid1.webp" data-src="/k-vid1.mp4">
+          style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:1;transition:opacity 1.2s;z-index:2;" preload="none" poster="/k-vid1.webp" data-src="/k-kou1.mp4">
         </video>
 
         
@@ -1217,7 +1217,7 @@ body {
       <div class="video-thumb kv-vid2-thumb" style="padding-bottom:0;height:100%;min-height:240px;background:#04060F;position:relative;">
 
         <video id="kvVid2" autoplay muted loop playsinline webkit-playsinline
-          style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" preload="none" poster="/k-vid2.webp" data-src="/k-vid2.mp4">
+          style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" preload="none" poster="/k-vid2.webp" data-src="/k-kou2.mp4">
         </video>
         <button data-k="index:37" class="kv-hidden-sound-btn" type="button" onclick="kvVid2SoundOn(event)" aria-label="Aktive son video Entwodiksyon Pista 2">Aktive son video</button>
 
@@ -1319,7 +1319,7 @@ body {
       <div style="font-size:38px;margin-bottom:14px;">💻</div>
       <div data-k="index:84" class="pri-name">Enfòmatik</div>
       <div class="pri-price"><i data-price="price_informatique" style="font-style:normal">$200</i><span data-k="index:85" class="mo">&nbsp;total</span></div>
-      <div class="pri-period">4 mwa<span data-inst=" · oswa N pèman P"> · oswa 4 pèman $50</span></div>
+      <div class="pri-period">Yon sèl pèman pou 4 mwa yo</div>
       <div class="pri-feats">
         <div class="pf"><span class="pf-check">✓</span>Òdinatè ak zouti travay</div>
         <div class="pf"><span class="pf-check">✓</span>Rezo ak sekirite</div>
@@ -1415,7 +1415,7 @@ body {
   <p data-k="index:118" class="sec-desc rv">Repons kesyon nou jwenn pi souvan yo.</p>
   <div class="faq-list rv">
     <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span data-k="index:119">Èske fòmasyon yo reyèlman 100% online?</span><div class="faq-icon">+</div></div><div data-k="index:120" class="faq-a">Wi, tout klas yo fèt anliy sou Google Meet. Ou ka swiv yo nenpòt kote tankou Ayiti, Etazini, Kanada, Meksik, Chili, Brezil elatriye. Ou bezwen sèlman yon koneksyon entènèt ak yon telefòn, òdinatè oswa tablèt.</div></div>
-    <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span data-k="index:121">Ki jan pèman an fonksyone?</span><div class="faq-icon">+</div></div><div data-k="index:122" class="faq-a">Enfòmatik (4 mwa): <span data-price="price_informatique">$200</span> yon sèl fwa<span data-inst=", oswa N pèman P chak mwa">, oswa 4 pèman $50 chak mwa</span>. Anglè (<span data-months>12</span> mwa): <span data-price="price_anglais">$45</span> pa mwa, epi ou ka kanpe nenpòt lè. Ou ka peye ak kat, PayPal oswa Zelle. Pa gen tax, sèlman yon frè enskripsyon yon sèl fwa.</div></div>
+    <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span data-k="index:121">Ki jan pèman an fonksyone?</span><div class="faq-icon">+</div></div><div data-k="index:122" class="faq-a">Enfòmatik (4 mwa): <span data-price="price_informatique">$200</span> yon sèl fwa. Anglè (<span data-months>12</span> mwa): <span data-price="price_anglais">$45</span> pa mwa, epi ou ka kanpe nenpòt lè. Ou ka peye ak kat, PayPal oswa Zelle. Pa gen tax, sèlman yon frè enskripsyon yon sèl fwa.</div></div>
     <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span data-k="index:123">Ki nivo pou kòmanse?</span><div class="faq-icon">+</div></div><div data-k="index:124" class="faq-a">Pa bezwen nivo nan enfòmatik, nou bay tout baz yo. Pou Anglè Jeneral, yon nivo elemantè rekòmande men pa obligatwa.</div></div>
     <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span data-k="index:125">Sètifika a rekonèt ofisyèlman?</span><div class="faq-icon">+</div></div><div data-k="index:126" class="faq-a">Se sètifika Kovax Academy ki pwouve ou fini kou a. Li pa yon diplòm leta. Li gen yon nimewo inik, epi nenpòt anplwayè ka <a href="/setifika">verifye l sou sit la</a>.</div></div>
     <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span data-k="index:127">Ki lè klas yo kòmanse?</span><div class="faq-icon">+</div></div><div data-k="index:128" class="faq-a">Nouvo sesyon an kòmanse <span data-session>15 janvye 2027</span>. Pou Anglè, ou chwazi orè ou apre ou fin ranpli fòm nan. N ap voye enfòmasyon klas yo sou email ou.</div></div>
@@ -1758,7 +1758,7 @@ function toggleFaq(el){var item=el.parentElement;document.querySelectorAll('.faq
     },false);
     /* Lanse */
     var p=a.play();
-    if(p&&p.catch) p.catch(function(){ a.muted=true; a.play(); });
+    if(p&&p.catch) p.catch(function(){ a.muted=true; var q=a.play(); if(q&&q.catch) q.catch(function(){}); });
   }
 
   /* ══════════════════
@@ -1867,7 +1867,7 @@ function toggleFaq(el){var item=el.parentElement;document.querySelectorAll('.faq
     wake(function(){
       ['kvVid1a','kvVid2'].forEach(function(id){
         var v=document.getElementById(id);
-        if(v&&v.paused&&v.getAttribute('src')){ var p=v.play(); if(p&&p.catch) p.catch(function(){v.muted=true;v.play();}); }
+        if(v&&v.paused&&v.getAttribute('src')){ var p=v.play(); if(p&&p.catch) p.catch(function(){v.muted=true;var q=v.play();if(q&&q.catch)q.catch(function(){});}); }
       });
     });
   }

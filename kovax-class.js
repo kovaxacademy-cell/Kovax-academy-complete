@@ -1,7 +1,7 @@
 /* KOVAX CLASS: pri, orè ak dat sesyon an. Admin lan modifye yo nan "Kou ak Pri". */
 (function () {
   'use strict';
-  var DEF = { price_informatique: 200, fee_informatique: 8, inst_informatique: 4, price_anglais: 45, fee_anglais: 5, months_anglais: 12, session_date: '2027-01-15', sched_informatique: 'Samdi ak dimanch: 3 PM - 6 PM',
+  var DEF = { price_informatique: 200, fee_informatique: 8, inst_informatique: 0, price_anglais: 45, fee_anglais: 5, months_anglais: 12, session_date: '2027-01-15', sched_informatique: 'Samdi ak dimanch: 3 PM - 6 PM',
     sched_anglais: 'Lendi, mèkredi, vandredi: 10h AM - 12h PM | 2h PM - 4h PM | 4h PM - 6h PM | 8h PM - 10h PM\nMadi, jedi, vandredi: 10h AM - 12h PM | 2h PM - 4h PM | 4h PM - 6h PM | 8h PM - 10h PM\nSamdi: 8h AM - 12h PM | 1h PM - 5h PM\nDimanch: 8h AM - 12h PM | 1h PM - 5h PM' };
   var MO = ['janvye', 'fevriye', 'mas', 'avril', 'me', 'jen', 'jiyè', 'out', 'septanm', 'oktòb', 'novanm', 'desanm'], S = {};
   function get(k) { var v = S[k], d = DEF[k]; if (typeof d === 'number') { v = parseFloat(v); return isNaN(v) ? d : v; } return v ? String(v) : d; }

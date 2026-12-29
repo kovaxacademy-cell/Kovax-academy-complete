@@ -1445,5 +1445,10 @@ document.getElementById("studentForm").addEventListener("submit",async function(
 
 
 <script src="kovax-sounds.js"></script>
+<script>
+/* Chak non chan konekte ak kare li: peze non an pou ekri, epi lektè ekran yo ka li l */
+document.querySelectorAll('.form-group').forEach(function(g){var l=g.querySelector('.form-label'),F=[].filter.call(g.querySelectorAll('input:not([type=hidden]),select,textarea'),function(x){return x.id!=='countrySearch'});if(l&&F.length===1&&F[0].id)l.htmlFor=F[0].id;else F.forEach(function(x){if(x.labels&&x.labels.length||x.getAttribute('aria-label'))return;var c=x.closest('.dob-col'),s=c&&c.querySelector('.dob-sublabel');x.setAttribute('aria-label',(s?s.textContent+', ':'')+(l?l.textContent.replace('*','').trim():x.placeholder||x.name))})});
+document.querySelectorAll('input:not([type=hidden]),select').forEach(function(x){if(!(x.labels&&x.labels.length)&&!x.getAttribute('aria-label')&&x.placeholder)x.setAttribute('aria-label',x.placeholder.replace(/[^\p{L}\s().-]/gu,'').trim()||x.name)});
+</script>
 </body>
 </html>
