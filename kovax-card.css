@@ -1,0 +1,23 @@
+/* Kat kou yo: menm desen pou chak kou, ansyen kou nouvo */
+.kc-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;align-items:stretch;text-align:left}
+.kc{display:flex;flex-direction:column;background:#0f1738;border:1px solid rgba(255,255,255,.12);border-radius:22px;overflow:hidden;color:#fff;font-family:Outfit,system-ui,sans-serif;--k:#5cc8f2}
+.kc.v{--k:#d59be6}
+.kc-i{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#0a1130}
+.kc-b{display:flex;flex-direction:column;flex:1;padding:30px}
+.kc-n{display:flex;align-items:center;gap:14px;margin:0;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.kc-n svg{flex:none;width:30px;height:30px;fill:none;stroke:var(--k);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kc-d{margin:12px 0 0;font-size:17px;line-height:1.5;color:rgba(255,255,255,.76)}
+.kc-p{display:flex;align-items:baseline;gap:10px;margin:22px 0 0;font-size:46px;line-height:1;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kc-p i{font-style:normal}.kc-p span{font-size:18px;font-weight:400;letter-spacing:0;color:rgba(255,255,255,.76)}
+.kc-l{list-style:none;margin:24px 0 28px;padding:0;border-top:1px solid rgba(255,255,255,.12)}
+.kc-l li{display:grid;grid-template-columns:20px 1fr;gap:12px;align-items:center;margin:0;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:17px;line-height:1.4;color:rgba(255,255,255,.92)}
+.kc-l li:before{content:"";width:20px;height:20px;background:var(--k);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5.2 5.2L20 6.8'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5.2 5.2L20 6.8'/%3E%3C/svg%3E") center/contain no-repeat}
+.kc-a{margin-top:auto;display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:14px;background:#2668ff;color:#fff;font-size:17px;font-weight:600;text-decoration:none}
+.kc-a:hover{background:#3b78ff}.kc.v .kc-a{background:#8a3a9c}.kc.v .kc-a:hover{background:#9c48af}.kc-a:focus-visible{outline:3px solid #29abe2;outline-offset:3px}
+@media(max-width:560px){.kc-b{padding:26px 22px}}
+/* Pye paj la: logo agoch, lyen adwat, copyright nan mitan */
+footer:has(>.footer-logo){display:grid!important;grid-template-columns:auto 1fr;align-items:center;gap:18px 40px!important;padding:30px 6% 26px!important;text-align:left}
+footer>.footer-links{justify-content:flex-end;flex-wrap:wrap;gap:4px 24px!important}footer>.footer-links a,footer>.footer-links button{min-height:40px!important;display:inline-flex;align-items:center;font-size:15px!important}
+footer>.footer-links{grid-row:1;grid-column:2}footer>.footer-copy{grid-column:1/-1;justify-self:stretch;text-align:center;font-size:15px!important;padding-top:20px;border-top:1px solid rgba(255,255,255,.1)}
+@media(max-width:900px){footer:has(>.footer-logo){grid-template-columns:1fr;text-align:center;gap:14px!important;padding:32px 20px 28px!important}footer>.footer-links{grid-row:auto;grid-column:1;justify-content:center;gap:0 22px!important}}
+@media(max-width:900px){footer>.footer-copy{order:3}footer.kxf:has(>.footer-logo){padding-bottom:92px!important}}

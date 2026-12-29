@@ -317,7 +317,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
 .kovax-loader-box strong{letter-spacing:.08em}.kovax-loader-box span{display:block;margin-top:6px;color:rgba(255,255,255,.58);font-size:13px}
 @keyframes kovaxSpin{to{transform:rotate(360deg)}}
 </style>
-</head>
+<link rel="stylesheet" href="/kovax-card.css"></head>
 <body>
 <div id="kovaxLoader"><div class="kovax-loader-box"><div class="kovax-spinner"></div><strong>KOVAX ACADEMY</strong><span>Chargement...</span></div></div>
 <script>(function(){var l=document.getElementById('kovaxLoader'),t0=Date.now(),first=0;try{first=innerWidth<=768&&!sessionStorage.getItem('kx_b');sessionStorage.setItem('kx_b','1')}catch(e){}var h=function(){if(l)setTimeout(function(){l.classList.add('hide')},Math.max(0,(first?450:0)-(Date.now()-t0)))};if(document.readyState!=='loading')h();else document.addEventListener('readystatechange',h,{once:true});setTimeout(h,6000)})();</script>
@@ -674,6 +674,7 @@ let kou = normalizeKou(
   "informatique"
 );
 
+const kouId = kou;                       // kou ou ajoute nan admin lan (chaje pi ba a)
 if(kou.includes("ang")) kou = "anglais";
 else kou = "informatique";
 
@@ -703,6 +704,10 @@ document.getElementById("hiddenDetail").value = sel.detail;
 /* Pri ak orè ki soti nan admin lan */
 function syncCourse(){
   const C = window.KovaxClass; if(!C) return;
+  const X = ((window.KOVAX_SETTINGS || {}).courses || []).find(c => c.active !== false && c.id === kouId);
+  if(X){ kou = X.id; sel.name = X.name; sel.price = "$" + (X.price % 1 ? X.price.toFixed(2) : X.price); sel.detail = X.dur ? "Dire " + X.dur : "Yon sèl pèman";
+    document.getElementById("courseName").textContent = X.name; document.getElementById("hiddenCourse").value = X.name; document.getElementById("coursePrice").textContent = sel.price + " • " + sel.detail; document.getElementById("courseOre").hidden = true;
+    document.getElementById("hiddenPrice").value = sel.price; document.getElementById("hiddenDetail").value = sel.detail; return; }
   const m = v => "$" + (v % 1 ? v.toFixed(2) : v);
   if(kou === "anglais"){ sel.price = m(C.get("price_anglais")) + " / mwa"; sel.detail = "Pèman chak mwa pandan " + C.get("months_anglais") + " mwa"; }
   else sel.price = m(C.get("price_informatique"));
@@ -1312,7 +1317,7 @@ document.getElementById("studentForm").addEventListener("submit",async function(
     vil:document.getElementById("vil").value.trim(),
     eta:document.getElementById("eta").value.trim(),
     zip:document.getElementById("zip").value.trim(),
-    cours:sel.name, kou:sel.name, prix:sel.price, detail:sel.detail
+    cours:sel.name, kou:sel.name, kou_id:kou, prix:sel.price, detail:sel.detail
   };
   const peyi_val = document.getElementById("peyi").value;
 

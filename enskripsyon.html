@@ -593,7 +593,7 @@ footer {
 .kovax-loader-box strong{letter-spacing:.08em}.kovax-loader-box span{display:block;margin-top:6px;color:rgba(255,255,255,.58);font-size:13px}
 @keyframes kovaxSpin{to{transform:rotate(360deg)}}
 </style>
-<style>.choice-icon{margin-left:auto!important;margin-right:auto!important;display:grid!important;place-items:center}.choice-list{width:fit-content;margin-left:auto!important;margin-right:auto!important;text-align:left!important}</style></head><body>
+<link rel="stylesheet" href="/kovax-card.css"></head><body>
 <div id="kovaxLoader"><div class="kovax-loader-box"><div class="kovax-spinner"></div><strong>KOVAX ACADEMY</strong><span>Chargement...</span></div></div>
 <script>(function(){var h=function(){var l=document.getElementById('kovaxLoader');if(l)l.classList.add('hide')};if(document.readyState!=='loading')h();else document.addEventListener('readystatechange',h,{once:true});setTimeout(h,2500)})();</script>
 
@@ -615,36 +615,17 @@ footer {
 
   <p data-session-on style="font-size:18px;margin:-14px 0 26px">Nouvo sesyon an kòmanse <b style="color:var(--cyan)" data-session>15 janvye 2027</b></p>
   <div class="flow-wrap">
-    <div class="course-choice-grid">
-      <div class="choice-card">
-        <div class="choice-icon"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#5cc8f2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="11" rx="2"/><path d="M2 19h20"/></svg></div>
-        <div class="choice-title" data-k="ens.10">Enfòmatik</div>
-        <p class="choice-desc" data-k="ens.11">Fòmasyon teknoloji/enfòmatik pou aprann baz òdinatè, zouti travay, ak konpetans pratik.</p>
-        <div class="choice-price"><i data-price="price_informatique" style="font-style:normal">$200</i> <span data-k="ens.12">/ 4 mwa</span></div>
-        <div class="choice-list">
-          <div>✓ Yon sèl pèman</div>
-          <div data-k="ens.14">✓ Dire: 4 mwa</div>
-          <div>✓ Orè wikenn</div>
-          <div data-k="ens.15">✓ Fòma: Anliy</div>
-          <div data-k="ens.16">✓ Sètifika enkli</div>
-        </div>
-        <a href="formulaire.html?kou=informatique" class="btn-main" style="display:block;text-align:center;" data-k="ens.17">Chwazi enfòmatik</a>
-      </div>
-
-      <div class="choice-card">
-        <div class="choice-icon" style="background:rgba(123,45,139,.13);border-color:rgba(123,45,139,.3);"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#d59be6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg></div>
-        <div class="choice-title" data-k="ens.18">Anglè</div>
-        <p class="choice-desc" data-k="ens.19">Fòmasyon Anglè pwofesyonèl pou pale, konprann, ekri, epi prepare pou travay.</p>
-        <div class="choice-price"><i data-price="price_anglais" style="font-style:normal">$45</i> <span data-k="ens.20">/ mwa</span></div>
-        <div class="choice-list">
-          <div data-k="ens.21">✓ Pèman chak mwa</div>
-          <div data-k="ens.22">✓ Dire: <span data-months>12</span> mwa</div>
-          <div data-k="ens.23">✓ Fòma: Anliy</div>
-          <div data-k="ens.24">✓ Orè semèn oswa wikenn</div>
-          <div>✓ Sètifika enkli</div>
-        </div>
-        <a href="formulaire.html?kou=anglais" class="btn-main" style="display:block;text-align:center;background:linear-gradient(135deg,var(--purple),#b06fc0);" data-k="ens.25">Chwazi Anglè</a>
-      </div>
+    <div class="kc-g" data-courses>
+      <article class="kc"><div class="kc-b"><h2 class="kc-n"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="11" rx="2"/><path d="M2 19h20"/></svg><span data-k="ens.10">Enfòmatik</span></h2>
+        <p class="kc-d" data-k="ens.11">Fòmasyon teknoloji/enfòmatik pou aprann baz òdinatè, zouti travay, ak konpetans pratik.</p>
+        <div class="kc-p"><i data-price="price_informatique">$200</i> <span data-k="ens.12">pou 4 mwa</span></div>
+        <ul class="kc-l"><li>Yon sèl pèman</li><li>Dire 4 mwa</li><li>Klas nan wikenn</li><li>An dirèk sou entènèt</li><li>Sètifika enkli</li></ul>
+        <a class="kc-a" href="formulaire.html?kou=informatique" data-k="ens.17">Chwazi Enfòmatik</a></div></article>
+      <article class="kc v"><div class="kc-b"><h2 class="kc-n"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg><span data-k="ens.18">Anglè</span></h2>
+        <p class="kc-d" data-k="ens.19">Fòmasyon Anglè pwofesyonèl pou pale, konprann, ekri, epi prepare pou travay.</p>
+        <div class="kc-p"><i data-price="price_anglais">$45</i> <span data-k="ens.20">pa mwa</span></div>
+        <ul class="kc-l"><li>Pèman chak mwa</li><li><span>Dire <span data-months>12</span> mwa</span></li><li>Klas nan semèn oswa wikenn</li><li>An dirèk sou entènèt</li><li>Sètifika enkli</li></ul>
+        <a class="kc-a" href="formulaire.html?kou=anglais" data-k="ens.25">Chwazi Anglè</a></div></article>
     </div>
   </div>
 </section>

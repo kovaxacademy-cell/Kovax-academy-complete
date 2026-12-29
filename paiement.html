@@ -911,7 +911,7 @@ document.addEventListener("kovax:fx", updateSummary);
   window._kz = document.getElementById("kpZelle");
   const st = _K.student;
   const zo = { amount: () => _K.getTotal(), note: () => "Kovax " + _K.kouName, who: { name: ((st.prenom||"")+" "+(st.nom||"")).trim(), email: st.email||"", phone: st.telephone||st.phone||"" }, reg: "/formulaire?kou=" + encodeURIComponent(_K.rawKou),
-    body: () => ({ kind:"course", course:_K.isAng || _K.payKou === _K.rawKou ? _K.kouName : "Enfòmatik, pa mwa", amount:_K.getTotal().toFixed(2), renew:_K.renew ? _K.renew.token : "", country:_K.rawPeyi }) };
+    body: () => ({ kind:"course", course:_K.kouName === "Enfòmatik" || _K.isAng ? _K.kouName : _K.payKou, amount:_K.getTotal().toFixed(2), renew:_K.renew ? _K.renew.token : "", country:_K.rawPeyi }) };
   KovaxPay.ready().then(v => { _K.auto = !!v; updateSummary(); });
   KovaxPay.mount(document.getElementById("kpGrid"), "card", (m, quiet) => {
     window._payM = m; updateSummary();
