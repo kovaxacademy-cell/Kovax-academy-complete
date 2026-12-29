@@ -1259,7 +1259,7 @@ body {
         <div data-k="index:48" class="liv-title">Enfòmatik</div>
         <div data-k="index:49" class="liv-desc">Liv konplè ki kouvri baz enfòmatik, rezo, sekirite, ak konsèp AI. Referans esansyèl pou tout etidyan.</div>
         <div class="liv-footer">
-          <div class="liv-price"><span class="cur">$</span>30</div>
+          <div class="liv-price">$30</div>
           <a data-k="index:50" href="market.html" class="btn-liv" style="text-decoration:none;display:inline-flex;align-items:center;">Achte →</a>
         </div>
       </div>
@@ -1277,7 +1277,7 @@ body {
         <div data-k="index:53" class="liv-title">Anglè Jeneral</div>
         <div data-k="index:54" class="liv-desc">Aprann ekri, pale ak konprann anglè pou lavi chak jou ak pou travay.</div>
         <div class="liv-footer">
-          <div class="liv-price"><span class="cur">$</span>30</div>
+          <div class="liv-price">$30</div>
           <a data-k="index:55" href="market.html" class="btn-liv" style="background:linear-gradient(135deg,var(--purple),#c080d8);text-decoration:none;display:inline-flex;align-items:center;">Achte →</a>
         </div>
       </div>
@@ -1884,7 +1884,7 @@ function toggleFaq(el){var item=el.parentElement;document.querySelectorAll('.faq
 </script>
 
 <script>
-(function(){var f=function(){fetch('/api/site?a=market').then(function(r){return r.json()}).then(function(j){var P={};(j.products||[]).forEach(function(p){P[p.id]=p});var c=document.querySelectorAll('#liv .liv-card'),d=function(n){return n%1?n.toFixed(2):n};[['info',c[0]],['english',c[1]]].forEach(function(x){if(!x[1])return;x[1].toggleAttribute('data-gone',!P[x[0]]);if(P[x[0]])x[1].querySelector('.liv-price').lastChild.textContent=d(P[x[0]].price)});var b=document.querySelector('#liv > .glass-card');if(b){b.toggleAttribute('data-gone',!P.bundle);if(P.bundle){b.querySelector('a').textContent='Achte pake a, $'+d(P.bundle.price)}}var no=!P.info&&!P.english&&!P.bundle;document.getElementById('liv').toggleAttribute('data-gone',no);document.querySelectorAll('a[href="#liv"]').forEach(function(a){a.toggleAttribute('data-gone',no)})}).catch(function(){})};'requestIdleCallback'in window?requestIdleCallback(f,{timeout:2500}):setTimeout(f,800)})();
+(function(){var f=function(){fetch('/api/site?a=market').then(function(r){return r.json()}).then(function(j){var P={};(j.products||[]).forEach(function(p){P[p.id]=p});var c=document.querySelectorAll('#liv .liv-card'),d=function(n){return n%1?n.toFixed(2):n};[['info',c[0]],['english',c[1]]].forEach(function(x){if(!x[1])return;x[1].toggleAttribute('data-gone',!P[x[0]]);if(P[x[0]])x[1].querySelector('.liv-price').textContent='$'+d(P[x[0]].price)});var b=document.querySelector('#liv > .glass-card');if(b){b.toggleAttribute('data-gone',!P.bundle);if(P.bundle){b.querySelector('a').textContent='Achte pake a, $'+d(P.bundle.price)}}var no=!P.info&&!P.english&&!P.bundle;document.getElementById('liv').toggleAttribute('data-gone',no);document.querySelectorAll('a[href="#liv"]').forEach(function(a){a.toggleAttribute('data-gone',no)})}).catch(function(){})};'requestIdleCallback'in window?requestIdleCallback(f,{timeout:2500}):setTimeout(f,800)})();
 </script>
 </body>
 </html>

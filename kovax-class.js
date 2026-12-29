@@ -64,7 +64,7 @@
     var I = inst(); document.querySelectorAll('[data-inst]').forEach(function (e) { if (I) e.textContent = e.getAttribute('data-inst').replace('N', I.n).replace('P', '$' + (I.price % 1 ? I.price.toFixed(2) : I.price)); e.style.display = I ? '' : 'none'; });
     // Etap enskripsyon an: jou, lè ak premye klas Enfòmatik la, chak nan plas li
     (function () { var o = document.querySelector('.of'); if (!o) return; var P = infSched().split(/;\s*/).map(function (x) { var i = x.indexOf(','); return i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i + 1).trim()]; }), one = P.length === 1, set = function (k, v) { var e = o.querySelector('[data-of=' + k + ']'); if (e) { e.textContent = v; e.style.whiteSpace = 'pre-line'; } }, l = one ? mine(P[0][1]) : '', z = ZN[zone()][0];
-      set('d', P.map(function (x) { return x[0]; }).join('\n')); set('t', P.map(function (x) { return x[1]; }).join('\n')); set('z', z.charAt(0).toUpperCase() + z.slice(1) + (l ? '\n' + l + ' lakay ou' : ''));
+      set('d', P.map(function (x) { return x[0] + (x[1] ? ', ' + x[1] : ''); }).join('\n')); set('z', z.charAt(0).toUpperCase() + z.slice(1) + (l ? '\n' + l + ' lakay ou' : ''));
       var w = dows(P.map(function (x) { return x[0]; }).join(' ')), c = w.length ? classes(w).list[0] : ''; set('s', nice(c || get('session_date'))); })();
     document.querySelectorAll('[data-tz]').forEach(function (e) { e.textContent = ZN[zone()][EL ? 1 : 0]; });
     document.querySelectorAll('[data-price]').forEach(function (e) { var v = get(e.getAttribute('data-price')); e.textContent = '$' + (v % 1 ? v.toFixed(2) : v); });
