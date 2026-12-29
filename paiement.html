@@ -398,7 +398,7 @@ section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction
     </div>
 
     <div class="big-amount" id="bigAmount">—</div>
-    <p id="fxLine" style="margin:0 0 6px;font-size:16px;color:rgba(255,255,255,.78)" hidden></p>
+    <p id="fxLine" data-usd-keep style="margin:0 0 6px;font-size:16px;color:rgba(255,255,255,.78)" hidden></p>
     <p id="payDetail" style="color:rgba(255,255,255,.78);font-size:16px;line-height:1.55;margin-bottom:0;"></p>
 
     <!-- Peye tout oswa pa mwa -->
@@ -566,7 +566,7 @@ function updateSummary(){
   $("freRow").style.display = _K.getFee() ? "flex" : "none";
   ["sumTotal","bigAmount","cardBtnAmt","zelleAmt"].forEach(id => { $(id).textContent = _K.money(_K.getTotal()); });
 
-  const lx = window.KovaxFx && KovaxFx.local(_K.getTotal()); $("fxLine").hidden = !lx; $("fxLine").textContent = lx ? "Apeprè " + lx + ". Ou peye an dola ameriken (USD)." : "";
+  const lx = window.KovaxFx && KovaxFx.local(_K.getTotal()); $("fxLine").hidden = !lx; $("fxLine").textContent = lx ? "Bank ou ap wè " + _K.money(_K.getTotal()) + " ameriken (USD) epi l ap chanje l poukont li." : "";
   $("payDetail").textContent = _K.getDetail();
   if(window.KovaxPay) KovaxPay.amounts();
   if(window._kz && window._kz._z && window._kz.querySelector(".kz-a")) window._kz.querySelector(".kz-a").textContent = _K.money(_K.getTotal());

@@ -76,7 +76,7 @@
     function mark(d, on, blur) { var b = d && box(d.emittedBy === 'name' ? 'cardNameField' : d.emittedBy === 'number' ? 'cardNumberField' : d.emittedBy === 'expiry' ? 'cardExpiryField' : d.emittedBy === 'cvv' ? 'cardCvvField' : d.emittedBy); if (!b) return; if (on === 1) b.classList.add('on'); if (blur) b.classList.remove('on'); var f = d.fields && d.fields[b.dataset.f]; if (f) b.classList.toggle('bad', !!blur && !f.isValid && !f.isEmpty); }
     var ch = el.querySelector('.kc-to button'); if (ch) ch.onclick = function () { el.querySelector('.kc-to').hidden = true; var l = el.querySelectorAll('.kc-who'); l.forEach(function (x) { x.hidden = false; x.querySelector('input').value = ''; }); l[0].querySelector('input').focus(); };
     function fail(m) { busy = false; if (!btn.isConnected) return; btn.disabled = false; btn.querySelector('span').innerHTML = 'Peye <span class="kp-amt">' + amt(o) + '</span>'; er.textContent = m || 'Kat la pa pase. Verifye enfòmasyon yo, oswa eseye yon lòt kat.'; er.hidden = false; }
-    el._c = o; var ph = function (p) { return { placeholder: p }; };
+    el._c = o; if (window.KovaxFx && KovaxFx.local(1)) btn.insertAdjacentHTML('beforebegin', '<p class="kc-usd" data-usd-keep style="margin:0 0 12px">Kat ou ap peye <b>' + amt(o) + ' USD</b>. Bank ou ap chanje l nan lajan peyi ou.</p>'); var ph = function (p) { return { placeholder: p }; };
     try { await Promise.all([F.NameField(ph('Jean Baptiste')).render(box('cardNameField').firstChild), F.NumberField(ph('1234 5678 9012 3456')).render(box('cardNumberField').firstChild), F.ExpiryField(ph('MM / YY')).render(box('cardExpiryField').firstChild), F.CVVField(ph('CVC')).render(box('cardCvvField').firstChild)]); btn.disabled = false; } catch (e) { if (el._run === run) fail('Chan kat yo pa ka chaje. Rechaje paj la.'); return; }
     el.querySelector('form').onsubmit = async function (e) {
       e.preventDefault(); if (busy) return; er.hidden = true; st.err = ''; if (!o.reg) { st.name = e.target.elements.buyer.value.trim(); st.email = e.target.elements.email.value.trim(); if (st.name.length < 2) return fail('Mete non ou.'); }
@@ -92,7 +92,7 @@
   window.KovaxPay = {
     ready: whenReady,
     mount: function (el, sel, pick) { css(); var m = { el: el, sel: sel, pick: pick }; mounts.push(m); draw(m); title(); return m; },
-    zelle: zelle, card: card, amounts: function () { document.querySelectorAll('.kp').forEach(function (e) { var a = e.querySelector('.kp-amt'); if (e._c && a) a.textContent = amt(e._c); }); }, defaults: DEF, merge: merge, cfg: function () { return cfg; },
+    zelle: zelle, card: card, amounts: function () { document.querySelectorAll('.kp').forEach(function (e) { var a = e.querySelector('.kp-amt'); if (e._c && a) a.textContent = amt(e._c); var u = e.querySelector('.kc-usd b'); if (u && e._c) u.textContent = amt(e._c) + ' USD'; }); }, defaults: DEF, merge: merge, cfg: function () { return cfg; },
     apply: function (c) { cfg = merge(c); mounts.forEach(draw); title(); document.querySelectorAll('.kp').forEach(function (e) { if (e._c) skin(e); }); document.querySelectorAll('.kp').forEach(function (e) { if (e._z && !e.querySelector('input:focus')) zelle(e, e._z); }); }
   };
   document.addEventListener('kovax:ready', function (e) { setReady(e.detail.payReady); var live = false; try { live = window.parent !== window && !!window.parent.__kvxPayLive; } catch (x) {} if (!live) window.KovaxPay.apply((e.detail.settings || {}).pay); });

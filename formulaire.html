@@ -338,7 +338,6 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
       <strong data-k="frm.10"> Kou w la chwazi:</strong>
       <div id="courseName" style="font-size:22px;font-weight:800;margin-top:6px;color:var(--cyan);">...</div>
       <div id="coursePrice" style="color:var(--muted);margin-top:4px;">...</div>
-      <div class="kx-fx" id="courseFx" data-usd="0" hidden></div>
       <dl id="courseOre" class="of" hidden><div><dt>Jou</dt><dd data-of="d">Samdi ak dimanch</dd></div><div><dt>Lè</dt><dd><span data-of="t">3 PM - 6 PM</span><small data-of="z">Lè Dominikani</small></dd></div><div data-session-on><dt>Premye klas</dt><dd data-of="s">16 janvye 2027</dd></div></dl>
       <style>.of{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:16px 24px;margin:18px 0 0;padding:18px 0 0;border-top:1px solid rgba(255,255,255,.14)}.of[hidden]{display:none}.of dt{font-size:15px;color:rgba(255,255,255,.7);font-weight:400}.of dd{margin:2px 0 0;font-size:18px;line-height:1.35;font-weight:600;color:#fff}.of small{display:block;font-size:15px;font-weight:400;color:rgba(255,255,255,.76);margin-top:2px}</style>
     </div>
@@ -716,8 +715,7 @@ function syncCourse(){
   document.getElementById("courseOre").hidden = kou !== "informatique";
   document.getElementById("hiddenPrice").value = sel.price; document.getElementById("hiddenDetail").value = sel.detail;
 }
-function courseFx(){ const n = parseFloat(String(sel.price).replace(/[^\d.]/g, "")); const e = document.getElementById("courseFx"); if(+e.dataset.usd !== n){ e.dataset.usd = n || 0; if(window.KovaxFx) KovaxFx.paint(); } }
-syncCourse(); courseFx(); document.addEventListener("kovax:class", () => { syncCourse(); courseFx(); });
+syncCourse(); document.addEventListener("kovax:class", syncCourse);
 /* ── COUNTRIES pou phone picker ── */
 const COUNTRIES = [
   {code:"VE",flag:"🇻🇪",name:"Venezyela",dial:"+58"},
