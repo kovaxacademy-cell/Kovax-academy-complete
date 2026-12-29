@@ -414,7 +414,8 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
 
       <div class="form-group">
         <label class="form-label" data-k="frm.17">Email *</label>
-        <input class="form-input" id="email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="ou@email.com">
+        <input class="form-input" id="email" name="email" type="email" autocomplete="email" inputmode="email" enterkeyhint="send" required placeholder="ou@email.com">
+        <button type="button" class="btn-form" id="emailGo" hidden style="margin-top:12px">Voye kòd la</button>
       </div>
 
       <!-- TELEPHONE SIMPLE -->
@@ -629,17 +630,28 @@ async function sendEmailCode(again){
   try{
     const resp = await fetch("/api/send-code", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ name: document.getElementById("prenom").value.trim() || "Etidyan", email, course: sel.name }) });
     const d = await resp.json().catch(() => ({})); sent = resp.ok && d.success && d.emailSent; bad = resp.ok && d.success && !d.emailSent; if(emailOtp === turn) emailTicket = d.ticket || "";
-    if(resp.status === 429 && emailOtp === turn){ emailFor = ""; return setEmailStatus("error", d.error); }
+    if(resp.status === 429 && emailOtp === turn){ emailFor = ""; document.getElementById("emailOtpSection").style.display = "none"; return setEmailStatus("error", d.error); }
   }catch(e){ console.error("[KOVAX kòd]", e); }
   if(emailOtp !== turn) return;                       // moun nan chanje email la pandan n ap voye
   if(sent){
     document.getElementById("emailOtpSection").style.display = ""; setEmailStatus("", "Nou voye yon kòd bay " + email + ". Gade nan Spam tou.");
-    startEmailTimer(45); if(TOUCH) codeInp.scrollIntoView({ block:"center", behavior:"smooth" }); else if(document.activeElement === document.body || document.activeElement === emailInp) codeInp.focus();
+    const a = document.activeElement; startEmailTimer(45);
+    if(a === emailInp || (!TOUCH && a === document.body)) codeInp.focus();          // klavye a deja louvri: li pase sou kòd la
+    else if(a === document.body) codeInp.scrollIntoView({ block:"center", behavior:"smooth" });
   }else if(bad){                                      // sèvis email la refize: pa bloke enskripsyon an
     emailSkip = true; document.getElementById("emailOtpSection").style.display = "none"; setEmailStatus("", "Nou pa ka voye kòd la kounye a. Verifye email ou byen ekri, epi kontinye.");
-  }else{ emailFor = ""; setEmailStatus("error", "Kòd la pa pati. Verifye entènèt ou."); resendBtn.hidden = false; resendBtn.disabled = false; resendBtn.textContent = "Eseye ankò"; }
+  }else{ emailFor = ""; document.getElementById("emailOtpSection").style.display = "none"; setEmailStatus("error", "Kòd la pa pati. Verifye entènèt ou."); resendBtn.hidden = false; resendBtn.disabled = false; resendBtn.textContent = "Eseye ankò"; }
 }
-emailInp.addEventListener("input", () => { if(emailInp.value.trim() !== emailFor || !emailFor) resetEmailVerify(); clearTimeout(emailTypeT); emailTypeT = setTimeout(sendEmailCode, 2500); });
+// iPhone louvri klavye a sèlman lè moun nan peze yon bagay: bouton an mete l sou kòd la touswit
+const emailGo = document.getElementById("emailGo"), emailGoShow = () => { emailGo.hidden = !emailOk(emailInp.value.trim()) || emailVerified || emailFor === emailInp.value.trim(); };
+function goToCode(){
+  if(!emailOk(emailInp.value.trim()) || emailVerified || emailSkip) return;
+  document.getElementById("emailVerifyGroup").style.display = ""; document.getElementById("emailOtpSection").style.display = ""; codeInp.focus(); sendEmailCode(); emailGo.hidden = true;
+}
+emailGo.addEventListener("pointerdown", e => e.preventDefault()); emailGo.addEventListener("click", goToCode);
+emailInp.addEventListener("keydown", e => { if(e.key === "Enter" && emailOk(emailInp.value.trim()) && !emailVerified){ e.preventDefault(); goToCode(); } });
+document.addEventListener("focusout", e => { if(e.target === emailInp) setTimeout(emailGoShow, 450); });
+emailInp.addEventListener("input", () => { setTimeout(emailGoShow); if(emailInp.value.trim() !== emailFor || !emailFor) resetEmailVerify(); clearTimeout(emailTypeT); emailTypeT = setTimeout(sendEmailCode, 2500); });
 emailInp.addEventListener("change", () => sendEmailCode());
 emailInp.addEventListener("blur", () => sendEmailCode());
 resendBtn.addEventListener("click", () => sendEmailCode(true));
@@ -650,6 +662,7 @@ codeInp.addEventListener("input", async () => {
   if(emailOtp !== turn || codeInp.value !== c) return;
   if(j.ok){
     emailVerified = true; emailProof = j.proof; document.getElementById("hiddenEmailVerified").value = "Wi"; clearEmailErr(); clearInterval(emailResendT); resendBtn.hidden = true;
+    const ph = document.getElementById("phoneNum"); if(document.activeElement === codeInp && !ph.value) ph.focus();      // klavye a rete louvri pou pwochen kare a
     document.getElementById("emailOtpSection").style.display = "none"; setEmailStatus("ok", "✓ Email ou verifye");
   }else{ codeInp.classList.add("fail"); setEmailStatus("error", j.error || "Kòd la pa bon."); codeInp.value = ""; }
 });

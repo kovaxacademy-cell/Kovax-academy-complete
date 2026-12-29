@@ -106,7 +106,18 @@
     return '<div class="choice-card' + (vi ? ' v' : '') + '" data-extra>' + (c.image ? '<img class="choice-img" loading="lazy" alt="" src="' + esc(c.image) + '"' + (c.imgFit === 'contain' ? ' style="object-fit:contain"' : '') + '>' : '<div class="choice-icon">' + sv + '</div>') + '<div class="choice-title">' + esc(c.name) + '</div>' + (c.desc ? '<p class="choice-desc">' + esc(c.desc) + '</p>' : '') + '<div class="choice-price"><i>' + pr + '</i>' + (per ? ' <span>' + esc(per) + '</span>' : '') + '</div><div class="choice-list">' + L.map(function (x) { return '<div><i aria-hidden="true">✓</i><span>' + esc(x) + '</span></div>'; }).join('') + '</div><a class="btn-main" href="' + go + '">Chwazi ' + esc(c.name) + '</a></div>';
   }
   function extras() { document.querySelectorAll('[data-courses]').forEach(function (g) { g.querySelectorAll('[data-extra]').forEach(function (e) { e.remove(); }); var t = g.getAttribute('data-courses'), h = (S.courses || []).filter(function (c) { return c.active !== false && c.name; }).map(function (c, i) { return card(Object.assign({ v: i % 2 }, c), t); }).join(''), z = g.querySelector('.pri-visual-card'); z ? z.insertAdjacentHTML('beforebegin', h) : g.insertAdjacentHTML('beforeend', h); }); }
-  window.KovaxClass = { card: card, get: get, inst: inst, infSched: infSched, defaults: DEF, slots: slots, nice: nice, addMonths: add, draw: draw,
+  // Pwochen klas pou yon orè sove ("Jou, lè" oswa plizyè ak ";")
+  function next(sched, from) {
+    var o = {}, z = zone(); new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date()).forEach(function (p) { o[p.type] = +p.value; });
+    var t = o.year + '-' + pad(o.month) + '-' + pad(o.day), now = o.hour + o.minute / 60, best = null;
+    String(sched || '').split(';').forEach(function (g) {
+      var i = Math.max(g.lastIndexOf(','), g.lastIndexOf(': ')); if (i < 1) return; var W = dows(g.slice(0, i)), tx = g.slice(i + 1).trim(), k = tm(tx), m = tx.match(/(\d+)(?:[h:](\d\d)?)?\s*(AM|PM)?\s*-.*?(AM|PM)/i); if (!W.length || !k.h || !m) return;
+      var a = (+m[1] % 12) + (/pm/i.test(m[3] || m[4]) ? 12 : 0) + (+(m[2] || 0)) / 60, d = Date.parse(from > t ? from : t);
+      for (var n = 0; n < 9; n++, d += 864e5) { var x = new Date(d), s = x.toISOString().slice(0, 10); if (W.indexOf(x.getUTCDay()) < 0 || (s === t && now >= a + k.h)) continue; if (!best || s < best.date || (s === best.date && a < best.a)) best = { date: s, a: a, day: DN[x.getUTCDay()], time: k.t, local: mine(tx), today: s === t, live: s === t && now >= a - .25 }; break; }
+    });
+    if (best) best.zone = ZN[z][0]; return best;
+  }
+  window.KovaxClass = { next: next, card: card, get: get, inst: inst, infSched: infSched, defaults: DEF, slots: slots, nice: nice, addMonths: add, draw: draw,
     second: function () { var t = today(), s = get('session_date'); return add(s > t ? s : t, 1); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', draw); else draw();
   document.addEventListener('kovax:ready', function (e) { S = (e.detail || {}).settings || {}; draw(); extras(); document.dispatchEvent(new Event('kovax:class')); });
