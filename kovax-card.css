@@ -6,9 +6,9 @@
 .choice-icon svg{display:block}.choice-img{display:block;width:calc(100% + 68px);max-width:none;margin:-34px -34px 24px;aspect-ratio:16/9;object-fit:cover}
 .choice-title{font-size:26px;line-height:1.25;font-weight:800;margin:0 0 8px}
 .choice-desc{color:rgba(255,255,255,.62);font-size:16px;line-height:1.7;margin:0 0 22px;max-width:25em;text-wrap:balance}
-.choice-price{display:flex;align-items:baseline;justify-content:center;gap:10px;font-size:42px;line-height:1.15;font-weight:900;margin:auto 0 0;font-variant-numeric:tabular-nums}
-.choice-price i{font-style:normal}.choice-price span{font-size:16px;color:rgba(255,255,255,.62);font-weight:400}
-.choice-list{display:flex;flex-direction:column;gap:12px;box-sizing:border-box;width:232px!important;max-width:100%;margin:24px auto 28px!important;text-align:left!important}
+.choice-price{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:48px;line-height:1;font-weight:800;letter-spacing:-.02em;margin:auto 0 0;font-variant-numeric:tabular-nums}
+.choice-price i{font-style:normal}.choice-price span{font-size:17px;line-height:1.4;letter-spacing:0;color:rgba(255,255,255,.86);font-weight:500}.choice-card .kx-fx{margin:2px 0 0!important;font-weight:400;font-size:16px;color:rgba(255,255,255,.62)}
+.choice-list{display:flex;flex-direction:column;gap:12px;box-sizing:border-box;width:100%!important;margin:24px 0 28px!important;padding-top:22px;border-top:1px solid rgba(255,255,255,.1);text-align:left!important}
 .choice-list>div{display:grid;grid-template-columns:18px 1fr;gap:12px;align-items:baseline;font-size:16px;line-height:1.4;color:rgba(255,255,255,.86)}
 .choice-list>div>i{font-style:normal;text-align:center;font-size:16px;line-height:1}
 .choice-card>.btn-main{display:flex!important;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:54px;padding:0 18px!important;border-radius:14px;background:linear-gradient(135deg,#1A3FAA,#29ABE2);color:#fff;font:600 16px Outfit,system-ui,sans-serif;text-decoration:none;box-shadow:0 0 30px rgba(41,171,226,.3)}
@@ -24,3 +24,4 @@ footer>.footer-links{grid-row:1;grid-column:2}footer>.footer-copy{grid-column:1/
 @media(max-width:900px){footer:has(>.footer-logo){grid-template-columns:1fr;text-align:center;gap:14px!important;padding:32px 20px 28px!important}footer>.footer-links{grid-row:auto;grid-column:1;justify-content:center;gap:0 22px!important}}
 @media(max-width:900px){footer>.footer-copy{order:3}footer.kxf:has(>.footer-logo){padding-bottom:92px!important}}
 .flow-wrap{width:100%;max-width:920px;margin-left:auto;margin-right:auto;box-sizing:border-box}.flow-wrap .course-choice-grid{width:100%}
+.pri-price .mo{letter-spacing:0!important;margin-left:8px;font-size:18px!important;font-weight:500!important}

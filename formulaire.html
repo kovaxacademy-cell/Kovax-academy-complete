@@ -687,7 +687,7 @@ const info = {
   },
   anglais:{
     name:"Anglè",
-    price:"$45 / mwa",
+    price:"$45 pa mwa",
     detail:"Pèman chak mwa pandan 12 mwa"
   }
 };
@@ -710,7 +710,7 @@ function syncCourse(){
     document.getElementById("courseName").textContent = X.name; document.getElementById("hiddenCourse").value = X.name; document.getElementById("coursePrice").textContent = sel.price + " • " + sel.detail; document.getElementById("courseOre").hidden = true;
     document.getElementById("hiddenPrice").value = sel.price; document.getElementById("hiddenDetail").value = sel.detail; return; }
   const m = v => "$" + (v % 1 ? v.toFixed(2) : v);
-  if(kou === "anglais"){ sel.price = m(C.get("price_anglais")) + " / mwa"; sel.detail = "Pèman chak mwa pandan " + C.get("months_anglais") + " mwa"; }
+  if(kou === "anglais"){ sel.price = m(C.get("price_anglais")) + " pa mwa"; sel.detail = "Pèman chak mwa pandan " + C.get("months_anglais") + " mwa"; }
   else sel.price = m(C.get("price_informatique"));
   document.getElementById("coursePrice").textContent = sel.price + " • " + sel.detail;
   document.getElementById("courseOre").hidden = kou !== "informatique";
