@@ -1,7 +1,7 @@
 /* KOVAX CLASS: pri, orè ak dat sesyon an. Admin lan modifye yo nan "Kou ak Pri". */
 (function () {
   'use strict';
-  var DEF = { price_informatique: 200, fee_informatique: 8, inst_informatique: 0, price_anglais: 45, fee_anglais: 5, months_anglais: 12, session_date: '2027-01-15', sched_informatique: 'Samdi ak dimanch: 3 PM - 6 PM',
+  var DEF = { price_informatique: 200, fee_informatique: 8, inst_informatique: 0, price_anglais: 45, fee_anglais: 5, months_anglais: 12, session_date: '2027-01-15', class_tz: 'America/Santo_Domingo', sched_informatique: 'Samdi ak dimanch: 3 PM - 6 PM',
     sched_anglais: 'Lendi, mèkredi, vandredi: 10h AM - 12h PM | 2h PM - 4h PM | 4h PM - 6h PM | 8h PM - 10h PM\nMadi, jedi, vandredi: 10h AM - 12h PM | 2h PM - 4h PM | 4h PM - 6h PM | 8h PM - 10h PM\nSamdi: 8h AM - 12h PM | 1h PM - 5h PM\nDimanch: 8h AM - 12h PM | 1h PM - 5h PM' };
   var MO = ['janvye', 'fevriye', 'mas', 'avril', 'me', 'jen', 'jiyè', 'out', 'septanm', 'oktòb', 'novanm', 'desanm'], S = {};
   function get(k) { var v = S[k], d = DEF[k]; if (typeof d === 'number') { v = parseFloat(v); return isNaN(v) ? d : v; } return v ? String(v) : d; }
@@ -28,19 +28,30 @@
   var lab = function (s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
   function dows(d) { return lab(d).split(/[^a-z]+/).map(function (w) { return DW.indexOf(w.slice(0, 3)); }).filter(function (i) { return i >= 0; }); }
   function tm(t) { var m = t.match(/(\d+)(?:[h:](\d\d)?)?\s*(AM|PM)?\s*-\s*(\d+)(?:[h:](\d\d)?)?\s*(AM|PM)?/i); if (!m) return { p: '', t: t, h: 0 }; var q = function (h, mi, ap) { return (+h % 12) + (/pm/i.test(ap) ? 12 : 0) + (+(mi || 0)) / 60; }, a = q(m[1], m[2], m[3] || m[6]), b = q(m[4], m[5], m[6] || m[3]); var f = function (h, mi, ap) { return +h + (+mi ? ':' + mi : '') + '\u00a0' + (ap || '').toUpperCase(); }; return { p: a < 12 ? 'Maten' : a < 18 ? 'Apremidi' : 'Aswè', t: f(m[1], m[2], m[3] || m[6]).trim() + ' - ' + f(m[4], m[5], m[6] || m[3]).trim(), h: b > a ? b - a : 0 }; }
+  /* ── Lè klas yo: yon sèl zòn, epi lè a lakay moun nan si li diferan ── */
+  var EL = document.documentElement.lang === 'en', ZN = { 'America/Santo_Domingo': ['lè Dominikani', 'Dominican Republic time'], 'America/Port-au-Prince': ['lè Ayiti', 'Haiti time'], 'America/New_York': ['lè New York', 'New York time'] };
+  function zone() { return ZN[get('class_tz')] ? get('class_tz') : 'America/Santo_Domingo'; }
+  function off(z, d) { var t = new Date(d + 'T16:00:00Z'), o = {}; new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(t).forEach(function (p) { o[p.type] = +p.value; }); return (Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute) - t) / 6e4; }
+  function gap() { try { var s = get('session_date'), t = today(), d = s > t ? s : t; return off(Intl.DateTimeFormat().resolvedOptions().timeZone, d) - off(zone(), d); } catch (e) { return 0; } }
+  function mine(t) {
+    var g = gap(), m = g && t.match(/(\d+)(?:[h:](\d\d)?)?\s*(AM|PM)?\s*-\s*(\d+)(?:[h:](\d\d)?)?\s*(AM|PM)/i); if (!m) return '';
+    var q = function (h, mi, ap) { return ((+h % 12) + (/pm/i.test(ap) ? 12 : 0)) * 60 + (+(mi || 0)) + g; }, a = q(m[1], m[2], m[3] || m[6]), b = q(m[4], m[5], m[6]), k = Math.floor(a / 1440);
+    var f = function (v) { v = ((v % 1440) + 1440) % 1440; var h = Math.floor(v / 60), i = v % 60; return (h % 12 || 12) + (i ? ':' + pad(i) : '') + '\u00a0' + (h < 12 ? 'AM' : 'PM'); };
+    return f(a) + ' - ' + f(b) + (k ? (EL ? (k > 0 ? ', next day' : ', day before') : (k > 0 ? ', demen' : ', lavèy')) : '');
+  }
   function classes(ds) { var s = get('session_date'), t = today(), a = s > t ? s : t, end = add(a, get('months_anglais')), o = [], d = Date.parse(a); for (var i = 0; i < 1200; i++, d += 864e5) { var x = new Date(d).toISOString().slice(0, 10); if (x >= end) break; if (ds.indexOf(new Date(d).getUTCDay()) >= 0) o.push(x); } return { a: a, end: end, list: o }; }
   function plan(el) {
     if (!document.getElementById('kp12-css')) { var c = document.createElement('style'); c.id = 'kp12-css'; c.textContent = PCSS; document.head.appendChild(c); }
     // Tout orè yo parèt ansanm: semèn, epi wikenn. Yon sèl klik.
     var S0 = el._s || (el._s = { t: '' }), L = slots(), act = document.activeElement, fk = el.contains(act) ? act.name + '|' + act.value : '';
     var cur = L.filter(function (x) { return x.times.some(function (t) { return x.days + ', ' + t === S0.t; }); })[0];
-    var h = '<div class="kp12">' + [[true, 'Orè semèn', ''], [false, 'Orè wikenn', L.some(function (x) { return x.week; }) ? 'Ou pa gen tan nan semèn nan? Chwazi samdi oswa dimanch.' : '']].map(function (g) {
+    var h = '<div class="kp12"><p style="margin:0 0 16px;font-size:16px;line-height:1.5;color:rgba(255,255,255,.82)">Klas yo fèt sou entènèt sèlman. Lè yo se <b>' + ZN[zone()][0] + '</b>.</p>' + [[true, 'Orè semèn', ''], [false, 'Orè wikenn', L.some(function (x) { return x.week; }) ? 'Ou pa gen tan nan semèn nan? Chwazi samdi oswa dimanch.' : '']].map(function (g) {
       var R = L.filter(function (x) { return x.week === g[0]; }); if (!R.length) return '';
       return '<section class="grp"><h3>' + g[1] + '</h3>' + (g[2] ? '<p>' + g[2] + '</p>' : '') + R.map(function (r) { var w = dows(r.days);
-        return '<fieldset><legend><b>' + esc(r.days) + '</b>' + (w.length > 1 ? '<span class="wk" aria-hidden="true">' + [1, 2, 3, 4, 5, 6, 0].map(function (n) { return '<i' + (w.indexOf(n) >= 0 ? ' class="on"' : '') + '>' + DN[n][0] + '</i>'; }).join('') + '</span>' : '') + '</legend><div class="tm">' + r.times.map(function (t) { var v = r.days + ', ' + t, k = tm(t); return '<label><input type="radio" name="Ore" value="' + esc(v) + '"' + (v === S0.t ? ' checked' : '') + '><span>' + (k.p ? '<small>' + k.p + '</small>' : '') + '<b>' + esc(k.t) + '</b></span></label>'; }).join('') + '</div></fieldset>'; }).join('') + '</section>'; }).join('');
+        return '<fieldset><legend><b>' + esc(r.days) + '</b>' + (w.length > 1 ? '<span class="wk" aria-hidden="true">' + [1, 2, 3, 4, 5, 6, 0].map(function (n) { return '<i' + (w.indexOf(n) >= 0 ? ' class="on"' : '') + '>' + DN[n][0] + '</i>'; }).join('') + '</span>' : '') + '</legend><div class="tm">' + r.times.map(function (t) { var v = r.days + ', ' + t, k = tm(t); return '<label><input type="radio" name="Ore" value="' + esc(v) + '"' + (v === S0.t ? ' checked' : '') + '><span>' + (k.p ? '<small>' + k.p + '</small>' : '') + '<b>' + esc(k.t) + '</b>' + (mine(t) ? '<small style="margin:3px 0 0">Lakay ou: ' + esc(mine(t)) + '</small>' : '') + '</span></label>'; }).join('') + '</div></fieldset>'; }).join('') + '</section>'; }).join('');
     if (cur) {
       var k = tm(S0.t.slice(cur.days.length + 2)), C = classes(dows(cur.days)), on = {}, n = C.list.length; C.list.forEach(function (x) { on[x] = 1; });
-      if (n) { h += '<div class="sum" aria-live="polite"><h3>' + esc(cur.days) + '</h3><p>' + esc(k.t) + ', pandan ' + get('months_anglais') + ' mwa</p><div class="st"><span>Premye klas<b>' + nice(C.list[0]) + '</b></span><span>Dènye klas<b>' + nice(C.list[n - 1]) + '</b></span><span>Kantite klas<b>' + n + '</b></span>' + (k.h ? '<span>Tan klas<b>' + Math.round(n * k.h) + ' èdtan</b></span>' : '') + '</div><details' + (innerWidth > 700 ? ' open' : '') + '><summary>Wè kalandriye klas yo</summary><div class="cal">';
+      if (n) { h += '<div class="sum" aria-live="polite"><h3>' + esc(cur.days) + '</h3><p>' + esc(k.t) + ' (' + ZN[zone()][0] + (mine(S0.t.slice(cur.days.length + 2)) ? ', ' + esc(mine(S0.t.slice(cur.days.length + 2))) + ' lakay ou' : '') + '), pandan ' + get('months_anglais') + ' mwa</p><div class="st"><span>Premye klas<b>' + nice(C.list[0]) + '</b></span><span>Dènye klas<b>' + nice(C.list[n - 1]) + '</b></span><span>Kantite klas<b>' + n + '</b></span>' + (k.h ? '<span>Tan klas<b>' + Math.round(n * k.h) + ' èdtan</b></span>' : '') + '</div><details' + (innerWidth > 700 ? ' open' : '') + '><summary>Wè kalandriye klas yo</summary><div class="cal">';
         for (var y = +C.a.slice(0, 4), mo = +C.a.slice(5, 7) - 1; y + '-' + pad(mo + 1) <= C.list[n - 1].slice(0, 7); mo === 11 ? (mo = 0, y++) : mo++) { var f = (new Date(Date.UTC(y, mo, 1)).getUTCDay() + 6) % 7, q = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(), g = ''; for (var i = 0; i < f; i++) g += '<i></i>'; for (var d = 1; d <= q; d++) g += '<i' + (on[y + '-' + pad(mo + 1) + '-' + pad(d)] ? ' class="k"' : '') + '>' + d + '</i>'; h += '<div><h4>' + MO[mo] + ' ' + y + '</h4><div aria-hidden="true">' + g + '</div></div>'; }
         h += '</div></details><p style="margin-top:16px">Dat yo ka chanje pou jou konje. N ap avèti ou.</p></div>'; } }
     el.innerHTML = h + '</div>'; if (fk) { var z = Array.prototype.find.call(el.querySelectorAll('input'), function (x) { return x.name + '|' + x.value === fk; }); if (z) z.focus({ preventScroll: true }); }
@@ -51,7 +62,8 @@
   function infSched() { return get('sched_informatique').split('\n').map(function (l) { return l.trim().replace(/\s*:\s*/, ', ').replace(/\s*\|\s*/g, ', '); }).filter(Boolean).join('; '); }
   function draw() {
     var I = inst(); document.querySelectorAll('[data-inst]').forEach(function (e) { if (I) e.textContent = e.getAttribute('data-inst').replace('N', I.n).replace('P', '$' + (I.price % 1 ? I.price.toFixed(2) : I.price)); e.style.display = I ? '' : 'none'; }); if (F) money();
-    document.querySelectorAll('[data-sched-info]').forEach(function (e) { e.textContent = infSched(); });
+    document.querySelectorAll('[data-sched-info]').forEach(function (e) { var i = infSched(), l = i.indexOf(';') < 0 ? mine(i) : ''; if (e.hasAttribute('data-en')) i = 'Saturday and Sunday, 3 to 6 PM'; e.textContent = i + ' (' + ZN[zone()][EL ? 1 : 0] + ')' + (l ? (EL ? '. Your time: ' : '. Lakay ou: ') + l : ''); });
+    document.querySelectorAll('[data-tz]').forEach(function (e) { e.textContent = ZN[zone()][EL ? 1 : 0]; });
     document.querySelectorAll('[data-price]').forEach(function (e) { var v = get(e.getAttribute('data-price')); e.textContent = '$' + (v % 1 ? v.toFixed(2) : v); });
     document.querySelectorAll('[data-months]').forEach(function (e) { e.textContent = get('months_anglais'); });
     document.querySelectorAll('[data-session]').forEach(function (e) { var d = get('session_date'), t = nice(d, e.getAttribute('data-session') !== 'short'); e.textContent = e.hasAttribute('data-up') ? t.toUpperCase() : t; });
