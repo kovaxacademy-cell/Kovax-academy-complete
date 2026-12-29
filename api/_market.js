@@ -40,7 +40,7 @@ export async function enough(course, email, got) {
 }
 async function coursePrice(id) {              // menm frè pou tout metòd; pa gen tax
   const S = Object.fromEntries((await db('settings?select=key,value')).filter(x => !x.key.startsWith('_')).map(x => [x.key, x.value])), low = String(id || '').toLowerCase();
-  const c = (S.courses || []).find(x => x.active !== false && x.id === low);
+  const c = (S.courses || []).find(x => x.active !== false && (x.id === low || String(x.name || '').toLowerCase().trim() === low.trim()));
   if (c) return { id: c.id, name: c.name, total: num(c.price, 0) + num(c.fee, 0) };
   if (low.includes('ang')) { const T = await terms(); return { id: 'anglais', name: 'Anglè', total: T.price + T.fee }; }
   if (/^(inf|enf)/.test(low) && isPlan(low)) { const T = await terms(); return T.inf ? { id: 'informatique pa mwa', name: 'Enfòmatik, pa mwa', total: T.inf.price + T.inf.fee, plan: 1 } : null; }

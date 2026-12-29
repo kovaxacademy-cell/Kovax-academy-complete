@@ -7,7 +7,8 @@ import { sendStudent, notifyAdmin } from './_mail.js';
 import { pushAll } from './_push.js';
 export const SITE = (process.env.SITE_URL || 'https://www.kovaxacademy.com').replace(/\/+$/, '');
 const cut = (v, n) => String(v ?? '').slice(0, n), num = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; }, enc = encodeURIComponent;
-export const courseId = (c) => { const l = String(c || '').toLowerCase().trim(); return l.startsWith('ang') ? 'anglais' : /^(inf|enf)/.test(l) ? 'informatique' : l.slice(0, 60); };
+const slug = (c) => String(c || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const courseId = (c) => { const w = slug(c).split('-'), base = w.slice(1).every(x => /^(jeneral|general|pa|mwa|sou|\d+)$/.test(x)); if (base && /^(ang|angle|anglais|english)$/.test(w[0])) return 'anglais'; if (base && /^(inf|enf|informatique|enfomatik)$/.test(w[0])) return 'informatique'; return w.join('-').replace(/ang/g, 'an-g').slice(0, 60); };
 export const courseName = (c) => ({ anglais: 'Anglè', informatique: 'Enfòmatik' })[courseId(c)] || c;
 export const today = () => new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 10);
 export function addMonths(d, n) { const [y, m, a] = d.split('-').map(Number), last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, m - 1 + n, Math.min(a, last))).toISOString().slice(0, 10); }
@@ -59,7 +60,7 @@ export async function certView(n, k) {
 }
 const okSign = (v) => !v || (/^data:image\/png;base64,iVBOR[A-Za-z0-9+/=]+$/.test(v) && v.length <= 220e3);
 export async function registered(d) {        // fòm enskripsyon an
-  const email = cut(d.email || d.to_email, 120).trim().toLowerCase(), course = courseId(d.kou || d.cours); if (!/^[^\s@]+@[^\s@]+$/.test(email) || !course) return;
+  const email = cut(d.email || d.to_email, 120).trim().toLowerCase(), course = courseId(d.kou_id || d.kou || d.cours); if (!/^[^\s@]+@[^\s@]+$/.test(email) || !course) return;
   const v = { name: cut(d.name || `${d.prenon || ''} ${d.nom || ''}`, 120).trim(), phone: cut(d.telephone, 40), country: cut(d.peyi || d.pays, 60), session: (await terms()).session, ...(course === 'informatique' ? { schedule: await infSched() } : {}) };
   const row = await find(email, course);
   if (!row) await db('students?on_conflict=email,course', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { email, course, ...v, months_total: course === 'anglais' ? (await terms()).months : 1, status: 'enskri' } });
