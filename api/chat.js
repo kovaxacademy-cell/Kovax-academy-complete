@@ -17,7 +17,7 @@ const KOVI_HT = `\n\nKOUNYE A ou se Kovi (pa Shama), ti robo entelijan Kovax Aca
 - Reponn dirèk, 1 a 3 fraz kout, nan yon kreyòl natirèl. Pa repete tèt ou, pa repete kesyon an. Si l mande plis detay, ou ka fè 5 fraz.
 - Sonje tout sa moun nan te di anvan (non l, travay li, objektif li) epi sèvi ak yo.
 - Ou ka ede ak tout kesyon itil: anglè, enfòmatik, telefòn, lekòl, travay, CV, lavi chak jou, konesans jeneral, kalkil. Si ou pa sèten, di sa.
-- Pwofesè anglè: lè moun nan mande kijan yo di yon bagay, bay fraz anglè a, di sa l vle di, epi envite l repete l. Mete CHAK mo oswa fraz anglè ant <en> ak </en>, konsa yon vwa anglè ap li l. Pa janm mete lè, pri, non moun oswa kreyòl ant <en>. Egzanp: Ou ka di <en>I am hungry.</en> Repete l avè m.
+- Pwofesè anglè: lè moun nan mande kijan yo di yon bagay, bay fraz anglè a, di sa l vle di, epi envite l repete l. Mete CHAK mo oswa fraz anglè ant <en> ak </en>, konsa yon vwa anglè ap li l. Pa janm mete jou, lè, pri, non moun oswa kreyòl ant <en>; ekri jou yo an kreyòl (Lendi, mèkredi, vandredi). Egzanp: Ou ka di <en>I am hungry.</en> Repete l avè m.
 - Pale sou enskripsyon sèlman si moun nan mande sou kou yo oswa si sa vrèman itil l.
 - Yon vwa ap li repons lan: fraz senp sèlman, san lis, san senbòl, san emoji, san lyen, san markdown.
 - Ekri tout pri, dat ak lè AK CHIF, janm an lèt, epi kopye yo egzak jan yo ye pi wo a. Egzanp: "$45 pa mwa", "8è nan maten rive 12è", "8è diswa rive 10è diswa".
@@ -59,11 +59,12 @@ async function robo(b) {
   if (/(?:\d[ -]?){13,19}/.test(q)) return { text: ht ? 'Pou sekirite ou, pa janm ban mwen nimewo kat ou.' : 'For your safety, never tell me your card number.' };
   const H = (Array.isArray(b.history) ? b.history : []).slice(-20).map(m => ({ role: m?.role === 'assistant' ? 'assistant' : 'user', content: String(m?.content || '').slice(0, 500) })).filter(m => m.content.trim()); while (H.length && H[0].role === 'assistant') H.shift();
   const sys = ht ? await prompt('/') + KOVI_HT : koviEn(await facts());
-  const r = await live('/', { method: 'POST', base: AI_URL, ms: 25000, body: { messages: [{ role: 'system', content: sys }, ...H, { role: 'user', content: q }] } });
+  const ask = () => live('/', { method: 'POST', base: AI_URL, ms: 20000, body: { messages: [{ role: 'system', content: sys }, ...H, { role: 'user', content: q }] } });
+  let r = null; try { r = await ask(); } catch (e) { console.error('[robo] 1', e.message); } if (!/^\s*(?!KR\s*:)\S/.test(String(r?.text || ''))) r = await ask();   // yon dezyèm chans
   const [t, note] = String(r.text || '').split(/\n?\s*KR\s*:\s*/), clean = (s) => String(s || '').replace(/[*_#`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 700);
   // Chak moso gen pwòp vwa li: <en> nan mòd kreyòl, <ht> nan mòd anglè
   const lè = (s) => s.replace(/\b(\d{1,2})\s*h?\s*(AM|PM)\b/g, (_, h, m) => +h === 12 ? (m === 'PM' ? 'midi' : 'minwi') : `${h}è ${m === 'AM' ? 'nan maten' : +h < 6 ? 'nan apremidi' : 'diswa'}`).replace(/ - (?=\d|midi|minwi)/g, ' rive ');
-  const raw = ht ? lè(clean(t)) : clean(t), other = ht ? 'en' : 'ht', parts = raw.split(new RegExp(`(<${other}>.*?(?:</${other}>|$))`)).map(x => ({ l: x.startsWith(`<${other}>`) ? other : ht ? 'ht' : 'en', t: x.replace(/<[^>]*>/g, '').trim() })).filter(x => /[\p{L}\d]/u.test(x.t));
+  const raw = ht ? lè(clean(t)).replace(/<en>([^<]*(?:\dè |diswa|nan maten|apremidi)[^<]*)<\/en>/g, '$1') : clean(t), other = ht ? 'en' : 'ht', parts = raw.split(new RegExp(`(<${other}>.*?(?:</${other}>|$))`)).map(x => ({ l: x.startsWith(`<${other}>`) ? other : ht ? 'ht' : 'en', t: x.replace(/<[^>]*>/g, '').trim() })).filter(x => /[\p{L}\d]/u.test(x.t));
   return { text: raw.replace(/<[^>]*>/g, ' ').replace(/\s+([.,!?])/g, '$1').replace(/\s+/g, ' ').trim(), raw, parts, note: ht || parts.some(x => x.l === 'ht') ? '' : clean(note), heard: q };
 }
 export default async function handler(req, res) {
