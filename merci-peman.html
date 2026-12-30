@@ -240,12 +240,12 @@ h1 .hi{background:linear-gradient(135deg,var(--green),var(--cyan));-webkit-backg
     </div>
     <div class="step">
       <div class="step-num">3</div>
-      <p class="step-text"><strong>Louvri kont ou</strong> pou wè orè ou, lyen klas la ak resi ou yo. Ou antre ak email ou, san modpas.</p>
+      <p class="step-text" id="kStep"><strong>Louvri kont ou</strong> pou wè orè ou, lyen klas la ak resi ou yo. Ou antre ak email ou, san modpas.</p>
     </div>
   </div>
 
   <div class="actions">
-    <a href="/kont" class="btn-main">Louvri kont mwen</a>
+    <a href="/kont" class="btn-main" id="kBtn">Louvri kont mwen</a>
     <a href="index.html" class="btn-ghost" data-k="mp.13">Retounen Akèy</a>
   </div>
 
@@ -314,6 +314,13 @@ document.getElementById("sumDate").textContent     = datStr;
     konsa etidyan ka retounen paj la pi ta san pwoblèm
 */
 const isZelle   = mode.toLowerCase().includes("zelle");
+/* Zelle: kont lan kreye sèlman lè nou konfime kòb la rive */
+if(isZelle){
+  document.getElementById("kStep").innerHTML = "<strong>Kont ou ap kreye</strong> depi nou konfime pèman an. N ap ekri ou sou email pou di ou li pare.";
+  document.getElementById("kBtn").remove();
+  const prv = document.getElementById("kStep").closest(".step").previousElementSibling.querySelector(".step-text");
+  prv.removeAttribute("data-k"); prv.innerHTML = "<strong>Nou resevwa prèv ou a.</strong> Ou pa bezwen voye l ankò.";
+}
 const isRealRef = ref && ref !== "—" && ref.length > 3;
 
 function alreadySent(){
