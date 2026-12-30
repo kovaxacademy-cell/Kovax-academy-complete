@@ -4,7 +4,7 @@ import { seal, open } from './_secrets.js';
 const G = process.env.WA_API || 'https://graph.facebook.com/v23.0', TPL = 'kovax_alet';
 const BODY = 'Alerte Kovax Academy : {{1}}\n\nNom : {{2}}\nTéléphone : {{3}}\nEmail : {{4}}\nDétails : {{5}}\n\nOuvrez votre admin pour voir le dossier complet.';
 let C = null, at = 0;
-async function cfg(max = 60e3) { if (C && Date.now() - at < max) return C; const r = Object.fromEntries((await db('settings?key=in.(_wa,_wa_api)&select=key,value')).map(x => [x.key, x.value])); C = { num: r._wa?.num || '', api: r._wa_api || null }; at = Date.now(); return C; }
+async function cfg(max = 60e3) { if (C && Date.now() - at < max) return C; const r = Object.fromEntries((await db('settings?key=in.(_wa,_wa_api,_wa_ids)&select=key,value')).map(x => [x.key, x.value])); C = { num: r._wa?.num || '', api: r._wa_api || null, ids: r._wa_ids || null }; at = Date.now(); return C; }
 const put = async (value) => { C = null; if (value) await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_wa_api', value, updated_at: new Date().toISOString() } }); else await db('settings?key=eq._wa_api', { method: 'DELETE' }); };
 async function call(token, path, body) {
   const r = await fetch(G + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(6000) });
@@ -20,7 +20,7 @@ async function push(c, L) {
 // L = [kalite, non, telefòn, email, detay]. Yon pwoblèm WhatsApp pa janm bloke yon enskripsyon oswa yon pèman.
 export async function waAlert(...L) { try { if (!dbReady()) return false; const c = await cfg(); if (!c.api?.s || !c.num) return false; const r = await push(c, L); if (!r.ok) console.error('[wa]', r.code, r.err); return r.ok; } catch (e) { console.error('[wa]', e.message); return false; } }
 export const admin = {
-  async waInfo() { const c = await cfg(0), a = c.api; if (!a?.s) return { on: false, num: c.num }; let tpl = ''; try { const r = await call(open(a.s), `/${a.waba}/message_templates?name=${TPL}&fields=name,status`); tpl = r.ok ? (r.j.data || [])[0]?.status || 'MISSING' : r.code === 190 ? 'TOKEN' : ''; } catch {} return { on: true, num: c.num, from: a.from, at: a.at, tpl }; },
+  async waInfo() { const c = await cfg(0), a = c.api; if (!a?.s) return { on: false, num: c.num, ids: c.ids }; let tpl = ''; try { const r = await call(open(a.s), `/${a.waba}/message_templates?name=${TPL}&fields=name,status`); tpl = r.ok ? (r.j.data || [])[0]?.status || 'MISSING' : r.code === 190 ? 'TOKEN' : ''; } catch {} return { on: true, num: c.num, ids: c.ids, from: a.from, at: a.at, tpl }; },
   async waConnect({ token, phone, waba }) {
     const t = String(token || '').trim(), p = String(phone || '').replace(/\D/g, ''), w = String(waba || '').replace(/\D/g, ''); if (!/^[\w|-]{40,600}$/.test(t)) throw new Error('Kle a pa konplè. Kopye l nèt.'); if (p.length < 8 || w.length < 8) throw new Error('Mete de nimewo ID yo: Phone number ID ak WhatsApp Business Account ID.');
     const a = await call(t, `/${p}?fields=display_phone_number,verified_name`); if (!a.ok) throw new Error('Meta pa aksepte kle a oswa Phone number ID a. ' + a.err.slice(0, 160));
