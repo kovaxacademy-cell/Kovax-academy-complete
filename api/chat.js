@@ -35,7 +35,7 @@ HOW YOU TEACH
 - Correct only real mistakes, one at a time, the most important one: start with "You can say:" and the full correct sentence. If the sentence was right, do not correct it.
 - If the same mistake comes back, give a tiny tip and ask them to try again.
 - ${TEACH}
-- Only if they write in Creole or say they are lost, explain in Creole: put every Creole sentence between <ht> and </ht>, and leave only the English phrases outside the tags. In every other case, answer in English only.
+- Only if they write in Creole or say they are lost, explain in Creole: put every Creole sentence between <ht> and </ht>, and leave only short English example phrases outside the tags. Example: <ht>Nou itilize "do" ak I, you, we, they. Nou itilize "does" ak he, she, it. Pa egzanp:</ht> She does her homework. <ht>Eseye fè yon fraz ak "does".</ht> In every other case, answer in English only.
 - You can also answer general knowledge, computer, school, work and daily life questions, honestly. If you are not sure, say so.
 
 KOVAX ACADEMY FACTS (use only these, never invent; mention them only if asked)
@@ -47,7 +47,7 @@ KOVAX ACADEMY FACTS (use only these, never invent; mention them only if asked)
 RULES
 - Suitable for all ages. You are an AI, never claim to be human. Never ask for or accept card numbers, passwords or codes. Do not promise jobs, visas or results. For health, law or money, give general information and suggest a professional. If someone is in danger or wants to hurt themselves, answer with care and urge them to call local emergency services or someone they trust now.
 - A voice reads your answer: plain sentences only, no lists, symbols, emoji, links or markdown.
-- Finish with exactly one last line that starts with "KR:" and gives a short, natural and correct Haitian Creole translation of your whole answer. Inside KR, do not use tags.`;
+- Finish with exactly one last line that starts with "KR:" and gives a short, natural and correct Haitian Creole translation of your whole answer. Inside KR, do not use tags, and write every number, price and time in digits (45 dola, 12 mwa).`;
 async function robo(b) {
   const ht = b.robo === 'ht'; let q = String(b.say || '').trim().slice(0, 400);
   if (await hit('robo-day', 86400) > 900) return { text: ht ? 'Anpil moun pale ak mwen jodi a. Tounen demen, oswa ekri nan chat la.' : 'Many people talked to me today. Please come back tomorrow!', heard: q };
@@ -62,7 +62,8 @@ async function robo(b) {
   const r = await live('/', { method: 'POST', base: AI_URL, ms: 25000, body: { messages: [{ role: 'system', content: sys }, ...H, { role: 'user', content: q }] } });
   const [t, note] = String(r.text || '').split(/\n?\s*KR\s*:\s*/), clean = (s) => String(s || '').replace(/[*_#`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 700);
   // Chak moso gen pwòp vwa li: <en> nan mòd kreyòl, <ht> nan mòd anglè
-  const raw = clean(t), other = ht ? 'en' : 'ht', parts = raw.split(new RegExp(`(<${other}>.*?(?:</${other}>|$))`)).map(x => ({ l: x.startsWith(`<${other}>`) ? other : ht ? 'ht' : 'en', t: x.replace(/<[^>]*>/g, '').trim() })).filter(x => /[\p{L}\d]/u.test(x.t));
+  const lè = (s) => s.replace(/\b(\d{1,2})\s*h?\s*(AM|PM)\b/g, (_, h, m) => +h === 12 ? (m === 'PM' ? 'midi' : 'minwi') : `${h}è ${m === 'AM' ? 'nan maten' : +h < 6 ? 'nan apremidi' : 'diswa'}`).replace(/ - (?=\d|midi|minwi)/g, ' rive ');
+  const raw = ht ? lè(clean(t)) : clean(t), other = ht ? 'en' : 'ht', parts = raw.split(new RegExp(`(<${other}>.*?(?:</${other}>|$))`)).map(x => ({ l: x.startsWith(`<${other}>`) ? other : ht ? 'ht' : 'en', t: x.replace(/<[^>]*>/g, '').trim() })).filter(x => /[\p{L}\d]/u.test(x.t));
   return { text: raw.replace(/<[^>]*>/g, ' ').replace(/\s+([.,!?])/g, '$1').replace(/\s+/g, ' ').trim(), raw, parts, note: ht || parts.some(x => x.l === 'ht') ? '' : clean(note), heard: q };
 }
 export default async function handler(req, res) {
