@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ht">
 <head>
-<meta charset="UTF-8"><style>@media(max-width:768px){.orbs .orb{filter:none!important;animation:none!important;will-change:auto!important;-webkit-mask:radial-gradient(closest-side,#000,transparent);mask:radial-gradient(closest-side,#000,transparent);scale:1.25}}</style>
+<meta charset="UTF-8"><script src="/kovax-save.js"></script><style>@media(max-width:768px){.orbs .orb{filter:none!important;animation:none!important;will-change:auto!important;-webkit-mask:radial-gradient(closest-side,#000,transparent);mask:radial-gradient(closest-side,#000,transparent);scale:1.25}}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Fòmilè Enskripsyon — Kovax Academy</title>
 <meta name="description" content="Ranpli fòmilè enskripsyon Kovax Academy. Etap senp pou kòmanse fòmasyon ou an ligne.">
@@ -587,7 +587,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
 
       <label class="nv-l" for="nouvel"><input type="checkbox" id="nouvel"><span>Voye nouvo kou ak pwomosyon ban mwen sou email. <small>Ou ka soti nenpòt lè.</small></span></label>
       <button class="btn-form" type="submit" id="submitBtn">Kontinye</button>
-      <p class="fm-s" id="fmSaved" hidden>Sa ou ekri yo sove sou aparèy sa a. <button type="button" id="fmClear">Efase yo</button></p>
+      <p class="fm-s" id="fmSaved" hidden>Si ou soti epi tounen, sa ou ekri yo ap toujou la. Pou sekirite ou, yo efase apre 2 èdtan. <button type="button" id="fmClear">Efase yo</button></p>
     </form>
     <section id="oreStep" style="scroll-margin-top:96px" hidden aria-labelledby="oreT">
       <h2 id="oreT" tabindex="-1" style="font-size:clamp(26px,4vw,34px);line-height:1.2;margin:0 0 10px;outline:none">Chwazi orè ou</h2>
@@ -636,7 +636,7 @@ async function sendEmailCode(again){
   }catch(e){ console.error("[KOVAX kòd]", e); }
   if(emailOtp !== turn) return;                       // moun nan chanje email la pandan n ap voye
   if(sent){
-    document.getElementById("emailOtpSection").style.display = ""; setEmailStatus("", "Nou voye yon kòd bay " + email + ". Gade nan Spam tou.");
+    document.getElementById("emailOtpSection").style.display = ""; setEmailStatus("", "Nou voye yon kòd bay " + email + ". Gade nan Spam tou."); KXF.save(true);
     const a = document.activeElement; startEmailTimer(45);
     if(a === emailInp || (!TOUCH && a === document.body)) codeInp.focus();          // klavye a deja louvri: li pase sou kòd la
     else if(a === document.body) codeInp.scrollIntoView({ block:"center", behavior:"smooth" });
@@ -1461,19 +1461,21 @@ document.getElementById("studentForm").addEventListener("submit",async function(
 })();
 
 
-/* ── SOVE SA MOUN NAN EKRI + TOUNEN SOU YON ETAP ── (sou aparèy li sèlman, 3 jou, efase apre pèman) */
+/* ── SOVE SA MOUN NAN EKRI + TOUNEN SOU YON ETAP ── (sou aparèy li sèlman; kovax-save.js efase yo apre 2 èdtan san aktivite, epi yo efase apre pèman) */
 const payUrl = () => "/paiement?kou=" + encodeURIComponent(kou) + "&peyi=" + encodeURIComponent(document.getElementById("peyi").value);
 const KXF = (function(){
   const KEY = "kx_form", IDS = ["prenom","nom","dobDay","dobMonth","dobYear","email","phoneNum","peyi","sex","adresse1","adresse2","vil","eta","zip","pays_adresse"], $ = id => document.getElementById(id); let T = null;
   const o = { sent:"", ore:"",
     save(now){ clearTimeout(T); const go = () => { const v = {}; IDS.forEach(i => { if($(i) && $(i).value) v[i] = $(i).value; }); if(!Object.keys(v).length) return; if($("nouvel").checked) v.nouvel = "1";
-      try{ localStorage.setItem(KEY, JSON.stringify({ t:Date.now(), v, c:curC.code, proof: emailVerified ? emailProof : "", sent:o.sent, ore:o.ore })); $("fmSaved").hidden = false; }catch(e){} }; now ? go() : T = setTimeout(go, 300); },
-    load(){ let d = null; try{ d = JSON.parse(localStorage.getItem(KEY) || "null"); if(d && Date.now() - d.t > 3*864e5){ localStorage.removeItem(KEY); d = null; } }catch(e){} if(!d) return;
+      try{ localStorage.setItem(KEY, JSON.stringify({ t:Date.now(), v, c:curC.code, proof: emailVerified ? emailProof : "", tk: emailVerified ? "" : emailTicket, ef: emailFor, sent:o.sent, ore:o.ore })); $("fmSaved").hidden = false; }catch(e){} }; now ? go() : T = setTimeout(go, 300); },
+    load(){ let d = null; try{ d = JSON.parse(localStorage.getItem(KEY) || "null"); }catch(e){} if(!d) return;
       const c = COUNTRIES.find(x => x.code === d.c); if(c) pickC(c); IDS.forEach(i => { if($(i) && d.v[i]) $(i).value = d.v[i]; }); $("nouvel").checked = d.v.nouvel === "1"; try{ kovaxDobChange(); }catch(e){} if(d.v.adresse2) $("adresse2").dispatchEvent(new Event("input"));
       o.sent = d.sent || ""; o.ore = d.ore || "";
       if(d.v.email && +String(d.proof||"").split(".")[0] > Date.now() + 6e4){ emailFor = d.v.email.trim(); emailProof = d.proof; emailVerified = true; $("hiddenEmailVerified").value = "Wi"; $("emailVerifyGroup").style.display = ""; $("emailOtpSection").style.display = "none"; resendBtn.hidden = true; setEmailStatus("ok", "✓ Email ou verifye"); }
+      else if(d.v.email && d.tk && d.ef === d.v.email.trim() && +String(d.tk).split(".")[0] > Date.now() + 3e4){ emailFor = d.ef; emailTicket = d.tk; $("emailVerifyGroup").style.display = ""; $("emailOtpSection").style.display = ""; setEmailStatus("", "Nou te voye yon kòd bay " + d.ef + ". Ekri l isit la."); startEmailTimer(0); }
+      else emailGoShow();
       $("fmSaved").hidden = false; },
-    clear(){ try{ ["kx_form","kovax_last_student","studentEmail","studentName"].forEach(k => localStorage.removeItem(k)); }catch(e){} clearTimeout(T); o.sent = o.ore = ""; location.replace(location.pathname + location.search); } };
+    clear(){ KovaxSave.wipe(); clearTimeout(T); o.sent = o.ore = ""; location.replace(location.pathname + location.search); } };
   return o;
 })();
 const formWrap = document.querySelector(".form-page-wrap"), oreStep = document.getElementById("oreStep");
@@ -1503,6 +1505,7 @@ function showInfo(){ [...formWrap.children].forEach(x => { if(x !== oreStep && x
   if(kou === "anglais") document.querySelector('[data-k="frm.9"]').textContent = "Apre sa, w ap chwazi orè ou.";
   // Moun nan te rive nan pèman an san enfòmasyon li: nou mennen l kote ki manke a
   if(new URLSearchParams(location.search).get("manke") && oreStep.hidden){ const m = ["prenom","nom","dobDay","dobMonth","dobYear","email","phoneNum","peyi","sex","adresse1","vil","eta","zip"].map(i => document.getElementById(i)).find(x => !x.value); const d = document.querySelector('[data-k="frm.9"]'); d.textContent = "Ranpli sa ki manke yo anvan ou peye."; d.setAttribute("role", "status"); if(m && m.id !== "prenom") setTimeout(() => goTo(m), 300); }
+  if(KovaxSave.fini()){ const d = document.querySelector('[data-k="frm.9"]'); d.textContent = "Ou te pati plis pase 2 èdtan. Pou sekirite ou, nou efase enfòmasyon ou yo. Tanpri ranpli yo ankò."; d.setAttribute("role", "status"); }
   window.addEventListener("popstate", () => { if(location.hash === "#ore" && KXF.sent && kou === "anglais") showOre(); else showInfo(); });
   window.addEventListener("pageshow", () => { const b = document.getElementById("submitBtn"); b.disabled = false; b.textContent = "Kontinye"; });
   document.addEventListener("kovax:class", () => { if(oreStep.hidden) drawSteps("info"); });

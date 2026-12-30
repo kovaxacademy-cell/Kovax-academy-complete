@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var API = '/api/site', ls = window.localStorage, ss = window.sessionStorage;
+  if (!window.KovaxSave) { var sv = document.createElement('script'); sv.src = '/kovax-save.js'; document.head.appendChild(sv); }
   function id(k, store) { try { var v = store.getItem(k); if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); store.setItem(k, v); } return v; } catch (e) { return 'na'; } }
   var isAdmin = false; try { isAdmin = !!(ls.getItem('kovax_admin_token') || ls.getItem('kovax_market_token')); } catch (e) {}
   // Robo yo (Vercel, Google, elatriye) pa konte kòm vizitè
