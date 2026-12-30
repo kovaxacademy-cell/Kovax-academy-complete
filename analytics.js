@@ -4,6 +4,8 @@
   var API = '/api/site', ls = window.localStorage, ss = window.sessionStorage;
   function id(k, store) { try { var v = store.getItem(k); if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); store.setItem(k, v); } return v; } catch (e) { return 'na'; } }
   var isAdmin = false; try { isAdmin = !!(ls.getItem('kovax_admin_token') || ls.getItem('kovax_market_token')); } catch (e) {}
+  // Robo yo (Vercel, Google, elatriye) pa konte kòm vizitè
+  var isBot = !!navigator.webdriver || /headless|bot\b|crawl|spider|preview|lighthouse|dataprovider|compatible;/i.test(navigator.userAgent);
   function send(a, data) {
     try { var s = JSON.stringify(data); if (navigator.sendBeacon) { navigator.sendBeacon(API + '?a=' + a, new Blob([s], { type: 'application/json' })); } else { fetch(API + '?a=' + a, { method: 'POST', body: s, keepalive: true }); } } catch (e) {}
   }
@@ -18,13 +20,13 @@
   console.error = function () { try { var a = [].slice.call(arguments), f = String(a[0] || ''); if (/^\[KOVAX/.test(f)) { var m = f + ' ' + (a[1] && (a[1].message || a[1]) || ''); if (once(m)) window.kovaxLog(/Capture|PayPal|Sub/.test(f) ? 'payment' : 'js', m); } } catch (x) {} return ce.apply(console, arguments); };
 
   /* ── Swivi vizitè ── */
-  if (!isAdmin && !/^\/(admin)/.test(location.pathname)) {
+  if (!isAdmin && !isBot && !/^\/(admin)/.test(location.pathname)) {
     send('track', { path: location.pathname.replace(/\/$/, '') || '/', vid: id('kovax_vid', ls), sid: id('kovax_sid', ss), ref: document.referrer ? new URL(document.referrer).hostname : '' });
   }
 
   /* ── An dirèk: yon ti koneksyon ak Cloudflare pandan paj la louvri (anyen pa ekri nan baz done a) ── */
   var LIVE = 'wss://kovax-live.kovaxacademy.workers.dev/ws';
-  if (!isAdmin && !/^\/(admin|market-admin)/.test(location.pathname) && 'WebSocket' in window) {
+  if (!isAdmin && !isBot && !/^\/(admin|market-admin)/.test(location.pathname) && 'WebSocket' in window) {
     var ws = null, pingT = null, retry = 0, retryT = null;
     var stopLive = function () { clearInterval(pingT); clearTimeout(retryT); if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} ws = null; } };
     var goLive = function () {
