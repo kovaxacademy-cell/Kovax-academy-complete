@@ -14,6 +14,8 @@ const like = (email) => enc(email.replace(/([\\%_*])/g, '\\$1'));
 // Kèk pèman ak kòmand sove email la jan moun nan te ekri l (majiskil): nou konpare san majiskil
 const mine = async (table, email, cols) => (await db(`${table}?email=ilike.${like(email)}&select=email,${cols}&order=created_at.desc&limit=200`)).filter(x => low(x.email) === email);
 const students = (email) => db(`students?email=eq.${enc(email)}&select=*&order=created_at.desc`);
+// Yon enskripsyon ki poko peye pa bay yon kont: pwofil la kreye lè pèman an konfime
+const open = (s) => s.months_paid > 0 || ['aktif', 'anreta', 'fini'].includes(s.status);
 const orders = async (email) => (await mine('market_orders', email, 'ref,items,amount,status,created_at')).filter(o => o.status === 'paid');
 
 const cookie = (v, age) => `kx_kont=${v}; Path=/api; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`;
@@ -26,7 +28,11 @@ async function sendCode(req, b) {
   if (await hit(`kontip|${ip(req)}`, 3600) > 15 || await hit(`kontm|${email}`, 3600) > 6) return { ok: false, error: 'Ou mande twòp kòd. Tann inèdtan epi eseye ankò.' };
   const c = String(crypto.randomInt(100000, 1000000)), exp = Date.now() + 15 * 60e3, cfg = getConfig(); if (cfg.error) return { ok: false, error: 'Nou pa ka voye kòd la kounye a. Ekri nou sou kovaxacademy@gmail.com.' };
   // Repons lan toujou menm jan, pou pèsonn pa ka konnen ki email ki gen yon kont
-  const job = (async () => { if (!(await students(email)).length && !(await orders(email)).length) return; await sendResendEmail({ apiKey: cfg.apiKey, from: cfg.from, replyTo: cfg.replyTo, to: email, subject: `Kòd verifikasyon Kovax / Your verification code: ${c}`, text: `Your Kovax Academy verification code is: ${c}\n\nMete kòd sa a sou paj la pou louvri kont ou. Pa bay pèsonn kòd la.\n\n@kovaxacademy.com #${c}`, html: page('Antre nan kont ou', p('Mete kòd sa a sou paj la pou louvri kont ou:') + p(`Your verification code is: <b>${c}</b>`) + codeBox(c) + p('Li bon pou 15 minit. Si se pa ou ki mande l, inyore mesaj sa a. Pa bay pèsonn kòd la.'), { pre: `Your verification code is: ${c}` }) }); })();
+  const job = (async () => { const S = await students(email); if (!S.some(open) && !(await orders(email)).length) {
+    const s = S[0], w = (await mine('payments', email, 'status,course')).some(x => x.status === 'pending'); if (!s && !w) return; const u = `https://www.kovaxacademy.com/paiement?kou=${enc(s?.course || 'anglais')}`;
+    const T = w ? ['Kont ou ap louvri talè', 'Nou resevwa prèv Zelle ou a, epi n ap verifye l. Depi pèman an konfime, kont ou ap kreye epi n ap ekri ou.'] : ['Fini pèman ou pou louvri kont ou', 'Enskripsyon ou sove, men nou poko resevwa pèman an. Kont ou ap kreye depi pèman an konfime.'];
+    return sendResendEmail({ apiKey: cfg.apiKey, from: cfg.from, replyTo: cfg.replyTo, to: email, subject: T[0], text: `${T[1]}${w ? '' : `\n\nFini pèman an: ${u}`}\n\nKovax Academy`, html: page(T[0], p(T[1]) + (w ? '' : p(`<a href="${u}">Fini pèman an</a>`))) }); }
+  await sendResendEmail({ apiKey: cfg.apiKey, from: cfg.from, replyTo: cfg.replyTo, to: email, subject: `Kòd verifikasyon Kovax / Your verification code: ${c}`, text: `Your Kovax Academy verification code is: ${c}\n\nMete kòd sa a sou paj la pou louvri kont ou. Pa bay pèsonn kòd la.\n\n@kovaxacademy.com #${c}`, html: page('Antre nan kont ou', p('Mete kòd sa a sou paj la pou louvri kont ou:') + p(`Your verification code is: <b>${c}</b>`) + codeBox(c) + p('Li bon pou 15 minit. Si se pa ou ki mande l, inyore mesaj sa a. Pa bay pèsonn kòd la.'), { pre: `Your verification code is: ${c}` }) }); })();
   await Promise.all([job, new Promise(r => setTimeout(r, 1200))]);
   return { ok: true, ticket: `${exp}.${sign('kod', email, exp, c)}` };
 }
@@ -41,7 +47,7 @@ async function verify(req, res, b) {
 async function view(email) {
   const [S, pays, ord, L] = await Promise.all([students(email), mine('payments', email, 'ref,created_at,method,status,amount,course,note'), orders(email), db('settings?key=eq._class_links&select=value').then(r => r[0]?.value || {})]);
   const certs = S.length ? (await db(`certificates?student_id=in.(${S.map(s => s.id).join(',')})&select=no,course,date,revoked,pending`)).filter(c => !c.revoked && !c.pending) : [];
-  if (!S.length && !ord.length && !pays.length) return { ok: false, login: true, gone: true };
+  if (!S.some(open) && !ord.length) return S.length || pays.some(x => x.status === 'pending') ? { ok: false, login: true, wait: true } : { ok: false, login: true, gone: true };
   const books = []; for (const o of ord.slice(0, 20)) for (const d of await downloadsFor(o.items || [], 24).catch(() => [])) if (!books.some(x => x.url && x.url === d.url)) books.push({ title: d.title, url: d.url, kind: d.kind });
   return {
     ok: true, email, news: await newsHas(email).catch(() => false), name: S.find(s => s.name)?.name || '', phone: S.find(s => s.phone)?.phone || '',
