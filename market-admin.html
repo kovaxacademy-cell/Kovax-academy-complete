@@ -40,6 +40,9 @@ dialog{border:0;border-radius:20px;padding:0;width:min(700px,calc(100vw - 24px))
 <dialog id="dg"></dialog><div id="ts" popover="manual" role="status"></div>
 <script src="/kovax-view.js"></script>
 <script>
+/* WhatsApp louvri dirèk: app la sou telefòn, WhatsApp Web sou òdinatè, san paj ki mande "Continue to chat" */
+function waGo(u){const m=String(u).match(/wa\.me\/(\d+)(?:\?text=(.*))?$/);if(!m)return open(u,'_blank');const q='phone='+m[1]+(m[2]?'&text='+m[2]:'');if(/iPhone|iPad|Android/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))location.href='whatsapp://send?'+q;else open('https://web.whatsapp.com/send?'+q,'_blank')}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="https://wa.me/"]');if(a&&!e.metaKey&&!e.ctrlKey){e.preventDefault();waGo(a.getAttribute('href'))}});
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=n=>'$'+(+n||0).toFixed(2);
 const ls={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const TY={book:['Liv PDF','📘'],video:['Fòmasyon videyo','🎬'],prompt:['Prompt','🤖'],premium:['Premium','♛'],bundle:['Pake','🎁']},ST={paid:'Peye',unverified:'Pou konfime',refunded:'Ranbouse',failed:'Echwe'};
