@@ -25,7 +25,7 @@ export const isPlan = (course) => /pa mwa/i.test(String(course || ''));
 export const monthly = (s) => !!s && (s.course === 'anglais' || s.data?.plan === 'mwa');
 export async function terms() {
   const S = Object.fromEntries((await db('settings?key=in.(price_anglais,fee_anglais,months_anglais,session_date,price_informatique,fee_informatique,inst_informatique)&select=key,value')).map(x => [x.key, x.value]));
-  const session = /^\d{4}-\d\d-\d\d$/.test(S.session_date || '') ? S.session_date : '2027-01-15';
+  const session = /^\d{4}-\d\d-\d\d$/.test(S.session_date || '') ? S.session_date : '2027-01-21';
   return { price: num(S.price_anglais, 45), fee: num(S.fee_anglais, 5), months: Math.max(1, Math.round(num(S.months_anglais, 12))), session, inf: instOf(num(S.price_informatique, 200), num(S.fee_informatique, 8), num(S.inst_informatique, 0)) };
 }
 const one = async (id) => (await db(`students?id=eq.${+id}&select=*`))[0];

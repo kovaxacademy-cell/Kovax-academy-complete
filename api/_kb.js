@@ -6,7 +6,7 @@ const SCHED = 'Lendi, mèkredi, vandredi: 10h AM - 12h PM | 2h PM - 4h PM | 4h P
 const m$ = (v) => '$' + (+v % 1 ? (+v).toFixed(2) : +v); let C = { at: 0 };
 export async function facts() {
   if (Date.now() - C.at < 120e3) return C.f;
-  let S = {}, T = { price: 45, fee: 5, months: 12, session: '2027-01-15' }, prod = [];
+  let S = {}, T = { price: 45, fee: 5, months: 12, session: '2027-01-21' }, prod = [];
   if (dbReady()) try { [S, T, prod] = await Promise.all([db('settings?key=in.(price_informatique,fee_informatique,sched_anglais,sched_informatique,class_tz,courses)&select=key,value').then(r => Object.fromEntries(r.map(x => [x.key, x.value]))), terms(), publicProducts()]); } catch {}
   const f = { ang: +T.price, angFee: +T.fee, mo: T.months, ses: nice(T.session), past: T.session < new Date().toISOString().slice(0, 10), inf: +(S.price_informatique ?? 200), infFee: +(S.fee_informatique ?? 8), tz: ({ 'America/Port-au-Prince': 'Ayiti', 'America/New_York': 'New York' })[S.class_tz] || 'Dominikani (Santo Domingo)', sched: S.sched_anglais || SCHED, schedInf: oneLine(S.sched_informatique), inst: T.inf, prod, extra: (S.courses || []).filter(c => c.active !== false) };
   C = { at: Date.now(), f }; return f;
