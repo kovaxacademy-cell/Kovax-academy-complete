@@ -4,7 +4,7 @@ import { db, dbReady } from './_db.js';
 const K = () => crypto.createHash('sha256').update('kovax-sele|' + (process.env.SUPABASE_SERVICE_ROLE_KEY || '')).digest();
 export const seal = (t) => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', K(), iv), e = Buffer.concat([c.update(t, 'utf8'), c.final()]); return Buffer.concat([iv, c.getAuthTag(), e]).toString('base64'); };
 export const open = (s) => { const b = Buffer.from(s, 'base64'), d = crypto.createDecipheriv('aes-256-gcm', K(), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8'); };
-export const HIDDEN = ['_live', '_paypal', '_admin_pw', '_market_pw', '_push', '_vapid', '_market_prev', '_fx'];
+export const HIDDEN = ['_live', '_paypal', '_admin_pw', '_market_pw', '_push', '_vapid', '_market_prev', '_fx', '_wa_api'];
 const C = {};
 async function read(key, ms = 30e3) { if (!dbReady()) return null; const c = C[key]; if (c && Date.now() - c.at < ms) return c.v; const v = (await db(`settings?key=eq.${key}&select=value`))[0]?.value || null; C[key] = { at: Date.now(), v }; return v; }
 async function write(key, value) { delete C[key]; if (value === null) await db(`settings?key=eq.${key}`, { method: 'DELETE' }); else await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key, value, updated_at: new Date().toISOString() } }); }

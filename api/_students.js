@@ -5,6 +5,7 @@ import { signId, readId, linkSig, same } from './_auth.js';
 import { pp, ppOn } from './_paypal.js';
 import { sendStudent, sendCert, notifyAdmin } from './_mail.js';
 import { pushAll } from './_push.js';
+import { waAlert } from './_wa.js';
 import { media, r2Url } from './_live.js';
 import { certDef, cleanTx, freeze, fullTx } from './_certxt.js';
 const certTxt = async () => (await db('settings?key=eq._cert_txt&select=value'))[0]?.value || {};
@@ -219,11 +220,21 @@ export async function daily() {
       else if (t >= addDays(s.next_due, -3)) await mail(s, s.next_due + ':pre', `Pwochen pèman ou: ${nice(s.next_due)}`, `Pèman ${a} pou mwa ${s.months_paid + 1} kou ${courseName(s.course)} a dwe fèt ${nice(s.next_due)}. Peye l isit la: ${payLink(s)}`);
     } catch (e) { out.errors++; console.error('[daily]', s.id, e.message); }
   }
+  // Moun ki ranpli fòm nan men ki poko peye: yon raple apre 1 jou ak apre 4 jou, epi mèt lekòl la konnen
+  try {
+    const W = await db(`students?status=eq.enskri&months_paid=eq.0&created_at=gte.${new Date(Date.now() - 12 * 864e5).toISOString()}&created_at=lte.${new Date(Date.now() - 20 * 36e5).toISOString()}&select=*&order=created_at.asc&limit=60`), P = W.length ? new Set((await db('payments?status=eq.pending&select=email', { all: true })).map(x => String(x.email || '').toLowerCase())) : new Set();
+    for (const s of W) {
+      if (Date.now() > end) break; if (P.has(String(s.email).toLowerCase())) continue; const d = (Date.now() - Date.parse(s.created_at)) / 864e5, key = d >= 4 ? 'fini4' : 'fini1'; if (s.last_notice === key) continue;
+      const first = !s.last_notice; await mail(s, key, 'Fini enskripsyon ou', `Enfòmasyon ou yo sove, men pèman kou ${courseName(s.course)} a poko fèt. Plas ou ap konfime depi ou peye: ${SITE}/paiement?kou=${enc(s.course)}\n\nSi ou gen yon kesyon oswa yon pwoblèm pou peye, reponn email sa a.`); out.wait = (out.wait || 0) + 1;
+      if (first) { await waAlert('Enskri men li poko peye', s.name, s.phone, s.email, courseName(s.course)); await pushAll({ title: 'Enskri men li poko peye', body: `${s.name || s.email}, ${courseName(s.course)}`, url: '/admin#stu', tag: 'fini-' + s.id }).catch(() => {}); }
+    }
+  } catch (e) { out.errors++; console.error('[fini]', e.message); }
   // Admin lan konnen touswit ki etidyan ki pa peye mwa a
   if (unpaid.length) {
     const L = unpaid.map(s => `${s.name || s.email} (${courseName(s.course)}): $${(+s.data?.price || 45).toFixed(2)}, mwa ${s.months_paid + 1}, te dwe peye ${nice(s.next_due)}${s.phone ? ', ' + s.phone : ''}`), one = unpaid.length === 1;
     await notifyAdmin(one ? `${unpaid[0].name || unpaid[0].email} poko peye mwa a` : `${unpaid.length} etidyan poko peye mwa a`, L.join('\n') + '\n\nNou voye yon email ak lyen pèman an ba yo.').catch(() => {});
     await pushAll({ title: one ? 'Yon etidyan poko peye' : `${unpaid.length} etidyan poko peye`, body: unpaid.slice(0, 3).map(s => s.name || s.email).join(', '), url: '/admin#stu', tag: 'poko-peye' }).catch(() => {});
+    for (const s of unpaid.slice(0, 12)) await waAlert('Poko peye mwa a', s.name, s.phone, s.email, `${courseName(s.course)}, $${(+s.data?.price || 45).toFixed(2)}, mwa ${s.months_paid + 1}, te dwe peye ${nice(s.next_due)}`);
   }
   // Kou ki fini: prepare sètifika yo, epi di admin lan vin siyen
   try { const C = await prepCerts(); out.certs = C.length; if (C.length) { const w = C.length === 1 ? `Sètifika ${C[0].name} pare` : `${C.length} sètifika pare`; await notifyAdmin(`${w} pou siyen`, C.map(s => `${s.name}, ${courseName(s.course)}`).join('\n') + '\n\nLouvri admin lan, Sètifika, epi peze “Siyen epi voye”. Etidyan an ap resevwa l sou email li.').catch(() => {}); await pushAll({ title: w, body: 'Siyen l pou etidyan an resevwa l.', url: '/admin#cert', tag: 'setifika' }).catch(() => {}); } } catch (e) { out.errors++; console.error('[certs]', e.message); }
@@ -232,6 +243,7 @@ export async function daily() {
 async function record(s, ref, amount, method) {
   await db('payments?on_conflict=ref', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { ref, method, status: 'paid', amount, email: s.email, name: s.name, phone: s.phone, course: s.course, country: s.country, note: `Mwa ${s.months_paid + 1}` } });
   await pushAll({ title: `Pèman resevwa: $${(+amount).toFixed(2)}`, body: `${s.name || s.email}, ${courseName(s.course)}, mwa ${s.months_paid + 1}`, url: '/admin#pay', tag: ref }).catch(() => {});
+  await waAlert('Pèman resevwa', s.name, s.phone, s.email, `$${(+amount).toFixed(2)}, ${courseName(s.course)}, mwa ${s.months_paid + 1}`);
   return await studentPaid({ ref, email: s.email, course: s.course }, { method });
 }
 // ---- Admin ----

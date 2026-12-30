@@ -3,6 +3,7 @@ import { db, signedPrivateLink, signedPrivateUpload } from './_db.js';
 import { r2Url, r2On } from './_live.js';
 import { sendOrderLinks, sendCourseInfo, notifyAdmin } from './_mail.js';
 import { p as para, facts } from './_tpl.js';
+import { waAlert } from './_wa.js';
 import { pp, ppOn, payReady } from './_paypal.js';
 import { pushAll } from './_push.js';
 import { studentPaid, planText, terms, renewInfo, isPlan } from './_students.js';
@@ -68,7 +69,7 @@ export async function ppCreate(b) {          // sèvè a kalkile pri a, pa navig
 }
 // Yon pèman kou ki konfime: konte mwa a, epi voye enfòmasyon kou a
 export async function settle(row, x = {}) {
-  if (!x.quiet) await pushAll({ title: `Pèman resevwa: $${(+row.amount || 0).toFixed(2)}`, body: [row.name || row.email, row.course].filter(Boolean).join(', '), url: '/admin#pay', tag: row.ref || 'peman' }).catch(() => {});
+  if (!x.quiet) await pushAll({ title: `Pèman resevwa: $${(+row.amount || 0).toFixed(2)}`, body: [row.name || row.email, row.course].filter(Boolean).join(', '), url: '/admin#pay', tag: row.ref || 'peman' }).catch(() => {}).then(() => waAlert('Pèman resevwa', row.name, row.phone, row.email, `$${(+row.amount || 0).toFixed(2)}, ${row.course || ''}`));
   const s = await studentPaid(row, { ...x, ...(/^I-/.test(row.ref || '') ? { sub: row.ref } : {}) }), m = await sendCourseInfo(row, planText(s)).catch(e => { console.error('[settle]', e.message); return {}; });
   if (m.emailed) await db(`payments?id=eq.${row.id}`, { method: 'PATCH', body: { info_sent_at: new Date().toISOString() } }); return m;
 }
@@ -146,6 +147,7 @@ export async function zelleSubmit(b, country) {
     await db('payments', { method: 'POST', body: { ref, method: 'zelle', status: 'pending', amount, email: rn?.ok ? rn.email : email, name: rn?.ok ? rn.name || name : name, phone: phone || rn?.phone || '', course: title, country: cut(b.country, 60) || country, note, proof: await saveProof(b.image) } });
   }
   await pushAll({ title: `Nouvo prèv pèman: $${amount.toFixed(2)}`, body: `${name}, ${title}. Peze pou gade foto a.`, url: market ? '/admin/market#ord' : '/admin#pay', tag: ref }).catch(() => {});
+  await waAlert('Prèv Zelle pou verifye', name, phone, email, `$${amount.toFixed(2)}, ${title}`);
   await notifyAdmin(`Nouvo Zelle pou verifye: ${name}`, `${name} (${email}, ${phone || 'san telefòn'}) di li voye $${amount.toFixed(2)} pou ${title}. ${note || ''} Verifye l nan bank ou, epi konfime l nan admin lan.`, { html: para('Yon moun voye yon prèv Zelle. Verifye lajan an rive nan bank ou, epi konfime l nan admin lan.') + facts({ Montan: `$${amount.toFixed(2)}`, Pou: title, Non: name, Email: email, Telefòn: phone, 'Konfimasyon Zelle': conf, 'Foto prèv': b.image ? 'Wi, li nan admin lan' : 'Non' }), to: market ? '/admin/market#ord' : '/admin#pay', label: 'Verifye pèman an' }).catch(() => {});
   return { ok: true, ref };
 }
