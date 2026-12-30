@@ -116,11 +116,11 @@ export async function placeOrder(b, country) {
 }
 
 // ---- Zelle: kliyan an voye prèv la, admin lan verifye l nan bank li, epi li konfime ----
-async function saveProof(dataUrl) {
+export async function saveProof(dataUrl, kind = 'zelle') {
   const m = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || '')); if (!m) return null;
   const buf = Buffer.from(m[2], 'base64'); if (buf.length > 2.5e6) throw new Error('Foto a twò gwo.');
   if (!(buf[0] === 0xff && buf[1] === 0xd8) && !(buf[0] === 0x89 && buf[1] === 0x50)) return null;
-  const name = `${Date.now()}-zelle-${crypto.randomBytes(5).toString('hex')}.${m[1] === 'png' ? 'png' : 'jpg'}`, h = { 'Content-Type': 'image/' + m[1] };
+  const name = `${Date.now()}-${kind}-${crypto.randomBytes(5).toString('hex')}.${m[1] === 'png' ? 'png' : 'jpg'}`, h = { 'Content-Type': 'image/' + m[1] };
   if (await r2On()) { const r = await fetch(await r2Url('PUT', 'prv/' + name, 600e3), { method: 'PUT', headers: h, body: buf }); if (r.ok) return 'r2:prv/' + name; }
   const r = await fetch(await signedPrivateUpload(name), { method: 'PUT', headers: h, body: buf }); if (!r.ok) throw new Error('Foto a pa pase.'); return 'sb:' + name;
 }

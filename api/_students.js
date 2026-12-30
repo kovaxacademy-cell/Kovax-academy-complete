@@ -5,7 +5,7 @@ import { signId, readId, linkSig, same } from './_auth.js';
 import { pp, ppOn } from './_paypal.js';
 import { sendStudent, sendCert, notifyAdmin } from './_mail.js';
 import { pushAll } from './_push.js';
-import { media } from './_live.js';
+import { media, r2Url } from './_live.js';
 import { certDef, cleanTx, freeze, fullTx } from './_certxt.js';
 const certTxt = async () => (await db('settings?key=eq._cert_txt&select=value'))[0]?.value || {};
 export const SITE = (process.env.SITE_URL || 'https://www.kovaxacademy.com').replace(/\/+$/, '');
@@ -236,7 +236,7 @@ async function mailCert(c) {
   const m = await sendCert(s.email, c, certOwn(c.no), certUrl(c.no)); if (m.emailed) await db(`certificates?id=eq.${c.id}`, { method: 'PATCH', body: { mailed_at: new Date().toISOString() } }); return m;
 }
 export const admin = {
-  students: async () => (await db('students?select=*&order=created_at.desc', { all: true })).map(({ data, ...s }) => ({ ...s, auto: s.sub_id ? 'PayPal' : data?.card ? 'Kat' : '', last4: data?.card?.last || '', price: data?.price || null, plan: monthly({ ...s, data }), payLink: monthly({ ...s, data }) && s.months_paid && (s.next_due || s.status === 'kite') && s.status !== 'fini' ? payLink(s) : '', lang: certLang(s.country) })),
+  students: async () => Promise.all((await db('students?select=*&order=created_at.desc', { all: true })).map(async ({ data, ...s }) => ({ ...s, photo: /^r2:/.test(data?.photo || '') ? await r2Url('GET', data.photo.slice(3), 6 * 36e5).catch(() => '') : '', auto: s.sub_id ? 'PayPal' : data?.card ? 'Kat' : '', last4: data?.card?.last || '', price: data?.price || null, plan: monthly({ ...s, data }), payLink: monthly({ ...s, data }) && s.months_paid && (s.next_due || s.status === 'kite') && s.status !== 'fini' ? payLink(s) : '', lang: certLang(s.country) }))),
   async certs() { const [L, S] = await Promise.all([db('certificates?select=*&order=created_at.desc', { all: true }), db('students?select=id,email', { all: true })]), E = Object.fromEntries(S.map(s => [s.id, s.email])); return L.map(({ sign, ...c }) => ({ ...c, signed: !!sign, email: E[c.student_id] || '', url: certOwn(c.no) })); },
   async certSign({ ids, sign, signer }) {   // siyen, rann li valab, epi voye l bay etidyan an
     const S = Object.fromEntries((await db('settings?key=in.(_cert_sign,_cert_signer)&select=key,value')).map(x => [x.key, x.value])), who = cut(signer || S._cert_signer, 80).replace(/[<>]/g, '').trim(), out = [];
@@ -286,7 +286,7 @@ export const admin = {
     const own = all.filter(c => ids.has(+c.student_id)), twin = all.filter(c => (!c.student_id || !live.has(+c.student_id)) && nm.has(flat(c.name))), C = also === true ? [...own, ...twin] : own, n = { students: S.length, payments: P.length, certs: own.length, twin: twin.length, orders: O.length, messages: G.length, news: N.length };
     if (go !== true) return { n, name: S[0]?.name || P[0]?.name || O[0]?.name || em };
     for (const [t, L] of [['certificates', C], ['payments', P], ['market_orders', O], ['messages', G], ['subscribers', N], ['students', S]]) for (let i = 0; i < L.length; i += 100) await db(`${t}?id=in.(${L.slice(i, i + 100).map(x => x.id).join(',')})`, { method: 'DELETE' });
-    await Promise.all([...P, ...O].filter(x => String(x.proof || '').startsWith('r2:')).slice(0, 40).map(x => media('/files?key=' + enc(x.proof.slice(3)), { method: 'DELETE' }).catch(() => {})));
+    await Promise.all([...P, ...O, ...S.map(s => ({ proof: s.data?.photo }))].filter(x => String(x.proof || '').startsWith('r2:')).slice(0, 40).map(x => media('/files?key=' + enc(x.proof.slice(3)), { method: 'DELETE' }).catch(() => {})));
     return { n, done: true };
   },
   async certOff({ id, off = true }) { await db(`certificates?id=eq.${+id}`, { method: 'PATCH', body: { revoked: !!off } }); return { ok: true }; },

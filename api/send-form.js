@@ -4,6 +4,7 @@ import { emailProof } from './send-code.js';
 import { db, dbReady } from './_db.js';
 import { newsOn } from './_nouvel.js';
 import { registered } from './_students.js';
+import { pushAll } from './_push.js';
 export default async function handler(req, res) {
 
   const raw = jsonBody(req); if (await guard(req, res, 'fom', 25, 3600, [String(raw.email || '').toLowerCase(), 6])) return;
@@ -18,6 +19,7 @@ export default async function handler(req, res) {
   const fullName = String(d.name || `${d.prenon || ''} ${d.nom || ''}`).trim() || 'Etidyan';
   const warnings = [];
   try { if (dbReady()) await db('messages', { method: 'POST', body: { kind: 'enskripsyon', name: fullName, email: studentEmail, phone: String(d.telephone || ''), subject: String(d.kou || d.cours || ''), body: `Nouvo enskripsyon: ${d.kou || d.cours || ''} ${d.prix || ''} ${d.detail || ''}`.trim(), data: d } }); } catch (e) {}
+  await pushAll({ title: 'Nouvo enskripsyon', body: `${fullName}, ${d.kou || d.cours || ''}`, url: '/admin#stu', tag: 'ens-' + studentEmail }).catch(() => {});
   try { if (dbReady()) await registered(d); } catch (e) { console.error('[registered]', e.message); }
 
   if (raw.nouvel === true && d.email_verified === 'Wi') await newsOn(d.email, d.name, 'enskripsyon').catch(e => console.error('[nouvel]', e.message));

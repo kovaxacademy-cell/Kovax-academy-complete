@@ -7,7 +7,8 @@ import { getConfig, sendResendEmail } from './_resend.js';
 import { page, p, code as codeBox } from './_tpl.js';
 import { certOwn, courseName, isAuto, monthly, payLink, stopLink } from './_students.js';
 import { newsHas, newsOn, newsOff } from './_nouvel.js';
-import { downloadsFor } from './_market.js';
+import { downloadsFor, fileLink, saveProof } from './_market.js';
+import { media } from './_live.js';
 const DAYS = 30, enc = encodeURIComponent, low = (v) => String(v || '').trim().toLowerCase();
 const sign = (kind, email, exp, x = '') => linkSig(`kont-${kind}:${email}:${exp}:${x}`);
 const like = (email) => enc(email.replace(/([\\%_*])/g, '\\$1'));
@@ -50,7 +51,7 @@ async function view(email) {
   if (!S.some(open) && !ord.length) return S.length || pays.some(x => x.status === 'pending') ? { ok: false, login: true, wait: true } : { ok: false, login: true, gone: true };
   const books = []; for (const o of ord.slice(0, 20)) for (const d of await downloadsFor(o.items || [], 24).catch(() => [])) if (!books.some(x => x.url && x.url === d.url)) books.push({ title: d.title, url: d.url, kind: d.kind });
   return {
-    ok: true, email, news: await newsHas(email).catch(() => false), name: S.find(s => s.name)?.name || '', phone: S.find(s => s.phone)?.phone || '',
+    ok: true, email, photo: await (async () => { const f = S.find(s => s.data?.photo)?.data.photo; return f ? await fileLink(f, 12) : ''; })().catch(() => '') || '', news: await newsHas(email).catch(() => false), name: S.find(s => s.name)?.name || '', phone: S.find(s => s.phone)?.phone || '',
     courses: S.map(s => {
       const late = s.status === 'anreta', auto = isAuto(s), mon = monthly(s);
       return { id: s.id, no: `KA-${String(s.created_at || s.session || '').slice(2, 4) || '27'}-${String(s.id).padStart(4, '0')}`, session: s.session || '', course: s.course, name: courseName(s.course), status: s.status, schedule: s.schedule || '', start: s.data?.start || s.session || '', monthly: mon, paid: s.months_paid, total: s.months_total, due: s.next_due, price: +s.data?.price || 0, auto, last4: s.data?.card?.last || '',
@@ -69,5 +70,14 @@ export async function kont(req, res, b) {
   const email = whoami(req); if (!email) return { ok: false, login: true };
   if (b.do === 'nouvel') { if (b.on === true) await newsOn(email, '', 'kont'); else await newsOff(email); return { ok: true, news: b.on === true }; }
   if (b.do === 'telefon') { const v = String(b.phone || '').replace(/[^\d+()\s-]/g, '').trim().slice(0, 40); if (v.replace(/\D/g, '').length < 7) return { ok: false, error: 'Nimewo telefòn nan pa konplè.' }; await db(`students?email=eq.${enc(email)}`, { method: 'PATCH', body: { phone: v } }); return { ok: true, phone: v }; }
+  if (b.do === 'foto') {                     // foto pwofil la (se sèlman etidyan an ak admin lan ki wè l)
+    const S = await students(email); if (!S.length) return { ok: false, error: 'Ou bezwen yon kou aktif pou mete yon foto.' };
+    if (await hit(`kontf|${email}`, 3600) > 12) return { ok: false, error: 'Ou chanje foto a twòp fwa. Tann inèdtan epi eseye ankò.' };
+    let f = ''; if (b.image) { if (String(b.image).length > 7e5) return { ok: false, error: 'Foto a twò gwo.' }; f = await saveProof(b.image, 'foto'); if (!f) return { ok: false, error: 'Fichye sa a pa yon foto. Chwazi yon lòt.' }; }
+    const old = new Set(S.map(s => s.data?.photo).filter(x => String(x || '').startsWith('r2:')));
+    for (const s of S) { const d = { ...(s.data || {}) }; if (f) d.photo = f; else delete d.photo; await db(`students?id=eq.${s.id}`, { method: 'PATCH', body: { data: d } }); }
+    await Promise.all([...old].map(x => media('/files?key=' + enc(x.slice(3)), { method: 'DELETE' }).catch(() => {})));
+    return view(email);
+  }
   return view(email);
 }
