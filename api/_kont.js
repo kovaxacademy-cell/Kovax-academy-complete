@@ -4,7 +4,7 @@ import { db } from './_db.js';
 import { linkSig, same } from './_auth.js';
 import { hit, ip, isEmail } from './_guard.js';
 import { getConfig, sendResendEmail } from './_resend.js';
-import { page, p, code as codeBox } from './_tpl.js';
+import { page, p, btn, code as codeBox } from './_tpl.js';
 import { certOwn, courseName, isAuto, monthly, payLink, stopLink } from './_students.js';
 import { newsHas, newsOn, newsOff } from './_nouvel.js';
 import { downloadsFor, fileLink, saveProof } from './_market.js';
@@ -32,7 +32,7 @@ async function sendCode(req, b) {
   const job = (async () => { const S = await students(email); if (!S.some(open) && !(await orders(email)).length) {
     const s = S[0], w = (await mine('payments', email, 'status,course')).some(x => x.status === 'pending'); if (!s && !w) return; const u = `https://www.kovaxacademy.com/paiement?kou=${enc(s?.course || 'anglais')}`;
     const T = w ? ['Kont ou ap louvri talè', 'Nou resevwa prèv Zelle ou a, epi n ap verifye l. Depi pèman an konfime, kont ou ap kreye epi n ap ekri ou.'] : ['Fini pèman ou pou louvri kont ou', 'Enskripsyon ou sove, men nou poko resevwa pèman an. Kont ou ap kreye depi pèman an konfime.'];
-    return sendResendEmail({ apiKey: cfg.apiKey, from: cfg.from, replyTo: cfg.replyTo, to: email, subject: T[0], text: `${T[1]}${w ? '' : `\n\nFini pèman an: ${u}`}\n\nKovax Academy`, html: page(T[0], p(T[1]) + (w ? '' : p(`<a href="${u}">Fini pèman an</a>`))) }); }
+    return sendResendEmail({ apiKey: cfg.apiKey, from: cfg.from, replyTo: cfg.replyTo, to: email, subject: T[0], text: `${T[1]}${w ? '' : `\n\nFini pèman an: ${u}`}\n\nKovax Academy`, html: page(T[0], p(T[1]) + (w ? '' : btn('Fini pèman an', u))) }); }
   await sendResendEmail({ apiKey: cfg.apiKey, from: cfg.from, replyTo: cfg.replyTo, to: email, subject: `Kòd verifikasyon Kovax / Your verification code: ${c}`, text: `Your Kovax Academy verification code is: ${c}\n\nMete kòd sa a sou paj la pou louvri kont ou. Pa bay pèsonn kòd la.\n\n@kovaxacademy.com #${c}`, html: page('Antre nan kont ou', p('Mete kòd sa a sou paj la pou louvri kont ou:') + p(`Your verification code is: <b>${c}</b>`) + codeBox(c) + p('Li bon pou 15 minit. Si se pa ou ki mande l, inyore mesaj sa a. Pa bay pèsonn kòd la.'), { pre: `Your verification code is: ${c}` }) }); })();
   await Promise.all([job, new Promise(r => setTimeout(r, 1200))]);
   return { ok: true, ticket: `${exp}.${sign('kod', email, exp, c)}` };

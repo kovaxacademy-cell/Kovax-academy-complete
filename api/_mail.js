@@ -42,4 +42,4 @@ export async function sendOrderLinks(o, dl) {
   if (miss.length) { r.reason = (r.reason ? r.reason + ' ' : '') + 'San fichye: ' + miss.join(', '); }
   return { ...r, phone: o.phone || '', links: dl };
 }
-export async function notifyAdmin(subject, text) { const c = getConfig(); if (!c.error) await sendResendEmail({ apiKey: c.apiKey, from: c.from, to: c.adminEmail, subject, text, html: page(subject, rich(text) + btn('Louvri admin lan', site('/admin#stu')), { why: 'Mesaj otomatik pou administratè Kovax Academy.' }) }); }
+export async function notifyAdmin(subject, text, { html, to = '/admin#stu', label = 'Louvri admin lan' } = {}) { const c = getConfig(); if (!c.error) await sendResendEmail({ apiKey: c.apiKey, from: c.from, to: c.adminEmail, subject, text, html: page(subject, (html || rich(text)) + btn(label, site(to)), { pre: text.replace(/\s+/g, ' ').slice(0, 110), why: 'Mesaj otomatik pou administratè Kovax Academy.' }) }); }
