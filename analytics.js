@@ -107,7 +107,7 @@
 
   /* ── Aplike kontni, koulè, pri ── */
   function apply(d) {
-    var S = d.settings || {}, C = d.content || {}, root = document.documentElement;
+    var S = d.settings || {}, C = d.content || {}, root = document.documentElement; window.KOVAX_CONTENT = C;
     Object.keys(S).forEach(function (k) { if (k.indexOf('color_') === 0 && S[k]) root.style.setProperty('--' + k.slice(6), S[k]); });
     document.querySelectorAll('[data-k]').forEach(function (el) { var v = C[el.getAttribute('data-k')]; if (v != null) el.textContent = v; });
     document.querySelectorAll('[data-ki]').forEach(function (el) { var v = C[el.getAttribute('data-ki')]; if (v) { el.removeAttribute('srcset'); el.src = v; } });
@@ -129,7 +129,8 @@
   }
   fetch(API + '?a=settings').then(function (r) { return r.json(); }).then(apply).catch(function () {});
   /* ── Aplikasyon an (enstale sou òdinatè ak telefòn) ── */
-  if (window.top === window && !window.KovaxApp) { var ap = document.createElement('script'); ap.src = '/kovax-app.js'; document.head.appendChild(ap); }
+  var pvw = false; try { pvw = window.parent !== window && /^\/admin/.test(window.parent.location.pathname); } catch (e) {}   // apèsi nan admin lan: montre menm lyen ak bouton ak vrè sit la
+  if ((window.top === window || pvw) && !window.KovaxApp) { var ap = document.createElement('script'); ap.src = '/kovax-app.js'; document.head.appendChild(ap); }
   /* ── Chat Shama ── */
-  if (/^\/(index(\.html)?|en(\.html)?)?$/.test(location.pathname) && window.top === window) { var ch = document.createElement('script'); ch.id = 'kxcs'; ch.src = '/kovax-chat.js'; ch.defer = true; document.head.appendChild(ch); }
+  if (/^\/(index(\.html)?|en(\.html)?)?$/.test(location.pathname) && (window.top === window || pvw)) { var ch = document.createElement('script'); ch.id = 'kxcs'; ch.src = '/kovax-chat.js'; ch.defer = true; document.head.appendChild(ch); }
 })();

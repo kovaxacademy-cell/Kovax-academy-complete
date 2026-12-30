@@ -319,7 +319,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
 </style>
 <link rel="stylesheet" href="/kovax-card.css"><style>@media(max-width:768px){.form-row{gap:0!important}.dob-wrap{display:grid!important;grid-template-columns:1fr 1.45fr 1.15fr;gap:8px!important}.dob-col{min-width:0;width:auto!important}.dob-sublabel{display:none!important}.dob-select{width:100%!important;font-size:16px!important;padding-left:12px!important;padding-right:24px!important;text-overflow:ellipsis}}</style><style>#oreStep{padding:0!important;margin:0!important;max-width:none!important}.form-input,.form-select,.phone-num-input{font-size:16px!important}.nv-l{display:flex;gap:12px;align-items:flex-start;margin:6px 0 20px;font-size:16px;line-height:1.45;color:rgba(255,255,255,.88);cursor:pointer}.nv-l input{width:24px;height:24px;flex:none;margin:0;accent-color:#29ABE2}.nv-l small{font-size:15px;color:rgba(255,255,255,.62)}.fm-s{margin:14px 0 0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.7);text-align:center}.fm-s button{border:0;background:none;padding:8px 4px;color:#7fd0f0;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}</style></head>
 <body>
-<div id="kovaxLoader"><div class="kovax-loader-box"><div class="kovax-spinner"></div><strong>KOVAX ACADEMY</strong><span>Chargement...</span></div></div>
+<div id="kovaxLoader"><div class="kovax-loader-box"><div class="kovax-spinner"></div><strong data-k="formulaire:x1">KOVAX ACADEMY</strong><span data-k="formulaire:x2">Chargement...</span></div></div>
 <script>(function(){var l=document.getElementById('kovaxLoader'),t0=Date.now(),first=0;try{first=innerWidth<=768&&!sessionStorage.getItem('kx_b');sessionStorage.setItem('kx_b','1')}catch(e){}var h=function(){if(l)setTimeout(function(){l.classList.add('hide')},Math.max(0,(first?450:0)-(Date.now()-t0)))};if(document.readyState!=='loading')h();else document.addEventListener('readystatechange',h,{once:true});setTimeout(h,6000)})();</script>
 <script src="/kovax-class.js"></script><script src="/kovax-steps.js"></script>
 
@@ -425,7 +425,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
         <div class="email-verify-inline">
           <p id="emailVStatus" class="ec-st" role="status"></p>
           <div id="emailOtpSection" style="display:none">
-            <label for="emailCode" style="display:block;margin:4px 0 10px;font-size:16px">Kòd 6 chif la</label>
+            <label data-k="formulaire:x3" for="emailCode" style="display:block;margin:4px 0 10px;font-size:16px">Kòd 6 chif la</label>
             <input id="emailCode" name="one-time-code" form="otpForm" class="ec-in" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="000000" enterkeyhint="done">
           </div>
           <button type="button" class="ec-re" id="codePaste" hidden style="margin-right:22px">Kole kòd la</button><button type="button" class="ec-re" id="resendEmailLink" hidden>Voye kòd la ankò</button>
@@ -585,13 +585,13 @@ footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:32
         </div>
       </div>
 
-      <label class="nv-l" for="nouvel"><input type="checkbox" id="nouvel"><span>Voye nouvo kou ak pwomosyon ban mwen sou email. <small>Ou ka soti nenpòt lè.</small></span></label>
+      <label class="nv-l" for="nouvel"><input type="checkbox" id="nouvel"><span>Voye nouvo kou ak pwomosyon ban mwen sou email. <small data-k="formulaire:x4">Ou ka soti nenpòt lè.</small></span></label>
       <button class="btn-form" type="submit" id="submitBtn">Kontinye</button>
       <p class="fm-s" id="fmSaved" hidden>Si ou soti epi tounen, sa ou ekri yo ap toujou la. Pou sekirite ou, yo efase apre 2 èdtan. <button type="button" id="fmClear">Efase yo</button></p>
     </form>
     <section id="oreStep" style="scroll-margin-top:96px" hidden aria-labelledby="oreT">
       <h2 id="oreT" tabindex="-1" style="font-size:clamp(26px,4vw,34px);line-height:1.2;margin:0 0 10px;outline:none">Chwazi orè ou</h2>
-      <p style="font-size:16px;line-height:1.5;color:rgba(255,255,255,.72);margin:0 0 22px">Enfòmasyon ou yo sove.</p>
+      <p data-k="formulaire:x5" style="font-size:16px;line-height:1.5;color:rgba(255,255,255,.72);margin:0 0 22px">Enfòmasyon ou yo sove.</p>
       <div data-sched="plan" id="schedPick"></div>
       <p id="oreErr" role="alert" hidden style="color:#ffb4b4;font-size:16px;margin:16px 0 0"></p>
       <button class="btn-form" type="button" id="oreGo" style="margin-top:20px">Kontinye nan pèman an</button>
@@ -1517,7 +1517,7 @@ function showInfo(){ [...formWrap.children].forEach(x => { if(x !== oreStep && x
 <footer>
   <div class="footer-logo">KOVAX <span data-k="frm.29">ACADEMY</span></div>
   <div class="footer-copy" data-k="frm.30">© 2026 Kovax Academy. Tout Dwa Rezève.</div>
-  <div class="footer-links"><a href="index.html" data-k="frm.31">Akèy</a><a href="enskripsyon.html" data-k="frm.32">Enskri</a><a href="/regleman">Règleman</a></div>
+  <div class="footer-links"><a href="index.html" data-k="frm.31">Akèy</a><a href="enskripsyon.html" data-k="frm.32">Enskri</a><a data-k="sit:regleman" href="/regleman">Règleman</a></div>
 </footer>
 
 

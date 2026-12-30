@@ -364,7 +364,7 @@ section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction
 </style>
 <link rel="stylesheet" href="/kovax-ui.css"></head>
 <body>
-<div id="kovaxLoader"><div class="kovax-loader-box"><div class="kovax-spinner"></div><strong>KOVAX ACADEMY</strong><span>Chargement...</span></div></div>
+<div id="kovaxLoader"><div class="kovax-loader-box"><div class="kovax-spinner"></div><strong data-k="paiement:x1">KOVAX ACADEMY</strong><span data-k="paiement:x2">Chargement...</span></div></div>
 <script>(function(){var h=function(){var l=document.getElementById('kovaxLoader');if(l)l.classList.add('hide')};if(document.readyState!=='loading')h();else document.addEventListener('readystatechange',h,{once:true});setTimeout(h,2500)})();</script>
 
 
@@ -401,8 +401,8 @@ section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction
     <p id="payDetail" style="color:rgba(255,255,255,.78);font-size:16px;line-height:1.55;margin-bottom:0;"></p>
 
     <!-- Peye tout oswa pa mwa -->
-    <fieldset id="planPick" class="pl" hidden><legend>Kijan ou vle peye?</legend>
-      <label><input type="radio" name="plan" value="" checked><span><b>Tout yon sèl fwa</b><small id="plA"></small></span></label>
+    <fieldset id="planPick" class="pl" hidden><legend data-k="paiement:x3">Kijan ou vle peye?</legend>
+      <label><input type="radio" name="plan" value="" checked><span><b data-k="paiement:x4">Tout yon sèl fwa</b><small id="plA"></small></span></label>
       <label><input type="radio" name="plan" value="mwa"><span><b id="plB"></b><small id="plC"></small></span></label>
     </fieldset>
     <!-- TABS -->
@@ -488,7 +488,7 @@ section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
       Pèman sekirize 256-bit SSL &mdash; PayPal &mdash; Zelle
     </div>
-    <a href="enskripsyon.html" class="back-link" data-k="pay.31">&#8592; Chwazi lòt kou</a> &nbsp; <a href="/regleman" target="_blank" rel="noopener" style="color:var(--muted);font-size:14px">Règleman pèman yo</a>
+    <a href="enskripsyon.html" class="back-link" data-k="pay.31">&#8592; Chwazi lòt kou</a> &nbsp; <a data-k="paiement:x5" href="/regleman" target="_blank" rel="noopener" style="color:var(--muted);font-size:14px">Règleman pèman yo</a>
   </div>
 </section>
 
@@ -931,6 +931,6 @@ if(!new URLSearchParams(location.search).get("r") && window.KovaxSteps) KovaxSte
 </script>
 
 
-<footer class="kf"><div class="w"><a href="/">Akèy</a><a href="/enskripsyon">Kou yo</a><a href="/market">Market</a><a href="/nouvel">Nouvèl</a><a href="/regleman">Règleman</a><a href="/en" hreflang="en" lang="en">English</a></div><p>© 2026 Kovax Academy. Tout Dwa Rezève.</p></footer>
+<footer class="kf"><div class="w"><a data-k="sit:akey" href="/">Akèy</a><a data-k="sit:kou-yo" href="/enskripsyon">Kou yo</a><a data-k="sit:market" href="/market">Market</a><a data-k="sit:nouvel" href="/nouvel">Nouvèl</a><a data-k="sit:regleman" href="/regleman">Règleman</a><a data-k="sit:english" href="/en" hreflang="en" lang="en">English</a></div><p data-k="sit:2026-kovax-academy-tout-dwa-re">© 2026 Kovax Academy. Tout Dwa Rezève.</p></footer>
 </body>
 </html>

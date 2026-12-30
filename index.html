@@ -1013,8 +1013,8 @@ html { scroll-padding-top: 80px; }
   <a data-k="index:5" href="#features" onclick="closeMobileMenu()">Avantaj</a>
   <a data-k="index:6" href="#temoignaj" onclick="closeMobileMenu()">Témoignaj</a>
   <a data-k="index:7" href="#faq" onclick="closeMobileMenu()">FAQ</a>
-  <a href="/kont" onclick="closeMobileMenu()">Kont mwen</a>
-  <a href="/en" hreflang="en" lang="en" onclick="closeMobileMenu()">English</a>
+  <a data-k="sit:kont-mwen" href="/kont" onclick="closeMobileMenu()">Kont mwen</a>
+  <a data-k="index:x1" href="/en" hreflang="en" lang="en" onclick="closeMobileMenu()">English</a>
   <a data-k="index:8" href="market.html" onclick="closeMobileMenu()" style="color:var(--cyan);font-weight:700;">🛒 Market</a>
   <a data-k="index:9" href="enskripsyon.html" class="m-cta">Enskri Kounye a →</a>
 </div>
@@ -1033,7 +1033,7 @@ html { scroll-padding-top: 80px; }
     <li><a data-k="index:13" href="#features">Avantaj</a></li>
     <li><a data-k="index:14" href="enskripsyon.html">Enskri</a></li>
     <li><a data-k="index:15" href="market.html" style="color:var(--cyan);font-weight:700;">🛒 Market</a></li>
-    <li class="nk"><a href="/kont">Kont mwen</a></li>
+    <li class="nk"><a data-k="sit:kont-mwen" href="/kont">Kont mwen</a></li>
   </ul>
   <button class="hamburger" id="hamburger" aria-label="Menu" onclick="toggleMobileMenu()"><span></span><span></span><span></span></button>
   <a data-k="index:16" href="enskripsyon.html" class="nav-btn">Enskri →</a>
@@ -1320,7 +1320,7 @@ body {
       <div style="font-size:38px;margin-bottom:14px;">💻</div>
       <div data-k="index:84" class="pri-name">Enfòmatik</div>
       <div class="pri-price"><i data-price="price_informatique" style="font-style:normal">$200</i><span data-k="index:85" class="mo">total</span></div>
-      <div class="pri-period">Yon sèl pèman pou 4 mwa yo</div>
+      <div data-k="index:x2" class="pri-period">Yon sèl pèman pou 4 mwa yo</div>
       <div class="pri-feats">
         <div class="pf"><span class="pf-check">✓</span>Òdinatè ak zouti travay</div>
         <div class="pf"><span class="pf-check">✓</span>Rezo ak sekirite</div>
@@ -1408,7 +1408,7 @@ body {
       </div>
     </div>
   </div>
-  <p style="text-align:center;margin:30px 0 0"><a href="/temwayaj" style="display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:14px;border:1px solid rgba(255,255,255,.3);color:#fff;font-weight:600;font-size:17px;text-decoration:none">Kite temwayaj ou</a></p>
+  <p style="text-align:center;margin:30px 0 0"><a data-k="index:x3" href="/temwayaj" style="display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:14px;border:1px solid rgba(255,255,255,.3);color:#fff;font-weight:600;font-size:17px;text-decoration:none">Kite temwayaj ou</a></p>
   <script>
   addEventListener('load',function(){fetch('/api/site?a=temo').then(function(r){return r.json()}).then(function(j){var g=document.querySelector('#temoignaj .temo-grid'),E=function(c,t){var e=document.createElement('div');e.className=c;e.textContent=t;return e},N={anglais:'Anglè Jeneral',informatique:'Enfòmatik',market:'Market'};
   (j.list||[]).slice(0,6).forEach(function(x){var c=E('glass-card temo-card',''),n=Math.min(5,Math.max(1,x.stars||5)),a=E('temo-author',''),v=E('temo-avatar',x.name.split(/\s+/).map(function(w){return w[0]}).join('').slice(0,2).toUpperCase()),d=E('','');v.style.background='linear-gradient(135deg,#1A3FAA,#29ABE2)';c.append(E('temo-stars','★★★★★'.slice(0,n)+'☆☆☆☆☆'.slice(n)),E('temo-text',x.text),a);a.append(v,d);d.append(E('temo-name',x.name),E('temo-role',[N[x.course],x.city].filter(Boolean).join(', ')));if(x.verified)d.append(E('temo-verified','✓ ETIDYAN VERIFYE'));g.append(c)})}).catch(function(){})});
@@ -1420,7 +1420,7 @@ body {
   <h2 data-k="index:117" class="sec-title rv">Ou gen kesyon?</h2>
   <p data-k="index:118" class="sec-desc rv">Repons kesyon nou jwenn pi souvan yo.</p>
   <div class="faq-list rv">
-    <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Kisa Kovax Academy ye?</span><div class="faq-icon">+</div></div><div class="faq-a">Kovax Academy se yon lekòl sou entènèt pou moun ki pale kreyòl ayisyen. Li bay kou Enfòmatik ak kou Anglè an dirèk ak yon pwofesè. Non an ekri ak yon "x": KOVAX.</div></div>
+    <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span data-k="index:x4">Kisa Kovax Academy ye?</span><div class="faq-icon">+</div></div><div data-k="index:x5" class="faq-a">Kovax Academy se yon lekòl sou entènèt pou moun ki pale kreyòl ayisyen. Li bay kou Enfòmatik ak kou Anglè an dirèk ak yon pwofesè. Non an ekri ak yon "x": KOVAX.</div></div>
     <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span data-k="index:119">Èske fòmasyon yo reyèlman 100% online?</span><div class="faq-icon">+</div></div><div data-k="index:120" class="faq-a">Wi, tout klas yo fèt anliy sou Google Meet. Ou ka swiv yo nenpòt kote tankou Ayiti, Etazini, Kanada, Meksik, Chili, Brezil elatriye. Ou bezwen sèlman yon koneksyon entènèt ak yon telefòn, òdinatè oswa tablèt.</div></div>
     <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span data-k="index:121">Ki jan pèman an fonksyone?</span><div class="faq-icon">+</div></div><div data-k="index:122" class="faq-a">Enfòmatik (4 mwa): <span data-price="price_informatique">$200</span> yon sèl fwa. Anglè (<span data-months>12</span> mwa): <span data-price="price_anglais">$45</span> pa mwa, epi ou ka kanpe nenpòt lè. Ou ka peye ak kat, PayPal oswa Zelle. Pa gen tax, sèlman yon frè enskripsyon yon sèl fwa.</div></div>
     <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span data-k="index:123">Ki nivo pou kòmanse?</span><div class="faq-icon">+</div></div><div data-k="index:124" class="faq-a">Pa bezwen nivo nan enfòmatik, nou bay tout baz yo. Pou Anglè Jeneral, yon nivo elemantè rekòmande men pa obligatwa.</div></div>
@@ -1459,7 +1459,7 @@ body {
 <footer>
   <div class="footer-logo">KOVAX <span data-k="index:135">ACADEMY</span></div>
   <div data-k="index:136" class="footer-copy">© 2026 Kovax Academy. Tout Dwa Rezève.</div>
-  <div class="footer-links"><a data-k="index:137" href="#klas">Klas</a><a data-k="index:138" href="#liv">Liv</a><a data-k="index:139" href="#features">Avantaj</a><a data-k="index:140" href="enskripsyon.html">Enskri</a><a href="/konfyans">Konfyans</a><a href="/nouvel">Nouvèl</a><a href="/regleman">Règleman</a><a href="/en" hreflang="en" lang="en">English</a></div>
+  <div class="footer-links"><a data-k="index:137" href="#klas">Klas</a><a data-k="index:138" href="#liv">Liv</a><a data-k="index:139" href="#features">Avantaj</a><a data-k="index:140" href="enskripsyon.html">Enskri</a><a data-k="sit:konfyans" href="/konfyans">Konfyans</a><a data-k="sit:nouvel" href="/nouvel">Nouvèl</a><a data-k="sit:regleman" href="/regleman">Règleman</a><a data-k="sit:english" href="/en" hreflang="en" lang="en">English</a></div>
 </footer>
 <button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Retounen anwo">
   <svg viewBox="0 0 24 24"><polyline points="18,15 12,9 6,15"/></svg>
