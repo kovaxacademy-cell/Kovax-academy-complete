@@ -68,6 +68,7 @@ export async function ppCreate(b) {          // sèvè a kalkile pri a, pa navig
 }
 // Yon pèman kou ki konfime: konte mwa a, epi voye enfòmasyon kou a
 export async function settle(row, x = {}) {
+  if (!x.quiet) await pushAll({ title: `Pèman resevwa: $${(+row.amount || 0).toFixed(2)}`, body: [row.name || row.email, row.course].filter(Boolean).join(', '), url: '/admin#pay', tag: row.ref || 'peman' }).catch(() => {});
   const s = await studentPaid(row, { ...x, ...(/^I-/.test(row.ref || '') ? { sub: row.ref } : {}) }), m = await sendCourseInfo(row, planText(s)).catch(e => { console.error('[settle]', e.message); return {}; });
   if (m.emailed) await db(`payments?id=eq.${row.id}`, { method: 'PATCH', body: { info_sent_at: new Date().toISOString() } }); return m;
 }

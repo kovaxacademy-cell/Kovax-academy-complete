@@ -77,7 +77,7 @@ const actions = {
     const r = (await db(`payments?id=eq.${+id}&select=*`))[0]; if (!r) throw new Error('Pèman an pa jwenn.');
     if (!resend) await db(`payments?id=eq.${+id}`, { method: 'PATCH', body: { status: 'paid' } });
     else if (r.status !== 'paid') throw new Error('Konfime pèman an anvan.');
-    if (!resend) return settle({ ...r, status: 'paid' });
+    if (!resend) return settle({ ...r, status: 'paid' }, { quiet: true });
     const m = await sendCourseInfo(r); if (m.emailed) await db(`payments?id=eq.${+id}`, { method: 'PATCH', body: { info_sent_at: new Date().toISOString() } });
     return m;
   },

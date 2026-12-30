@@ -212,7 +212,10 @@ export async function daily() {
       if (t >= addDays(s.next_due, 1)) {
         if (s.status !== 'anreta') { await patch(s.id, { status: 'anreta' }); out.late++; }
         if (s.data?.told !== s.next_due) { s.data = { ...(s.data || {}), told: s.next_due }; await patch(s.id, { data: s.data }); unpaid.push(s); }
-        await mail(s, s.next_due + ':late', 'Pèman ou an reta', `Pèman ${a} pou mwa ${s.months_paid + 1} kou ${courseName(s.course)} a te dwe fèt ${nice(s.next_due)}. Peye l isit la: ${payLink(s)}\n\nSi ou deja peye, reponn email sa a.`); }
+        // Raple jiskaske li peye: 1, 4, 8 ak 15 jou apre dat la, epi nou sispann anbete l
+        const d = Math.round((Date.parse(t) - Date.parse(s.next_due)) / 864e5), step = [1, 4, 8, 15].filter(x => d >= x).pop();
+        await mail(s, s.next_due + ':late' + (step > 1 ? step : ''), step > 1 ? 'Raple: pèman ou poko rive' : 'Pèman ou an reta', `Pèman ${a} pou mwa ${s.months_paid + 1} kou ${courseName(s.course)} a te dwe fèt ${nice(s.next_due)}. Peye l isit la: ${payLink(s)}\n\nSi ou deja peye, reponn email sa a.`); }
+      else if (t === s.next_due) await mail(s, s.next_due + ':jodi', 'Jodi a se jou pèman ou', `Pèman ${a} pou mwa ${s.months_paid + 1} kou ${courseName(s.course)} a dwe fèt jodi a. Peye l isit la pou ou pa pèdi okenn klas: ${payLink(s)}\n\nSi ou deja peye, ou pa bezwen fè anyen.`);
       else if (t >= addDays(s.next_due, -3)) await mail(s, s.next_due + ':pre', `Pwochen pèman ou: ${nice(s.next_due)}`, `Pèman ${a} pou mwa ${s.months_paid + 1} kou ${courseName(s.course)} a dwe fèt ${nice(s.next_due)}. Peye l isit la: ${payLink(s)}`);
     } catch (e) { out.errors++; console.error('[daily]', s.id, e.message); }
   }
@@ -228,6 +231,7 @@ export async function daily() {
 }
 async function record(s, ref, amount, method) {
   await db('payments?on_conflict=ref', { method: 'POST', prefer: 'resolution=ignore-duplicates', body: { ref, method, status: 'paid', amount, email: s.email, name: s.name, phone: s.phone, course: s.course, country: s.country, note: `Mwa ${s.months_paid + 1}` } });
+  await pushAll({ title: `Pèman resevwa: $${(+amount).toFixed(2)}`, body: `${s.name || s.email}, ${courseName(s.course)}, mwa ${s.months_paid + 1}`, url: '/admin#pay', tag: ref }).catch(() => {});
   return await studentPaid({ ref, email: s.email, course: s.course }, { method });
 }
 // ---- Admin ----
@@ -299,6 +303,11 @@ export const admin = {
   async classLinksSave({ links }) {   // lyen klas an dirèk: pa kou, oswa pa orè ("kou|orè")
     const out = {}; for (const [k, v] of Object.entries(links || {}).slice(0, 200)) { const u = String(v || '').trim(); if (!u) continue; let ok = false; try { ok = new URL(u).protocol === 'https:'; } catch {} if (!ok || u.length > 600) throw new Error('Lyen sa a pa bon: ' + u.slice(0, 60) + '. Li dwe kòmanse ak https://'); out[cut(k, 200)] = u; }
     await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_class_links', value: out, updated_at: new Date().toISOString() } }); return out;
+  },
+  async waSave({ num, group }) {   // nimewo WhatsApp lekòl la ak gwoup la: se etidyan ki peye sèlman ki wè yo
+    let n = String(num || '').replace(/\D/g, ''); if (n.length === 10) n = '1' + n; if (n && (n.length < 8 || n.length > 15)) throw new Error('Nimewo a pa bon. Mete l ak kòd peyi a, egzanp 1 954 000 0000.');
+    const g = String(group || '').trim(); if (g && !/^https:\/\/chat\.whatsapp\.com\/[\w?=&-]{10,120}$/.test(g)) throw new Error('Lyen gwoup la dwe kòmanse ak https://chat.whatsapp.com/');
+    const value = { num: n, group: g }; await db('settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { key: '_wa', value, updated_at: new Date().toISOString() } }); return value;
   },
   async studentSave({ id, status, schedule, note, name, phone }) {
     const s = await one(id); if (!s) throw new Error('Etidyan an pa jwenn.'); const up = {};

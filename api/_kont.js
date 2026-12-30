@@ -46,12 +46,12 @@ async function verify(req, res, b) {
   return view(email);
 }
 async function view(email) {
-  const [S, pays, ord, L] = await Promise.all([students(email), mine('payments', email, 'ref,created_at,method,status,amount,course,note'), orders(email), db('settings?key=eq._class_links&select=value').then(r => r[0]?.value || {})]);
+  const [S, pays, ord, SET] = await Promise.all([students(email), mine('payments', email, 'ref,created_at,method,status,amount,course,note'), orders(email), db('settings?key=in.(_class_links,_wa)&select=key,value').then(r => Object.fromEntries(r.map(x => [x.key, x.value])))]), L = SET._class_links || {}, W = SET._wa || {}, has = (...k) => S.some(s => k.includes(s.status));
   const certs = S.length ? (await db(`certificates?student_id=in.(${S.map(s => s.id).join(',')})&select=no,course,date,revoked,pending`)).filter(c => !c.revoked && !c.pending) : [];
   if (!S.some(open) && !ord.length) return S.length || pays.some(x => x.status === 'pending') ? { ok: false, login: true, wait: true } : { ok: false, login: true, gone: true };
   const books = []; for (const o of ord.slice(0, 20)) for (const d of await downloadsFor(o.items || [], 24).catch(() => [])) if (!books.some(x => x.url && x.url === d.url)) books.push({ title: d.title, url: d.url, kind: d.kind });
   return {
-    ok: true, email, photo: await (async () => { const f = S.find(s => s.data?.photo)?.data.photo; return f ? await fileLink(f, 12) : ''; })().catch(() => '') || '', news: await newsHas(email).catch(() => false), name: S.find(s => s.name)?.name || '', phone: S.find(s => s.phone)?.phone || '',
+    ok: true, email, wa: { num: has('aktif', 'anreta', 'fini') ? W.num || '' : '', group: has('aktif') ? W.group || '' : '' }, photo: await (async () => { const f = S.find(s => s.data?.photo)?.data.photo; return f ? await fileLink(f, 12) : ''; })().catch(() => '') || '', news: await newsHas(email).catch(() => false), name: S.find(s => s.name)?.name || '', phone: S.find(s => s.phone)?.phone || '',
     courses: S.map(s => {
       const late = s.status === 'anreta', auto = isAuto(s), mon = monthly(s);
       return { id: s.id, no: `KA-${String(s.created_at || s.session || '').slice(2, 4) || '27'}-${String(s.id).padStart(4, '0')}`, session: s.session || '', course: s.course, name: courseName(s.course), status: s.status, schedule: s.schedule || '', start: s.data?.start || s.session || '', monthly: mon, paid: s.months_paid, total: s.months_total, due: s.next_due, price: +s.data?.price || 0, auto, last4: s.data?.card?.last || '',
