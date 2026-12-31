@@ -29,7 +29,7 @@ async function models(token, waba, make, app) {
   const get = () => call(token, `/${waba}/message_templates?fields=name,status,category,language&limit=100`); let r = await get(); if (!r.ok) return { code: r.code, err: r.err, use: null, st: '' };
   let L = r.j.data || [], err = '';
   if (make) { let n = 0; for (const m of MODELS) if (!L.some(x => x.name === m.name)) { const h = m.pic ? await handle(token, app, '/wa-alet.jpg', 'image/jpeg').catch(() => '') : ''; if (m.pic && !h) continue; const b = await call(token, `/${waba}/message_templates`, { name: m.name, language: m.language, category: 'UTILITY', components: [...(h ? [{ type: 'HEADER', format: 'IMAGE', example: { header_handle: [h] } }] : []), { type: 'BODY', text: m.text, example: { body_text: [EX] } }, { type: 'FOOTER', text: m.foot }, { type: 'BUTTONS', buttons: [{ type: 'URL', text: m.btn, url: LINK }] }] }); if (b.ok) n++; else err = b.err; } if (n) { r = await get(); L = r.j.data || L; } }
-  const mine = L.filter(x => MODELS.some(m => m.name === x.name) || x.name === OLD), ut = mine.filter(x => x.category === 'UTILITY'), use = ut.find(x => x.status === 'APPROVED') || null;
+  const mine = L.filter(x => MODELS.some(m => m.name === x.name) || x.name === OLD), ut = mine.filter(x => x.category === 'UTILITY'), use = MODELS.map(m => ut.find(x => x.name === m.name && x.status === 'APPROVED')).find(Boolean) || null;
   M = { waba, use, st: use ? 'APPROVED' : ut.some(x => x.status === 'PENDING') ? 'PENDING' : mine.some(x => x.status === 'APPROVED') ? 'MARKETING' : mine.length ? 'REJECTED' : 'MISSING', err }; mAt = Date.now(); return M;
 }
 let C = null, at = 0;
