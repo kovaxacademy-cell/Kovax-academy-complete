@@ -16,7 +16,7 @@ async function handle(token, app, path, type) {
 }
 async function profile(token, phone, app) {
   const h = await handle(token, app, '/app-maskable.png', 'image/png').catch(() => '');
-  const r = await call(token, `/${phone}/whatsapp_business_profile`, { messaging_product: 'whatsapp', about: 'Kovax Academy', description: 'Lekòl sou entènèt an kreyòl: Enfòmatik ak Anglè.', email: 'kovaxacademy@gmail.com', websites: [SITE], vertical: 'EDU', ...(h ? { profile_picture_handle: h } : {}) });
+  const r = await call(token, `/${phone}/whatsapp_business_profile`, { messaging_product: 'whatsapp', about: 'Kovax Academy', description: 'Lekòl pa w, kèlkeswa kote ou ye! Anglè, Enfòmatik ak plis ankò.', email: 'kovaxacademy@gmail.com', websites: [SITE], vertical: 'EDU', ...(h ? { profile_picture_handle: h } : {}) });
   return { ok: r.ok, pic: r.ok && !!h, err: r.err };
 }
 let M = null, mAt = 0;
