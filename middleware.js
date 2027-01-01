@@ -1,6 +1,6 @@
 // Tit, deskripsyon ak foto ou chanje nan admin lan (Google ak WhatsApp).
 // Li aji sèlman lè yon robo (Google, WhatsApp, Facebook…) mande paj la. Vizitè yo resevwa paj la nòmalman.
-export const config = { matcher: ['/', '/en', '/fr', '/es', '/pt', '/kou', '/enskripsyon', '/market', '/konfyans', '/temwayaj', '/nouvel', '/regleman', '/videyo', '/aprann-angle', '/aprann-enfomatik', '/lekol-an-kreyol', '/lekol-ayisyen-usa', '/pale-angle'] };
+export const config = { matcher: ['/', '/en', '/fr', '/es', '/pt', '/kou', '/enskripsyon', '/market', '/konfyans', '/temwayaj', '/nouvel', '/regleman', '/videyo', '/kiyes-nou-ye', '/aprann-angle', '/aprann-enfomatik', '/lekol-an-kreyol', '/lekol-ayisyen-usa', '/pale-angle'] };
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|facebookcatalog|meta-external|whatsapp|telegram|slack|discord|linkedin|pinterest|skype|snapchat|viber|preview|embedly|iframely|google-inspectiontool|googleother|bingpreview|yandex|duckduck|claude|gptbot|chatgpt|perplexity/i;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const go = () => new Response(null, { headers: { 'x-middleware-next': '1' } });
