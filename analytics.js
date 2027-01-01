@@ -105,9 +105,17 @@
     });
   };
 
+  /* ── Foto yo: pa gen "sove imaj" ak klik dwat oswa peze long ── */
+  if (!/^\/(admin|market-admin)/.test(location.pathname)) {
+    var PH = function (e) { var x = e.target; if (x && x.closest && x.closest('img,video,picture') && !x.closest('a[download]')) e.preventDefault(); };
+    document.addEventListener('contextmenu', PH); document.addEventListener('dragstart', PH);
+    var ps = document.createElement('style'); ps.textContent = 'img,video{-webkit-touch-callout:none;-webkit-user-drag:none}'; (document.head || document.documentElement).appendChild(ps);
+  }
+
   /* ── Aplike kontni, koulè, pri ── */
   function apply(d) {
     var S = d.settings || {}, C = d.content || {}, root = document.documentElement; window.KOVAX_CONTENT = C;
+    var SK = C['seo:' + (location.pathname.replace(/^\/+|\/+$|\.html$/g, '') || 'index') + ':t']; if (SK) document.title = SK;
     Object.keys(S).forEach(function (k) { if (k.indexOf('color_') === 0 && S[k]) root.style.setProperty('--' + k.slice(6), S[k]); });
     document.querySelectorAll('[data-k]').forEach(function (el) { var v = C[el.getAttribute('data-k')]; if (v != null) el.textContent = v; });
     document.querySelectorAll('[data-ki]').forEach(function (el) { var v = C[el.getAttribute('data-ki')]; if (v) { el.removeAttribute('srcset'); el.src = v; } });

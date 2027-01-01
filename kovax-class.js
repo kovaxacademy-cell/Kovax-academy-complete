@@ -77,7 +77,7 @@
     document.querySelectorAll('[data-price]').forEach(function (e) { var v = get(e.getAttribute('data-price')); e.textContent = '$' + (v % 1 ? v.toFixed(2) : v); });
     document.querySelectorAll('[data-months]').forEach(function (e) { e.textContent = get('months_anglais'); });
     document.querySelectorAll('[data-session]').forEach(function (e) { var d = get('session_date'), t = nice(d, e.getAttribute('data-session') !== 'short'); e.textContent = e.hasAttribute('data-up') ? t.toUpperCase() : t; });
-    document.querySelectorAll('[data-session-en]').forEach(function (e) { e.textContent = new Date(get('session_date') + 'T12:00:00Z').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }); });
+    document.querySelectorAll('[data-session-en]').forEach(function (e) { e.textContent = new Date(get('session_date') + 'T12:00:00Z').toLocaleDateString({ fr: 'fr-FR', es: 'es-MX', pt: 'pt-BR' }[document.documentElement.lang] || 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }); });
     document.querySelectorAll('[data-session-on]').forEach(function (e) { e.style.display = get('session_date') < today() ? 'none' : ''; });
     document.querySelectorAll('[data-sched]').forEach(function (e) { var k = e.getAttribute('data-sched'); if (k === 'plan') plan(e); else sched(e, k === 'pick'); });
     if (F) money();
