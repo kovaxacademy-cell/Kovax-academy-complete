@@ -13,7 +13,7 @@ import { pushActions } from './_push.js';
 import { admin as waAdmin } from './_wa.js';
 import { ppTest, ppReset, ppOn, payReady } from './_paypal.js';
 
-const PAGES = ['index', 'paiement', 'enskripsyon', 'formulaire', 'merci', 'merci-peman', 'market', '404', 'kont', 'konfyans', 'nouvel', 'temwayaj', 'regleman', 'kou', 'en', 'aprann-angle', 'aprann-enfomatik', 'lekol-an-kreyol', 'pale-angle', 'app'];
+const PAGES = ['index', 'paiement', 'enskripsyon', 'formulaire', 'merci', 'merci-peman', 'market', '404', 'kont', 'konfyans', 'nouvel', 'temwayaj', 'regleman', 'kou', 'en', 'aprann-angle', 'aprann-enfomatik', 'lekol-an-kreyol', 'pale-angle', 'app', 'fr', 'es', 'pt', 'lekol-ayisyen-usa', 'videyo'];
 const day = (d) => new Date(d).toISOString().slice(0, 10);
 const enc = encodeURIComponent;
 
