@@ -47,7 +47,7 @@ export const KB = [
   ['done', 'Kisa nou fè ak enfòmasyon m yo?', /enfomasyon (pesonel|mwen|m yo)|prive|privacy|confidential|done m/, () => 'Nou sèvi ak enfòmasyon ou pou enskripsyon, pèman ak kominikasyon sou kou ou. Nou pa vann yo. Tout detay yo nan paj règleman an.', ['reg']],
   ['peyi', 'Ki peyi ki ka enskri?', /ki peyi|ayiti|etazini|dominik|chili|brezil|kanada|which countr|from (haiti|usa)/, () => 'Moun nan tout peyi ka enskri, paske klas yo an liy. Ou bezwen sèlman yon fason pou peye: kat, PayPal oswa Zelle.', ['ens']],
   ['laj', 'Ki laj pou m genyen?', /\blaj\b|timoun|how old|minimum age|\bage\b/, () => 'Si ou poko gen 18 an, mande yon paran oswa yon responsab fè enskripsyon an ak pèman an avèk ou.', ['mail']],
-  ['kontak', 'Kijan pou m kontakte nou?', /kontak|contact|whatsapp|telefon nou|nimewo nou|rele nou|email nou|pale ak (yon )?moun/, () => 'Ekri nou sou **kovaxacademy@gmail.com**. Ou ka swiv nou tou sou Instagram: @kovaxacademy2026.', ['mail']],
+  ['kontak', 'Kijan pou m kontakte nou?', /kontak|contact|whatsapp|telefon nou|nimewo nou|rele nou|email nou|pale ak (yon )?moun/, () => 'Ekri nou sou **kovaxacademy@gmail.com**. Ou ka swiv nou tou sou Instagram: @kovaxacademy0.', ['mail']],
   ['kiyes', 'Kisa Kovax Academy ye?', /kisa kovax|ki moun nou ye|what is kovax|about|apwopo/, () => 'Kovax Academy se yon lekòl an liy pou Ayisyen. Nou bay kou Enfòmatik ak Anglè Jeneral an dirèk, ak liv ak fòmasyon dijital nan Market la.', ['ens', 'mar']]
 ];
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ');
